@@ -1,0 +1,50 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "metricsensei"
+version = "2026.1130.0"
+description = "Metric Sensei for Python: the Admin API and the API/MCP Gateway."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Mycrom Systems" }]
+dependencies = ["requests>=2.28"]
+keywords = ["metric sensei", "analytics", "marketing data", "mcp", "api client", "sdk"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+# The async clients (metricsensei.aio) send with httpx; the blocking ones never need it.
+async = ["httpx>=0.24"]
+dev = ["pytest>=7", "httpx>=0.24", "mypy>=1.8"]
+
+[project.urls]
+Homepage = "https://www.metricsensei.com"
+Documentation = "https://api.metricsensei.com/docs"
+"Gateway documentation" = "https://gateway.api.metricsensei.com/docs"
+Source = "https://github.com/Mycrom-Systems/metricsensei-python"
+Changelog = "https://github.com/Mycrom-Systems/metricsensei-python/blob/main/CHANGELOG.md"
+Issues = "https://github.com/Mycrom-Systems/metricsensei-python/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/metricsensei"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

@@ -1,0 +1,71 @@
+{
+ "about": "SigV4 cases every SDK's tests check (expected values made with botocore's SigV4Auth, service and scope region metricsensei).",
+ "key_id": "msk_u_0123456789abcdef",
+ "secret": "s3cret/with+chars=",
+ "now": 1764480000,
+ "cases": [
+  {
+   "name": "get with query",
+   "method": "GET",
+   "url": "https://api.metricsensei.com/clients?limit=5&cursor=a%2Fb%20c",
+   "headers": {},
+   "body": "",
+   "region": "metricsensei",
+   "authorization": "AWS4-HMAC-SHA256 Credential=msk_u_0123456789abcdef/20251130/metricsensei/metricsensei/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=47bcd5fbfdd38c24afde44c18d8f18cbe0be15d99e3e53e93144a89b3b544134",
+   "x_amz_date": "20251130T052000Z",
+   "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "name": "get repeated names, sorted",
+   "method": "GET",
+   "url": "https://api.metricsensei.com/clients?b=2&a=2&a=1",
+   "headers": {
+    "Metric-Sensei-Version": "2026-11-13"
+   },
+   "body": "",
+   "region": "metricsensei",
+   "authorization": "AWS4-HMAC-SHA256 Credential=msk_u_0123456789abcdef/20251130/metricsensei/metricsensei/aws4_request, SignedHeaders=host;metric-sensei-version;x-amz-content-sha256;x-amz-date, Signature=cabcef2c910cccb42be515c01b9e614c8c65575072d95a0b8341dae157950883",
+   "x_amz_date": "20251130T052000Z",
+   "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "name": "post with client and idempotency key",
+   "method": "POST",
+   "url": "https://gateway.api.metricsensei.com/tools/x%20y",
+   "headers": {
+    "Content-Type": "application/json",
+    "Metric-Sensei-Client": "acme",
+    "Idempotency-Key": "k1"
+   },
+   "body": "{\"a\":1}",
+   "region": "metricsensei",
+   "authorization": "AWS4-HMAC-SHA256 Credential=msk_u_0123456789abcdef/20251130/metricsensei/metricsensei/aws4_request, SignedHeaders=content-type;host;idempotency-key;metric-sensei-client;x-amz-content-sha256;x-amz-date, Signature=b682f9579315ab38d6cc4452f9cd5db97a7179416a186a8308224bc848bf00e4",
+   "x_amz_date": "20251130T052000Z",
+   "content_sha256": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862"
+  },
+  {
+   "name": "path with unicode",
+   "method": "DELETE",
+   "url": "https://us-west-2.api.metricsensei.com/clients/caf%C3%A9",
+   "headers": {},
+   "body": "",
+   "region": "metricsensei",
+   "authorization": "AWS4-HMAC-SHA256 Credential=msk_u_0123456789abcdef/20251130/metricsensei/metricsensei/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=084feae94b34358e5805e1c52b47ae269745a431b43d3cd8c7693a92e1e3da27",
+   "x_amz_date": "20251130T052000Z",
+   "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "name": "local test server with port",
+   "method": "PUT",
+   "url": "http://localhost:8080/",
+   "headers": {
+    "Content-Type": "application/json"
+   },
+   "body": "[]",
+   "region": "metricsensei",
+   "authorization": "AWS4-HMAC-SHA256 Credential=msk_u_0123456789abcdef/20251130/metricsensei/metricsensei/aws4_request, SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date, Signature=92a338f20a0f616d728273c2a2e6455b8388d2a83c89c7c504cc9cc9494184d3",
+   "x_amz_date": "20251130T052000Z",
+   "content_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  }
+ ]
+}
