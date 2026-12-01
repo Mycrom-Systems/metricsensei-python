@@ -1159,6 +1159,141 @@
    ]
   },
   {
+   "name": "get_agency_service_rollup",
+   "method": "GET",
+   "path": "/agencies/{agency}/rollup/{service}",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "service",
+     "wire": "service",
+     "where": "path",
+     "sample": "service-1"
+    },
+    {
+     "arg": "days",
+     "wire": "days",
+     "where": "query",
+     "sample": 7
+    },
+    {
+     "arg": "label",
+     "wire": "label",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "clients",
+     "wire": "clients",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "run_agency_service_action",
+   "method": "POST",
+   "path": "/agencies/{agency}/rollup/{service}/actions/{action}",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "service",
+     "wire": "service",
+     "where": "path",
+     "sample": "service-1"
+    },
+    {
+     "arg": "action",
+     "wire": "action",
+     "where": "path",
+     "sample": "action-1"
+    },
+    {
+     "arg": "items",
+     "wire": "items",
+     "where": "body",
+     "sample": [
+      {
+       "client": "x"
+      }
+     ]
+    },
+    {
+     "arg": "confirm",
+     "wire": "confirm",
+     "where": "body",
+     "sample": true
+    }
+   ]
+  },
+  {
+   "name": "list_agency_clients",
+   "method": "GET",
+   "path": "/agencies/{agency}/readable-clients",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "clients",
+     "wire": "clients",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "label",
+     "wire": "label",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_agency_clients",
+   "list_key": "clients"
+  },
+  {
    "name": "list_agency_activity",
    "method": "GET",
    "path": "/agencies/{agency}/activity",
@@ -1688,6 +1823,27 @@
      "wire": "q",
      "where": "query",
      "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "get_help_article",
+   "method": "GET",
+   "path": "/help/articles/{article}",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "article",
+     "wire": "article",
+     "where": "path",
+     "sample": "article-1"
     },
     {
      "arg": "fields",
@@ -15688,6 +15844,66 @@
      "wire": "fields",
      "where": "query",
      "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "read_agency_overviews",
+   "method": "GET",
+   "path": "/agencies/{agency}/ai-overviews",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "path",
+     "wire": "path",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "change_agency_overviews",
+   "method": "POST",
+   "path": "/agencies/{agency}/ai-overviews",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "path",
+     "wire": "path",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "method",
+     "wire": "method",
+     "where": "body",
+     "sample": "POST"
+    },
+    {
+     "arg": "body",
+     "wire": "body",
+     "where": "body",
+     "sample": {}
     }
    ]
   },
@@ -33839,6 +34055,119 @@
    ]
   },
   {
+   "name": "nms_extscan_set_site",
+   "method": "POST",
+   "path": "/clients/{client}/nms/extscan-set-site",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "host",
+     "wire": "host",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "on",
+     "wire": "on",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "authorized",
+     "wire": "authorized",
+     "where": "body",
+     "sample": true
+    }
+   ]
+  },
+  {
+   "name": "nms_extscan_set_cloud",
+   "method": "POST",
+   "path": "/clients/{client}/nms/extscan-set-cloud",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "connection_id",
+     "wire": "connection_id",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "on",
+     "wire": "on",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "authorized",
+     "wire": "authorized",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "skip",
+     "wire": "skip",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "pace",
+     "wire": "pace",
+     "where": "body",
+     "sample": 1
+    }
+   ]
+  },
+  {
+   "name": "nms_extscan_add_block",
+   "method": "POST",
+   "path": "/clients/{client}/nms/extscan-add-block",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "cidr",
+     "wire": "cidr",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "label",
+     "wire": "label",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "authorized",
+     "wire": "authorized",
+     "where": "body",
+     "sample": true
+    }
+   ]
+  },
+  {
    "name": "nms_intscan_overview",
    "method": "GET",
    "path": "/clients/{client}/nms/intscan-overview",
@@ -33931,6 +34260,69 @@
      "wire": "fields",
      "where": "query",
      "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_intscan_save",
+   "method": "POST",
+   "path": "/clients/{client}/nms/intscan-save",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "location_id",
+     "wire": "location_id",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "enabled",
+     "wire": "enabled",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "networks",
+     "wire": "networks",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "exclude",
+     "wire": "exclude",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "opt_in",
+     "wire": "opt_in",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "window",
+     "wire": "window",
+     "where": "body",
+     "sample": {}
+    },
+    {
+     "arg": "authorized",
+     "wire": "authorized",
+     "where": "body",
+     "sample": true
     }
    ]
   },
@@ -34396,6 +34788,33 @@
      "wire": "body",
      "where": "body_whole",
      "sample": {}
+    }
+   ]
+  },
+  {
+   "name": "nms_brand_summary",
+   "method": "GET",
+   "path": "/clients/{client}/nms/brand-summary",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "args",
+     "wire": "args",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
     }
    ]
   },

@@ -1,46 +1,41 @@
-# Publishes this package to PyPI when a tag v<version> is pushed. ms-core's scripts/publish-sdks.sh pushes that tag
-# after a prod release changed the package (it regenerates the package from the public API contracts first).
+# Publishes this package to PyPI when a tag v<version> is pushed.
+# ms-core's scripts/publish-packages.py pushes that tag after a prod release changed the package (it regenerates
+# all six SDKs from the public API contracts and runs their tests first). Every Metric Sensei SDK has this same workflow: test.yml first, then one publish job.
 # Generated from ms-api scripts/sdkgen/templates/python/github/: change it there, never in the SDK repository.
 #
 # PyPI trusted publishing: PyPI accepts GitHub's short-lived OIDC token from this workflow and environment, so no
-# password or API token is stored anywhere. Runs only once the repository variable PUBLISH_ENABLED is "true"
-# (set after the trusted publisher is added on PyPI); before that a tag publishes nothing.
+# password or API token is stored anywhere (trusted publisher on pypi.org: this repository, publish.yml, pypi).
+#
+# Runs only once the repository variable PUBLISH_ENABLED is "true"; before that a tag publishes nothing. Run it by
+# hand on such a tag later: Actions > publish > Run workflow > Use workflow from: the tag.
 name: publish
-# A tag pushed before that publishes nothing: run this workflow by hand on that tag (Actions > publish > Run
-# workflow > Use workflow from: the tag) once it is switched on.
 on:
-  push: { tags: ["v*"] }
+  push:
+    tags: ["v*"]
   workflow_dispatch:
-permissions: { contents: read }
+permissions:
+  contents: read
 jobs:
-  # The package says it works on Python 3.10 and newer: test the oldest and the newest before publishing.
   test:
     if: ${{ vars.PUBLISH_ENABLED == 'true' }}
-    runs-on: ubuntu-latest
-    strategy:
-      matrix: { python: ["3.10", "3.13"] }
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with: { python-version: "${{ matrix.python }}" }
-      - run: python -m pip install --quiet pytest requests httpx mypy
-      - run: python -m pytest -q -p no:cacheprovider
-      - name: Type check (strict, as users' type checkers read it)
-        run: python -m mypy --strict src/metricsensei
-  pypi:
+    uses: ./.github/workflows/test.yml
+  publish:
     needs: test
     if: ${{ vars.PUBLISH_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     environment: pypi
-    permissions: { contents: read, id-token: write }
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with: { python-version: "3.13" }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
       - name: Tag matches the package version
         run: |
           v="$(sed -nE 's/^version = "(.*)"$/\1/p' pyproject.toml | head -1)"
           [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != package version $v"; exit 1; }
       - run: python -m pip install --quiet build
       - run: python -m build
-      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

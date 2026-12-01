@@ -129,6 +129,7 @@ class OverviewTilesItem(_OverviewTilesItemRequired, total=False):
     opens: str
     note: str
     spark: list[float | None]
+    adds: bool
 
 
 class OverviewTilesItemCompare(TypedDict, total=False):
@@ -2719,6 +2720,23 @@ class HelpArticles(TypedDict, total=False):
     articles: list[HelpArticlesArticlesItem]
     # Where the articles came from
     source: Literal['freshdesk', 'built_in'] | str
+
+
+class HelpArticleArticle(TypedDict):
+    """The HelpArticleArticle object."""
+
+    id: str
+    title: str
+    # The article's whole text (Markdown for the platform's own articles)
+    text: str
+    # Its address in the help center; empty when it has none
+    url: str
+
+
+class HelpArticle(TypedDict):
+    """The HelpArticle object."""
+
+    article: HelpArticleArticle
 
 
 class ActivityPage(TypedDict, total=False):
@@ -5534,6 +5552,102 @@ class GetAgencyRollupResponseRowsItem(_GetAgencyRollupResponseRowsItemRequired, 
     opens: str
 
 
+class _GetAgencyServiceRollupResponseRequired(TypedDict):
+    """The fields of GetAgencyServiceRollupResponse that are always there."""
+
+    service: str
+    label: str
+    days: int
+    scope: dict[str, Any]
+    state: Literal['ok', 'empty', 'partial', 'failed'] | str
+    partial: bool
+    missing: list[str]
+    tiles: list[dict[str, Any]]
+    columns: list[dict[str, Any]]
+    brands: list[GetAgencyServiceRollupResponseBrandsItem]
+    attention: list[dict[str, Any]]
+
+
+class GetAgencyServiceRollupResponse(_GetAgencyServiceRollupResponseRequired, total=False):
+    """The GetAgencyServiceRollupResponse object."""
+
+    trend: dict[str, Any]
+
+
+class _GetAgencyServiceRollupResponseBrandsItemRequired(TypedDict):
+    """The fields of GetAgencyServiceRollupResponseBrandsItem that are always there."""
+
+    client: str
+    client_name: str
+    state: Literal['ok', 'not_connected', 'failed', 'paused'] | str
+    status: str
+    cells: dict[str, dict[str, Any]]
+    attention: int
+
+
+class GetAgencyServiceRollupResponseBrandsItem(_GetAgencyServiceRollupResponseBrandsItemRequired, total=False):
+    """The GetAgencyServiceRollupResponseBrandsItem object."""
+
+    spark: list[float]
+    opens: str
+
+
+class _RunAgencyServiceActionItemsItemRequired(TypedDict):
+    """The fields of RunAgencyServiceActionItemsItem that are always there."""
+
+    # The client the item is in.
+    client: str
+
+
+class RunAgencyServiceActionItemsItem(_RunAgencyServiceActionItemsItemRequired, total=False):
+    """The RunAgencyServiceActionItemsItem object."""
+
+    alarm_id: str
+    note: str
+    rule_id: str
+
+
+class _ListAgencyClientsResponseRequired(TypedDict):
+    """The fields of ListAgencyClientsResponse that are always there."""
+
+    clients: list[ListAgencyClientsResponseClientsItem]
+    shown: int
+    of: int
+    agency_name: str
+    # Whether you are one of the agency's own admins.
+    agency_admin: bool
+    # Whether you are one of the agency's own people (admin or user).
+    agency_member: bool
+
+
+class ListAgencyClientsResponse(_ListAgencyClientsResponseRequired, total=False):
+    """The ListAgencyClientsResponse object."""
+
+    note: str
+    # Pass as `cursor` to get the next page; null on the last page.
+    next_cursor: str | None
+    # True while there is a next page.
+    has_more: bool
+
+
+class ListAgencyClientsResponseClientsItem(TypedDict):
+    """The ListAgencyClientsResponseClientsItem object."""
+
+    client: str
+    client_name: str
+    # The client's reporting currency, or empty when not set.
+    currency: str
+
+
+class ListAgencyClientsItem(TypedDict):
+    """The ListAgencyClientsItem object."""
+
+    client: str
+    client_name: str
+    # The client's reporting currency, or empty when not set.
+    currency: str
+
+
 class ListAgencyActivityResponse(TypedDict, total=False):
     """The ListAgencyActivityResponse object."""
 
@@ -7134,6 +7248,7 @@ class GetWebsitesOverviewResponseTilesItem(_GetWebsitesOverviewResponseTilesItem
     opens: str
     note: str
     spark: list[float | None]
+    adds: bool
 
 
 class GetWebsitesOverviewResponseTilesItemCompare(TypedDict, total=False):
@@ -8766,31 +8881,72 @@ class SeoOverviewResponseAi(TypedDict):
     engines: list[str]
 
 
-class _SeoOverviewResponseAlertsItemRequired(TypedDict):
-    """The fields of SeoOverviewResponseAlertsItem that are always there."""
-
-    at: str
-    text: str
-    type: str
+SeoOverviewResponseAlertsItem = TypedDict('SeoOverviewResponseAlertsItem', {'address': 'str', 'at': 'str', 'before': 'float | None', 'change': 'float', 'comment': 'str | None', 'competitors': 'list[SeoOverviewResponseAlertsItemCompetitorsItem]', 'correct': 'bool', 'count': 'float', 'domain': 'str', 'example': 'str', 'examples': 'list[str]', 'field': 'str', 'from': 'float | None', 'google': 'str', 'gsc': 'SeoOverviewResponseAlertsItemGsc', 'gsc_checked': 'bool', 'health': 'float | None', 'holding': 'list[SeoOverviewResponseAlertsItemHoldingItem]', 'keyword': 'str', 'keyword_id': 'str', 'keywords': 'list[SeoOverviewResponseAlertsItemKeywordsItem]', 'link': 'str', 'lost': 'list[SeoOverviewResponseAlertsItemLostItem]', 'lost_count': 'float', 'lost_domains': 'float', 'mentions': 'list[SeoOverviewResponseAlertsItemMentionsItem]', 'name': 'str', 'negative': 'float', 'new': 'list[SeoOverviewResponseAlertsItemNewItem]', 'new_count': 'float', 'new_issues': 'list[str]', 'note': 'str', 'now': 'float | str | None', 'ours': 'str', 'own': 'bool', 'own_pages': 'float', 'owner': 'str', 'place': 'str', 'places': 'list[str]', 'problem': 'str', 'reason': 'str', 'rechecked': 'bool', 'review_id': 'str', 'reviewer': 'str | None', 'slot': 'str', 'slots': 'list[SeoOverviewResponseAlertsItemSlotsItem]', 'stars': 'float | None', 'text': 'str', 'theirs': 'str', 'to': 'float | None', 'type': 'str', 'watch': 'str', 'where': 'str | None'}, total=False)
 
 
-class SeoOverviewResponseAlertsItem(_SeoOverviewResponseAlertsItemRequired, total=False):
-    """The SeoOverviewResponseAlertsItem object."""
+class SeoOverviewResponseAlertsItemCompetitorsItem(TypedDict, total=False):
+    """The SeoOverviewResponseAlertsItemCompetitorsItem object."""
 
-    address: str
-    count: float
-    example: str
-    examples: list[str]
-    field: str
-    google: str
-    link: str
-    name: str
-    note: str
-    ours: str
-    owner: str
-    place: str
-    places: list[str]
-    theirs: str
+    domain: str
+    new_domains: float
+    lost_domains: float
+
+
+class SeoOverviewResponseAlertsItemGsc(TypedDict, total=False):
+    """The SeoOverviewResponseAlertsItemGsc object."""
+
+    impressions: float
+    position: float
+
+
+class SeoOverviewResponseAlertsItemHoldingItem(TypedDict, total=False):
+    """The SeoOverviewResponseAlertsItemHoldingItem object."""
+
+    where: str
+    at: float
+
+
+class SeoOverviewResponseAlertsItemKeywordsItem(TypedDict, total=False):
+    """The SeoOverviewResponseAlertsItemKeywordsItem object."""
+
+    keyword: str
+    position: float | None
+    volume: float | None
+    url: str | None
+
+
+class SeoOverviewResponseAlertsItemLostItem(TypedDict, total=False):
+    """The SeoOverviewResponseAlertsItemLostItem object."""
+
+    authority: float | None
+    dofollow: bool | None
+    from_domain: str | None
+    from_url: str | None
+    to_url: str | None
+
+
+class SeoOverviewResponseAlertsItemMentionsItem(TypedDict, total=False):
+    """The SeoOverviewResponseAlertsItemMentionsItem object."""
+
+    url: str | None
+    domain: str | None
+    title: str | None
+    seen: str | None
+    tone: str | None
+    domain_rank: float | None
+
+
+class SeoOverviewResponseAlertsItemNewItem(TypedDict, total=False):
+    """The SeoOverviewResponseAlertsItemNewItem object."""
+
+    authority: float | None
+    dofollow: bool | None
+    from_domain: str | None
+    from_url: str | None
+    to_url: str | None
+
+
+SeoOverviewResponseAlertsItemSlotsItem = TypedDict('SeoOverviewResponseAlertsItemSlotsItem', {'slot': 'str', 'where': 'str | None', 'from': 'float | None', 'to': 'float | None', 'depth': 'float', 'map': 'float', 'panel': 'bool'}, total=False)
 
 
 class _SeoOverviewResponseAuditRequired(TypedDict):
@@ -14531,31 +14687,72 @@ class SeoAlertsResponse(TypedDict):
     truncated: bool
 
 
-class _SeoAlertsResponseAlertsItemRequired(TypedDict):
-    """The fields of SeoAlertsResponseAlertsItem that are always there."""
-
-    at: str
-    text: str
-    type: str
+SeoAlertsResponseAlertsItem = TypedDict('SeoAlertsResponseAlertsItem', {'address': 'str', 'at': 'str', 'before': 'float | None', 'change': 'float', 'comment': 'str | None', 'competitors': 'list[SeoAlertsResponseAlertsItemCompetitorsItem]', 'correct': 'bool', 'count': 'float', 'domain': 'str', 'example': 'str', 'examples': 'list[str]', 'field': 'str', 'from': 'float | None', 'google': 'str', 'gsc': 'SeoAlertsResponseAlertsItemGsc', 'gsc_checked': 'bool', 'health': 'float | None', 'holding': 'list[SeoAlertsResponseAlertsItemHoldingItem]', 'keyword': 'str', 'keyword_id': 'str', 'keywords': 'list[SeoAlertsResponseAlertsItemKeywordsItem]', 'link': 'str', 'lost': 'list[SeoAlertsResponseAlertsItemLostItem]', 'lost_count': 'float', 'lost_domains': 'float', 'mentions': 'list[SeoAlertsResponseAlertsItemMentionsItem]', 'name': 'str', 'negative': 'float', 'new': 'list[SeoAlertsResponseAlertsItemNewItem]', 'new_count': 'float', 'new_issues': 'list[str]', 'note': 'str', 'now': 'float | str | None', 'ours': 'str', 'own': 'bool', 'own_pages': 'float', 'owner': 'str', 'place': 'str', 'places': 'list[str]', 'problem': 'str', 'reason': 'str', 'rechecked': 'bool', 'review_id': 'str', 'reviewer': 'str | None', 'slot': 'str', 'slots': 'list[SeoAlertsResponseAlertsItemSlotsItem]', 'stars': 'float | None', 'text': 'str', 'theirs': 'str', 'to': 'float | None', 'type': 'str', 'watch': 'str', 'where': 'str | None'}, total=False)
 
 
-class SeoAlertsResponseAlertsItem(_SeoAlertsResponseAlertsItemRequired, total=False):
-    """The SeoAlertsResponseAlertsItem object."""
+class SeoAlertsResponseAlertsItemCompetitorsItem(TypedDict, total=False):
+    """The SeoAlertsResponseAlertsItemCompetitorsItem object."""
 
-    address: str
-    count: float
-    example: str
-    examples: list[str]
-    field: str
-    google: str
-    link: str
-    name: str
-    note: str
-    ours: str
-    owner: str
-    place: str
-    places: list[str]
-    theirs: str
+    domain: str
+    new_domains: float
+    lost_domains: float
+
+
+class SeoAlertsResponseAlertsItemGsc(TypedDict, total=False):
+    """The SeoAlertsResponseAlertsItemGsc object."""
+
+    impressions: float
+    position: float
+
+
+class SeoAlertsResponseAlertsItemHoldingItem(TypedDict, total=False):
+    """The SeoAlertsResponseAlertsItemHoldingItem object."""
+
+    where: str
+    at: float
+
+
+class SeoAlertsResponseAlertsItemKeywordsItem(TypedDict, total=False):
+    """The SeoAlertsResponseAlertsItemKeywordsItem object."""
+
+    keyword: str
+    position: float | None
+    volume: float | None
+    url: str | None
+
+
+class SeoAlertsResponseAlertsItemLostItem(TypedDict, total=False):
+    """The SeoAlertsResponseAlertsItemLostItem object."""
+
+    authority: float | None
+    dofollow: bool | None
+    from_domain: str | None
+    from_url: str | None
+    to_url: str | None
+
+
+class SeoAlertsResponseAlertsItemMentionsItem(TypedDict, total=False):
+    """The SeoAlertsResponseAlertsItemMentionsItem object."""
+
+    url: str | None
+    domain: str | None
+    title: str | None
+    seen: str | None
+    tone: str | None
+    domain_rank: float | None
+
+
+class SeoAlertsResponseAlertsItemNewItem(TypedDict, total=False):
+    """The SeoAlertsResponseAlertsItemNewItem object."""
+
+    authority: float | None
+    dofollow: bool | None
+    from_domain: str | None
+    from_url: str | None
+    to_url: str | None
+
+
+SeoAlertsResponseAlertsItemSlotsItem = TypedDict('SeoAlertsResponseAlertsItemSlotsItem', {'slot': 'str', 'where': 'str | None', 'from': 'float | None', 'to': 'float | None', 'depth': 'float', 'map': 'float', 'panel': 'bool'}, total=False)
 
 
 class SeoReportPdfResponse(TypedDict):
@@ -17067,6 +17264,7 @@ class NmsOverviewResponseTilesItem(_NmsOverviewResponseTilesItemRequired, total=
     opens: str
     note: str
     spark: list[float | None]
+    adds: bool
 
 
 class NmsOverviewResponseTilesItemCompare(TypedDict, total=False):
@@ -17989,6 +18187,7 @@ class NmsListScanBlocksResponseBlocksItem(TypedDict):
     addresses: int
     authorized_at: int
     authorized_by: str
+    authorized_via: str
     block_id: str
     cidr: str
     cloud: bool
@@ -18365,6 +18564,7 @@ class NmsListScanWebsitesResponseSitesItem(TypedDict):
     # Why the last scan didn't go ahead (proof_gone, no_address), empty otherwise
     paused: str
     authorized_by: str
+    authorized_via: str
     authorized_at: int
     last_addrs: list[str]
     last_at: int
@@ -18394,6 +18594,7 @@ class NmsListScanCloudsResponseAccountsItem(TypedDict):
     account: str
     on: bool
     authorized_by: str
+    authorized_via: str
     authorized_at: int
     # Packets a second
     pace: int
@@ -25213,6 +25414,7 @@ class NmsExtscanBlockResponseBlock(TypedDict):
     addresses: int
     authorized_at: int
     authorized_by: str
+    authorized_via: str
     block_id: str
     cidr: str
     cloud: bool
@@ -25273,6 +25475,7 @@ class NmsExtscanSetRolesResponse(TypedDict):
     addresses: int
     authorized_at: int
     authorized_by: str
+    authorized_via: str
     block_id: str
     cidr: str
     cloud: bool
@@ -25325,6 +25528,7 @@ class NmsExtscanSetPaceResponse(TypedDict):
     addresses: int
     authorized_at: int
     authorized_by: str
+    authorized_via: str
     block_id: str
     cidr: str
     cloud: bool

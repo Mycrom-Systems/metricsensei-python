@@ -6,6 +6,10 @@ gives package version YYYY.MMDD.0; a third part above 0 is a later version that 
 files for the same contracts).
 Every API version stays callable until it is retired: pin one with `version=` to keep its behaviour.
 
+## Package changes
+
+- 2026-12-01: Minimum language versions raised to ones still supported by their makers: Python 3.11, Node.js 22, Go 1.26, PHP 8.2 and .NET 10 (Java stays at 17). Every earlier minimum had reached its end of support. Older runtimes keep working with the package versions released before this date.
+
 ## 2026-11-30
 
 ### Admin API (breaking: pin the earlier version to keep the old behaviour)

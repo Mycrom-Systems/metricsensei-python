@@ -1318,6 +1318,147 @@ class AdminClient(BaseClient):
             query={'service': service, 'fields': fields},
         ))
 
+    def get_agency_service_rollup(
+        self,
+        agency: t.AgencyId,
+        service: Literal['analytics', 'attribution', 'seo', 'calls', 'conversions', 'optimizer', 'adplanner', 'nms', 'mapper', 'dashboards', 'sources'],
+        *,
+        days: Literal[7, 28, 90] | NotGiven = NOT_GIVEN,
+        label: str | NotGiven = NOT_GIVEN,
+        clients: str | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.GetAgencyServiceRollupResponse:
+        """See one service's numbers across every client you can open.
+
+        The All Brands view of one service: its headline numbers added up across the agency's clients you hold a
+        role in, a By Brand table with one row per client, and one combined Needs Attention list with the client
+        on each line. Each client's numbers are its own one-client summary, read as you from data already kept.
+
+        Counts and money add up (`tiles[].value`); money in several currencies gives one total per currency
+        (`per_currency`) and is never converted. Scores, rates, averages and positions show per client only
+        (`note: "Per brand"`). A client that didn't answer in time is named in `missing` and makes the answer
+        `partial`; it is never counted as 0. A client without the service is listed with state `not_connected`.
+
+        GET /agencies/{agency}/rollup/{service}
+        Who can use it: anyone signed in.
+
+        Args:
+            service: The service to add up across the agency's clients.
+            days: The period, compared with the one before.
+            label: Only clients with this label.
+            clients: Comma-separated client IDs to narrow to (at most 50).
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.GetAgencyServiceRollupResponse', self._call(
+            'GET',
+            '/agencies/{agency}/rollup/{service}',
+            path={'agency': agency, 'service': service},
+            query={'days': days, 'label': label, 'clients': clients, 'fields': fields},
+        ))
+
+    def run_agency_service_action(
+        self,
+        agency: t.AgencyId,
+        service: Literal['nms', 'conversions'],
+        action: Literal['acknowledge_alarms', 'pause_rules'],
+        *,
+        items: list[t.RunAgencyServiceActionItemsItem],
+        confirm: bool | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Run one safe action on several of an agency's clients.
+
+        One action from the All Brands view on items in several clients: acknowledge Network Monitoring alarms
+        (`alarm_id`, optional `note`) or pause Offline Conversions rules (`rule_id`).
+
+        Without `confirm: true` nothing changes: the answer previews which items would run (`will_run`) and
+        which can't (`skipped`: a client you can't open, one without the service, or a malformed ID). With it,
+        each item runs as its own one-client operation with that client's own role check and activity entry, and
+        gets its own result; one item failing doesn't stop the others. At most 100 items.
+
+        POST /agencies/{agency}/rollup/{service}/actions/{action}
+        Who can use it: anyone signed in.
+
+        Args:
+            service: The service the action belongs to.
+            action: The action: `acknowledge_alarms` (nms) or `pause_rules` (conversions).
+            confirm: true runs the items; anything else only previews.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/agencies/{agency}/rollup/{service}/actions/{action}',
+            path={'agency': agency, 'service': service, 'action': action},
+            body={'items': items, 'confirm': confirm}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def list_agency_clients(
+        self,
+        agency: t.AgencyId,
+        *,
+        clients: str | NotGiven = NOT_GIVEN,
+        label: str | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> t.ListAgencyClientsResponse:
+        """List the agency's clients you can read now.
+
+        The clients of an agency that you hold a role in right now, in name order, at most 50 (`note` says when
+        more were left out). `clients` and `label` only narrow the list, never widen it. Only the agency's own
+        people see how many clients it has in all (`of`); anyone else gets the number they can read. Someone who
+        can read none gets an empty list, the same whether the agency exists or not.
+
+        GET /agencies/{agency}/readable-clients
+        Who can use it: anyone signed in.
+
+        Args:
+            clients: Comma-separated client IDs to narrow to (at most 50).
+            label: Only clients with this label.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('t.ListAgencyClientsResponse', self._call(
+            'GET',
+            '/agencies/{agency}/readable-clients',
+            path={'agency': agency},
+            query={'clients': clients, 'label': label, 'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_agency_clients(
+        self,
+        agency: t.AgencyId,
+        *,
+        clients: str | NotGiven = NOT_GIVEN,
+        label: str | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> Iterator[t.ListAgencyClientsItem]:
+        """Every item of list_agency_clients, fetching page after page (List the agency's clients you can read
+        now).
+
+        GET /agencies/{agency}/readable-clients
+
+        Args:
+            clients: Comma-separated client IDs to narrow to (at most 50).
+            label: Only clients with this label.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_agency_clients, 'clients', {
+            'agency': agency,
+            'clients': clients,
+            'label': label,
+            'fields': fields,
+            'limit': limit,
+        })
+
     def list_agency_activity(
         self,
         agency: t.AgencyId,
@@ -1830,7 +1971,8 @@ class AdminClient(BaseClient):
 
         The request with every message between you and support, oldest first (support's private notes never
         show). Its opener and the account's admins can read it; opening your own marks support's answers as
-        read. When the help desk can't be reached, `messages` is null and `note` says why.
+        read. The AI assistant reads only your own requests, with email addresses and phone numbers masked. When
+        the help desk can't be reached, `messages` is null and `note` says why.
 
         GET /support-requests/{support_request}
         Who can use it: anyone signed in.
@@ -1915,6 +2057,27 @@ class AdminClient(BaseClient):
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
         """
         return cast('t.HelpArticles', self._call('GET', '/help/articles', query={'q': q, 'fields': fields}))
+
+    def get_help_article(self, article: str, *, fields: str | NotGiven = NOT_GIVEN) -> t.HelpArticle:
+        """Read one help article in full.
+
+        The whole text of one published help article, by the `id` a search answered, with its address in the
+        help center when it has one there.
+
+        GET /help/articles/{article}
+        Who can use it: anyone signed in.
+
+        Args:
+            article: The article's `id`, as a help article search answered it
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.HelpArticle', self._call(
+            'GET',
+            '/help/articles/{article}',
+            path={'article': article},
+            query={'fields': fields},
+        ))
 
     def list_audit_log(
         self,
@@ -15463,6 +15626,66 @@ class AdminClient(BaseClient):
             '/agencies/{agency}/optimizer-summary',
             path={'agency': agency},
             query={'fields': fields},
+        ))
+
+    def read_agency_overviews(
+        self,
+        agency: t.AgencyId,
+        *,
+        path: str,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Read an agency's Business overviews.
+
+        AI Services' Business overviews that span an agency's clients. `path` is `overviews` (the list), or
+        `overviews/{overview}` (one, with its latest report). An agency overview reads only the clients its
+        owner can read now; someone who isn't an agency admin sees only their own. The answer is written by AI
+        at the caller's request and can contain mistakes: check anything important before relying on it. Metric
+        Sensei isn't responsible for decisions based on AI-written content.
+
+        GET /agencies/{agency}/ai-overviews
+        Who can use it: anyone signed in.
+
+        Args:
+            path: `overviews` or a route below it.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/agencies/{agency}/ai-overviews',
+            path={'agency': agency},
+            query={'path': path, 'fields': fields},
+        ))
+
+    def change_agency_overviews(
+        self,
+        agency: t.AgencyId,
+        *,
+        path: str,
+        method: Literal['POST', 'PUT', 'PATCH', 'DELETE'] | NotGiven = NOT_GIVEN,
+        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Create, change, run or delete an agency's Business overview.
+
+        One changing route of an agency's Business overviews: `{"method": "POST" | "PUT" | "PATCH" | "DELETE",
+        "path": "overviews..." , "body": {...}}`. For example `POST overviews` with the overview's name,
+        schedule and `scope` (all clients, a label, or up to 50 clients), `POST overviews/{overview}/run` or
+        `POST overviews/{overview}/send`.
+
+        POST /agencies/{agency}/ai-overviews
+        Who can use it: anyone signed in.
+
+        Args:
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/agencies/{agency}/ai-overviews',
+            path={'agency': agency},
+            body={'path': path, 'method': method, 'body': body}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
         ))
 
     def get_agency_dashboards_all_clients(
@@ -33375,6 +33598,109 @@ class AdminClient(BaseClient):
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
+    def nms_extscan_set_site(
+        self,
+        client: t.ClientId,
+        *,
+        host: str | NotGiven = NOT_GIVEN,
+        on: bool | NotGiven = NOT_GIVEN,
+        authorized: bool | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> Any:
+        """Network Monitoring: extscan set site.
+
+        Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
+        `extscan_set_site` with the same arguments the Network screen sends. Turn Security Scan on or off for
+        one proved website. Billed under NMS Security Scan at the client's plan prices.
+
+        POST /clients/{client}/nms/extscan-set-site
+        Who can use it: anyone signed in.
+
+        Args:
+            host: A proved website host (nms_list_scan_websites).
+            on: true to scan, false to stop.
+            authorized: true: the client asks Metric Sensei to scan this. Needed to switch on or add;
+                recorded with who, when and through what.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return self._call(
+            'POST',
+            '/clients/{client}/nms/extscan-set-site',
+            path={'client': client},
+            body={'host': host, 'on': on, 'authorized': authorized}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        )
+
+    def nms_extscan_set_cloud(
+        self,
+        client: t.ClientId,
+        *,
+        connection_id: str | NotGiven = NOT_GIVEN,
+        on: bool | NotGiven = NOT_GIVEN,
+        authorized: bool | NotGiven = NOT_GIVEN,
+        skip: list[str] | NotGiven = NOT_GIVEN,
+        pace: int | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> Any:
+        """Network Monitoring: extscan set cloud.
+
+        Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
+        `extscan_set_cloud` with the same arguments the Network screen sends. Turn Security Scan on or off for a
+        cloud account's public addresses. Billed under NMS Security Scan at the client's plan prices.
+
+        POST /clients/{client}/nms/extscan-set-cloud
+        Who can use it: anyone signed in.
+
+        Args:
+            connection_id: The NMS Cloud account's connection ID.
+            on: true to scan its public addresses, false to stop.
+            authorized: true: the client asks Metric Sensei to scan this. Needed to switch on or add;
+                recorded with who, when and through what.
+            skip: Public addresses left out.
+            pace: Packets a second.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return self._call(
+            'POST',
+            '/clients/{client}/nms/extscan-set-cloud',
+            path={'client': client},
+            body={'connection_id': connection_id, 'on': on, 'authorized': authorized, 'skip': skip, 'pace': pace}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        )
+
+    def nms_extscan_add_block(
+        self,
+        client: t.ClientId,
+        *,
+        cidr: str | NotGiven = NOT_GIVEN,
+        label: str | NotGiven = NOT_GIVEN,
+        authorized: bool | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> Any:
+        """Network Monitoring: extscan add block.
+
+        Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
+        `extscan_add_block` with the same arguments the Network screen sends. Add an address block; nothing is
+        scanned until it is verified at the one-time address answered. Billed under NMS Security Scan at the
+        client's plan prices.
+
+        POST /clients/{client}/nms/extscan-add-block
+        Who can use it: anyone signed in.
+
+        Args:
+            cidr: One public address or a block up to /24.
+            authorized: true: the client asks Metric Sensei to scan this. Needed to switch on or add;
+                recorded with who, when and through what.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return self._call(
+            'POST',
+            '/clients/{client}/nms/extscan-add-block',
+            path={'client': client},
+            body={'cidr': cidr, 'label': label, 'authorized': authorized}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        )
+
     def nms_intscan_overview(
         self,
         client: t.ClientId,
@@ -33481,6 +33807,47 @@ class AdminClient(BaseClient):
             '/clients/{client}/nms/intscan-runs',
             path={'client': client},
             query={'args': args, 'fields': fields},
+        )
+
+    def nms_intscan_save(
+        self,
+        client: t.ClientId,
+        *,
+        location_id: str | NotGiven = NOT_GIVEN,
+        enabled: bool | NotGiven = NOT_GIVEN,
+        networks: list[str] | NotGiven = NOT_GIVEN,
+        exclude: list[str] | NotGiven = NOT_GIVEN,
+        opt_in: list[str] | NotGiven = NOT_GIVEN,
+        window: dict[str, Any] | NotGiven = NOT_GIVEN,
+        authorized: bool | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> Any:
+        """Network Monitoring: intscan save.
+
+        Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
+        `intscan_save` with the same arguments the Network screen sends. Save a location's internal Security
+        Scan settings; a missing field keeps what is saved. Billed under NMS Security Scan at the client's plan
+        prices.
+
+        POST /clients/{client}/nms/intscan-save
+        Who can use it: anyone signed in.
+
+        Args:
+            enabled: true to scan inside the location, false to stop.
+            networks: Private networks inside the location's own networks, at most a /22 each.
+            exclude: Addresses never touched.
+            opt_in: Device IDs that get the full scan although NMS knows them as equipment.
+            window: {days: [0-6], start: hour, end: hour} in the location's zone.
+            authorized: true: the client asks Metric Sensei to scan this. Needed to switch on or add;
+                recorded with who, when and through what.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return self._call(
+            'POST',
+            '/clients/{client}/nms/intscan-save',
+            path={'client': client},
+            body={'location_id': location_id, 'enabled': enabled, 'networks': networks, 'exclude': exclude, 'opt_in': opt_in, 'window': window, 'authorized': authorized}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
         )
 
     def nms_extscan_finding(
@@ -34049,6 +34416,33 @@ class AdminClient(BaseClient):
             body=body, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
+
+    def nms_brand_summary(
+        self,
+        client: t.ClientId,
+        *,
+        args: dict[str, Any] | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> Any:
+        """Network Monitoring: brand summary.
+
+        Reads the Network Monitoring setup operation `brand_summary` with the same arguments the Network screen
+        sends.
+
+        GET /clients/{client}/nms/brand-summary
+        Who can use it: anyone signed in.
+
+        Args:
+            args: The operation's arguments, each as a query parameter.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return self._call(
+            'GET',
+            '/clients/{client}/nms/brand-summary',
+            path={'client': client},
+            query={'args': args, 'fields': fields},
+        )
 
     def list_toolsets(
         self,

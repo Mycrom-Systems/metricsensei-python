@@ -8,7 +8,9 @@ The official Python SDK for the two Metric Sensei APIs:
 
 It is generated from the APIs' own contracts (Admin API 2026-11-30, gateway
 2026-11-21), so every operation has a method with the same name, and it pins those versions
-so an API change never surprises your code. Python 3.10 or newer; the only dependency is `requests` (`httpx` for the optional async clients).
+so an API change never surprises your code. Python 3.11 or newer; the only dependency is `requests` (`httpx` for the optional async clients).
+
+## Install
 
     pip install metricsensei
 
@@ -131,6 +133,20 @@ and arguments. Each one is awaited (`wait_for_job` and `job_result` too), and ea
 
 The tests use a fake transport; they never call the APIs.
 
+## Without an SDK
+
+Both APIs answer plain HTTPS, so anything that sends a request works. With curl (7.75 or later signs the
+request itself, no token to keep):
+
+```sh
+curl -s https://api.metricsensei.com/me --aws-sigv4 "aws:amz:metricsensei:metricsensei" --user "$METRICSENSEI_KEY_ID:$METRICSENSEI_SECRET"
+curl -s https://gateway.api.metricsensei.com/connections --aws-sigv4 "aws:amz:metricsensei:metricsensei" \
+  --user "$METRICSENSEI_KEY_ID:$METRICSENSEI_SECRET" -H "Metric-Sensei-Client: acme"
+```
+
+Postman: import https://api.metricsensei.com/docs/postman.json (Admin API) and https://gateway.api.metricsensei.com/docs/postman.json
+(gateway). Each collection signs in with your key by itself.
+
 ## Changes
 
 [CHANGELOG.md](CHANGELOG.md) lists what changed in each API version, newest first. It is made from the same
@@ -140,4 +156,6 @@ change notes the APIs serve at `/versions`.
 
 Every operation, argument and answer: https://api.metricsensei.com/docs (Admin API) and https://gateway.api.metricsensei.com/docs (gateway).
 
-This package is generated; changes belong in the generator, not in these files.
+The SDKs for Python, JavaScript and TypeScript, Go, PHP, Java and .NET are made by one generator from the same
+contracts and published together, with the same version number, after each release of the APIs. This package
+is generated; changes belong in the generator, not in these files.
