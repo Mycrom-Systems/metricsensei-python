@@ -2513,6 +2513,10 @@ class DataSource(TypedDict, total=False):
     # The ID of the website this data source hosts (WordPress, Shopify, HubSpot), or "". Deleting or
     # restoring either does the same to the other.
     website: str
+    # Shopify stores only: `ours` when connected with the Metric Sensei app, `custom` when connected
+    # with the store's own custom app (no tracking pixel or tag embed then), empty when not signed in.
+    # Switch by saving the custom app's keys, or by connecting with the Metric Sensei app again.
+    shopify_app: Literal['', 'ours', 'custom'] | str
     # Result of the last sign-in check: `ok`, `expired` (sign in again), `failing` (rejected for
     # another reason, e.g. the store is closed), `unreachable` (we couldn't check), or empty if not
     # checked yet.
@@ -3258,10 +3262,23 @@ class _SaveDataSource_shopifyRequired(TypedDict):
 
 
 class SaveDataSource_shopify(_SaveDataSource_shopifyRequired, total=False):
-    """Usually connected by installing our Shopify app (`start_data_source_sign_in`). To paste instead,
-    send `credentials` from a custom app.
+    """Usually connected by installing our Shopify app (`start_data_source_sign_in`). To use the store's
+    own custom app instead, send `shop` with the app's `client_id` and `client_secret` (recommended), or
+    its Admin API `access_token`. The keys are tried with the store before saving and need Products,
+    Orders and Customers read access. Saving keys on a store connected with our app switches it in place
+    (and back by connecting with our app again): the data source, its connections, website and stored
+    data stay. The tracking pixel and tag embed come only with our app. Only client and agency admins
+    may send keys.
     """
 
+    # The store's address, like your-store.myshopify.com. An existing data source keeps its store.
+    shop: str
+    # The custom app's client ID (the store's Settings > Apps > Develop apps).
+    client_id: str
+    # The custom app's client secret. Left empty with the saved client ID, the saved secret is kept.
+    client_secret: str
+    # The custom app's Admin API access token, instead of the client ID and secret.
+    access_token: str
     # A display name, for example "Agency Google account".
     label: str
     description: str
