@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-__version__ = "2026.1130.1"
+__version__ = "2026.1130.2"
 
 from ._auth import DEFAULT_REGION, BearerAuth, KeyCredentials, credentials_from, sigv4_headers  # noqa: E402
 from ._base import NOT_GIVEN, NotGiven, RawResponse, RequestsTransport, Transport  # noqa: E402

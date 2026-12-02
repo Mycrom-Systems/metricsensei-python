@@ -8122,7 +8122,13 @@ class AdminClient(BaseClient):
         never `todo`. `proof` says what proved a step; `opens` names the website page tab that does it. The
         answer also carries the website's health in a word (`health`, as in the Websites & Apps overview), its
         `note`, the last visit seen (`last_seen`: "" never, null unreadable) and the website's own Overview
-        (`overview`).
+        (`overview`). For a website, `consent_banner` says which consent banner the tag last saw there and
+        whether Metric Sensei reads it (`read`; `unreadable` with a `hint` naming it; `none`; `unknown` before
+        the tag has reported), with a plain `note` to show. It is a note, never a step. `consent_mode` says
+        whether the website's Google tags send cookieless pings while consent is denied (Google Consent Mode
+        `advanced`; `basic`: tags held until the visitor agrees; `missing`: Google tags without Consent Mode;
+        `not_judged`; `unknown`), from what the tag saw in the last 14 days, with a `note`. Also a note, never a
+        step.
 
         GET /clients/{client}/tracked-sites/{website}/setup
         Who can use it: the client's admins, member.
@@ -8297,7 +8303,10 @@ class AdminClient(BaseClient):
 
         A custom tracking domain (`t.acme.com`) serves the website's tag, its code and the ID endpoint from the
         client's own domain instead of our CDN, and lets the ID endpoint keep its own cookie on the site's
-        domain. `available` is false until custom domains are set up in this environment.
+        domain. Ad blockers can't tell the tag from the site, and Chrome and Firefox keep that cookie up to 400
+        days. Safari keeps it only 7 days, because the tracking domain is served by our servers rather than the
+        website's: for visitor IDs that last on Safari, also turn on first-party mode (`get_site_proxy`).
+        `available` is false until custom domains are set up in this environment.
 
         GET /clients/{client}/tracked-sites/{website}/domain
         Who can use it: the client's admins.
@@ -8405,7 +8414,7 @@ class AdminClient(BaseClient):
 
         `id_scope` client (default) gives a visitor the same IDs on all of this client's sites; domain keeps
         them separate per site. Visitor records are deleted after `retention_months` without a visit (default
-        3). `link_sources` (default true) links data sources' records to visitors. `google_call_matching`
+        13). `link_sources` (default true) links data sources' records to visitors. `google_call_matching`
         (default false) gives Google calls a likely visitor. Settings left out keep their current value. Every
         site is published again.
 
@@ -8962,7 +8971,8 @@ class AdminClient(BaseClient):
         """Visits, visitors, sources and conversions for one site or all.
 
         Totals from the hourly job (an hour shows up about 15 minutes after it ends). Up to 3 days are shown by
-        hour, longer ranges by day. Unique counts are estimates (about 3%).
+        hour, longer ranges by day. Unique counts are estimates (about 3%). `modeled` is a labelled estimate of
+        the form submits we couldn't see (visitors tracked only in part), never added to the measured counts.
 
         GET /clients/{client}/attribution/dashboard
         Who can use it: the client's admins, member.
@@ -9685,8 +9695,10 @@ class AdminClient(BaseClient):
     ) -> t.EnableSiteProxyResponse:
         """Turn on first-party mode, or make a new proxy key.
 
-        Returns the proxy key once, with ready-to-install Cloudflare Worker and Nginx code (they forward
-        `<path>/i` only) and `tag`, the page's new <head> snippet: the usual tag with a first-party hint in
+        Returns the proxy key once, with ready-to-install Cloudflare Worker, Nginx, Apache, Netlify and Vercel
+        code and the steps and function for your own CloudFront distribution (they forward `<path>/i` only),
+        `full` (the same setups that also serve the tag's code files and forward analytics, with `full.tag` as
+        the page's snippet) and `tag`, the page's new <head> snippet: the usual tag with a first-party hint in
         front of it. Only the key's hash is kept; a new key stops the old one. WordPress sites with the Metric
         Sensei plugin turn this on by themselves.
 
@@ -9711,6 +9723,25 @@ class AdminClient(BaseClient):
         return cast('None', self._call(
             'DELETE',
             '/clients/{client}/tracked-sites/{website}/proxy',
+            path={'client': client, 'website': website},
+        ))
+
+    def check_site_proxy(self, client: t.ClientId, website: str) -> t.CheckSiteProxyResponse:
+        """Check that a website's first-party proxy works.
+
+        Sends one test ID call, which records nothing, to `https://<website><path>/i` (the website's domain and
+        its www twin, only hosts you've proved you own, public addresses only, a 5-second timeout, redirects not
+        followed). `state` is `working` (the call reached Metric Sensei with the right key), `wrong_key` (it
+        reached us with an old, wrong or missing key), `not_reached` (the address didn't forward it; `message`
+        says what it answered), `off` (first-party mode is off) or `not_verified` (no proved host to call).
+        `results` has one entry per host tried.
+
+        POST /clients/{client}/tracked-sites/{website}/proxy/check
+        Who can use it: the client's admins.
+        """
+        return cast('t.CheckSiteProxyResponse', self._call(
+            'POST',
+            '/clients/{client}/tracked-sites/{website}/proxy/check',
             path={'client': client, 'website': website},
         ))
 

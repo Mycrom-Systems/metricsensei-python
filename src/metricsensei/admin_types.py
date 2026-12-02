@@ -701,6 +701,38 @@ class ConversionSettings(TypedDict, total=False):
     mappings: list[ConversionSettingsMappingsItem]
 
 
+class TrackingSiteInputConsentBanner(TypedDict, total=False):
+    """Our own consent banner on the website: off unless turned on. Visitors choose Accept or Reject (shown
+    equally); the answer is kept 13 months and works like msa('consent', ...). Replaced whole when sent.
+    """
+
+    on: bool
+    # strict: shown to visitors in strict regions only. all: shown to every visitor.
+    where: Literal['strict', 'all'] | str
+    position: Literal['bottom', 'top'] | str
+    # The banner's words. Blank uses ours.
+    text: str
+    # The Accept button's words. Blank uses ours.
+    accept: str
+    # The Reject button's words. Blank uses ours.
+    reject: str
+    # Your privacy page, an https address (optional)
+    more_link: str
+    # The privacy link's words. Blank uses ours.
+    more_text: str
+    # Colours like #1a2b3c. Blank uses ours.
+    colours: TrackingSiteInputConsentBannerColours
+
+
+class TrackingSiteInputConsentBannerColours(TypedDict, total=False):
+    """Colours like #1a2b3c. Blank uses ours."""
+
+    background: str
+    text: str
+    button: str
+    button_text: str
+
+
 class TrackingSiteInput(TypedDict, total=False):
     """A site's settings. On create, domain is required; on update, send only what changes."""
 
@@ -775,6 +807,18 @@ class TrackingSiteInput(TypedDict, total=False):
     gtm_enabled: bool
     gtm_data_layer: str
     gtm_event: str
+    # Who gets the strict-region rules (visitors in the EU/EEA, the UK and Quebec: their IDs and
+    # cookies stay on, but no device matching and nothing sent to ad platforms until they say yes).
+    # region: only visitors there. all: every visitor. "off" tracks strict-region visitors fully
+    # without a consent signal; the client takes responsibility for the laws where their visitors are,
+    # so it can only be chosen by a client admin in person on the admin page, after accepting the
+    # current Terms of Service and Privacy Policy again. Setting it here is refused; a website already
+    # "off" keeps it, and choosing region or all turns it back.
+    strict_regions: Literal['region', 'all', 'off'] | str
+    # Our own consent banner on the website: off unless turned on. Visitors choose Accept or Reject
+    # (shown equally); the answer is kept 13 months and works like msa('consent', ...). Replaced whole
+    # when sent.
+    consent_banner: TrackingSiteInputConsentBanner
 
 
 class TrackedSiteInputLinksValue(TypedDict, total=False):
@@ -944,6 +988,38 @@ class TrackingDomain(TypedDict, total=False):
     created_by: str
 
 
+class TrackingSiteConsentBanner(TypedDict, total=False):
+    """Our own consent banner on the website: off unless turned on. Visitors choose Accept or Reject (shown
+    equally); the answer is kept 13 months and works like msa('consent', ...). Replaced whole when sent.
+    """
+
+    on: bool
+    # strict: shown to visitors in strict regions only. all: shown to every visitor.
+    where: Literal['strict', 'all'] | str
+    position: Literal['bottom', 'top'] | str
+    # The banner's words. Blank uses ours.
+    text: str
+    # The Accept button's words. Blank uses ours.
+    accept: str
+    # The Reject button's words. Blank uses ours.
+    reject: str
+    # Your privacy page, an https address (optional)
+    more_link: str
+    # The privacy link's words. Blank uses ours.
+    more_text: str
+    # Colours like #1a2b3c. Blank uses ours.
+    colours: TrackingSiteConsentBannerColours
+
+
+class TrackingSiteConsentBannerColours(TypedDict, total=False):
+    """Colours like #1a2b3c. Blank uses ours."""
+
+    background: str
+    text: str
+    button: str
+    button_text: str
+
+
 class TrackingSite(TypedDict, total=False):
     """The TrackingSite object."""
 
@@ -1018,6 +1094,18 @@ class TrackingSite(TypedDict, total=False):
     gtm_enabled: bool
     gtm_data_layer: str
     gtm_event: str
+    # Who gets the strict-region rules (visitors in the EU/EEA, the UK and Quebec: their IDs and
+    # cookies stay on, but no device matching and nothing sent to ad platforms until they say yes).
+    # region: only visitors there. all: every visitor. "off" tracks strict-region visitors fully
+    # without a consent signal; the client takes responsibility for the laws where their visitors are,
+    # so it can only be chosen by a client admin in person on the admin page, after accepting the
+    # current Terms of Service and Privacy Policy again. Setting it here is refused; a website already
+    # "off" keeps it, and choosing region or all turns it back.
+    strict_regions: Literal['region', 'all', 'off'] | str
+    # Our own consent banner on the website: off unless turned on. Visitors choose Accept or Reject
+    # (shown equally); the answer is kept 13 months and works like msa('consent', ...). Replaced whole
+    # when sent.
+    consent_banner: TrackingSiteConsentBanner
     site_id: str
     client: str
     created_at: str
@@ -1326,6 +1414,52 @@ class TrackingReport(TypedDict, total=False):
     # With `view=mapped`: the same breakdowns as they arrived, for the values the tag rules changed.
     original: dict[str, Any]
     series: list[TrackingReportSeriesItem]
+    # A labelled estimate of form submits (conversions) we couldn't see, shown beside the measured
+    # numbers and never added to them. Visitors tracked only in part (strict-region visitors who
+    # haven't answered the consent banner, and visitors who said no to analytics) are assumed to
+    # convert at the rate fully tracked visitors did in the same dates: their sessions times that
+    # rate, less the submits measured from them, never below zero. Visitors whose browser blocks the
+    # tag aren't in it. `method` says this in words.
+    modeled: ModeledConversions
+
+
+class ModeledConversionsModesItem(TypedDict):
+    """The ModeledConversionsModesItem object."""
+
+    mode: Literal['strict_region', 'cookieless'] | str
+    sessions: int
+    measured: int
+    expected: int
+    unseen: int
+
+
+class ModeledConversions(TypedDict):
+    """A labelled estimate of form submits (conversions) we couldn't see, shown beside the measured numbers
+    and never added to them. Visitors tracked only in part (strict-region visitors who haven't answered
+    the consent banner, and visitors who said no to analytics) are assumed to convert at the rate fully
+    tracked visitors did in the same dates: their sessions times that rate, less the submits measured
+    from them, never below zero. Visitors whose browser blocks the tag aren't in it. `method` says this
+    in words.
+    """
+
+    # The words to show beside the number
+    label: str
+    # ok; none: no visitors tracked in part (conversions 0); too_few: under 200 fully tracked
+    # sessions, or no mode recorded yet (conversions null)
+    state: Literal['ok', 'none', 'too_few'] | str
+    # The estimated form submits we couldn't see
+    conversions: int | None
+    # Form submits measured in the sessions whose tracking mode is known
+    measured: int
+    # Percent of sessions tracked only in part
+    limited_share: float
+    # Percent of sessions whose tracking mode was recorded (older tags and days have none)
+    covered: float
+    # Form submits per 100 fully tracked sessions
+    full_rate: float
+    modes: list[ModeledConversionsModesItem]
+    # How the estimate is made
+    method: str
 
 
 ClientId = str
@@ -7377,6 +7511,11 @@ class GetTrackedSiteSetupResponse(_GetTrackedSiteSetupResponseRequired, total=Fa
     """The GetTrackedSiteSetupResponse object."""
 
     next: dict[str, Any] | None
+    # The consent banner the tag last saw on the website (websites only)
+    consent_banner: GetTrackedSiteSetupResponseConsentBanner
+    # Whether the website's Google tags send cookieless pings while consent is denied (websites only),
+    # from what the tag saw in the last 14 days
+    consent_mode: GetTrackedSiteSetupResponseConsentMode
 
 
 class _GetTrackedSiteSetupResponseStepsItemRequired(TypedDict):
@@ -7394,6 +7533,33 @@ class GetTrackedSiteSetupResponseStepsItem(_GetTrackedSiteSetupResponseStepsItem
     action: str
     opens: str
     optional: bool
+
+
+class GetTrackedSiteSetupResponseConsentBanner(TypedDict):
+    """The consent banner the tag last saw on the website (websites only)"""
+
+    state: Literal['read', 'unreadable', 'none', 'unknown'] | str
+    # The banner we read (onetrust, cookiebot, cookieyes, complianz, usercentrics, termly, osano,
+    # shopify, wordpress, tcf, gpp), else empty
+    name: str
+    # What the unreadable banner looked like
+    hint: str
+    # When the tag last reported it (ISO), empty when unknown
+    seen_at: str
+    # The line to show, empty for none and unknown
+    note: str
+
+
+class GetTrackedSiteSetupResponseConsentMode(TypedDict):
+    """Whether the website's Google tags send cookieless pings while consent is denied (websites only),
+    from what the tag saw in the last 14 days
+    """
+
+    state: Literal['advanced', 'basic', 'missing', 'not_judged', 'unknown'] | str
+    # The UTC day (YYYY-MM-DD) the deciding answer was last seen, empty when unknown
+    seen_at: str
+    # The line to show, empty for not_judged and unknown
+    note: str
 
 
 class _ListTrackedSiteTestEventsResponseRequired(TypedDict):
@@ -7881,6 +8047,49 @@ class EnableSiteProxyResponse(_EnableSiteProxyResponseRequired, total=False):
     netlify: str
     # Vercel Routing Middleware (middleware.js) for the path.
     vercel: str
+    # Apache directives for the site's VirtualHost.
+    apache: str
+    # For a website on your own CloudFront distribution, the steps and the viewer-request function.
+    cloudfront: EnableSiteProxyResponseCloudfront
+    # Optional setups that also serve the tag's code files and forward analytics events (`tag` is the
+    # page's snippet for them). Every event then passes through your server or edge.
+    full: EnableSiteProxyResponseFull
+
+
+class EnableSiteProxyResponseCloudfront(TypedDict, total=False):
+    """For a website on your own CloudFront distribution, the steps and the viewer-request function."""
+
+    steps: list[str]
+    function: str
+
+
+class EnableSiteProxyResponseFull(TypedDict, total=False):
+    """Optional setups that also serve the tag's code files and forward analytics events (`tag` is the
+    page's snippet for them). Every event then passes through your server or edge.
+    """
+
+    tag: str
+    cloudflare_worker: str
+    nginx: str
+    apache: str
+    cloudfront: EnableSiteProxyResponseFullCloudfront
+
+
+class EnableSiteProxyResponseFullCloudfront(TypedDict, total=False):
+    """The EnableSiteProxyResponseFullCloudfront object."""
+
+    steps: list[str]
+    function: str
+
+
+class CheckSiteProxyResponse(TypedDict, total=False):
+    """The CheckSiteProxyResponse object."""
+
+    state: Literal['working', 'wrong_key', 'not_reached', 'off', 'not_verified'] | str
+    message: str
+    host: str
+    path: str
+    results: list[dict[str, Any]]
 
 
 class RunReportResponse(TypedDict, total=False):

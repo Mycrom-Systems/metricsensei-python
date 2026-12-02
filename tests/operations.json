@@ -9255,6 +9255,27 @@
    ]
   },
   {
+   "name": "check_site_proxy",
+   "method": "POST",
+   "path": "/clients/{client}/tracked-sites/{website}/proxy/check",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "website",
+     "wire": "website",
+     "where": "path",
+     "sample": "website-1"
+    }
+   ]
+  },
+  {
    "name": "lookup_visitor",
    "method": "GET",
    "path": "/clients/{client}/attribution/lookup",
