@@ -1326,6 +1326,7 @@ class AsyncAdminClient(AsyncBaseClient):
         service: Literal['analytics', 'attribution', 'seo', 'calls', 'conversions', 'optimizer', 'adplanner', 'nms', 'mapper', 'dashboards', 'sources'],
         *,
         days: Literal[7, 28, 90] | NotGiven = NOT_GIVEN,
+        view: Literal['summary', 'realtime'] | NotGiven = NOT_GIVEN,
         label: str | NotGiven = NOT_GIVEN,
         clients: str | NotGiven = NOT_GIVEN,
         fields: str | NotGiven = NOT_GIVEN,
@@ -1341,12 +1342,19 @@ class AsyncAdminClient(AsyncBaseClient):
         (`note: "Per brand"`). A client that didn't answer in time is named in `missing` and makes the answer
         `partial`; it is never counted as 0. A client without the service is listed with state `not_connected`.
 
+        `view=realtime` (Analytics, Attribution and Call Tracking only) answers the last 30 minutes instead,
+        read now: visitors or calls added up across clients, a per-minute line over the minutes every client
+        read, and short top lists (`lists`: channels, sources, conversions, countries, devices) added up by
+        value.
+
         GET /agencies/{agency}/rollup/{service}
         Who can use it: anyone signed in.
 
         Args:
             service: The service to add up across the agency's clients.
             days: The period, compared with the one before.
+            view: summary (the period's numbers) or realtime (the last 30 minutes; Analytics,
+                Attribution and Call Tracking only).
             label: Only clients with this label.
             clients: Comma-separated client IDs to narrow to (at most 50).
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
@@ -1356,7 +1364,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'GET',
             '/agencies/{agency}/rollup/{service}',
             path={'agency': agency, 'service': service},
-            query={'days': days, 'label': label, 'clients': clients, 'fields': fields},
+            query={'days': days, 'view': view, 'label': label, 'clients': clients, 'fields': fields},
         ))
 
     async def run_agency_service_action(
@@ -2913,6 +2921,39 @@ class AsyncAdminClient(AsyncBaseClient):
             '/clients/{client}/data-sources/{data_source}/shopify-tracking/embed',
             path={'client': client, 'data_source': data_source},
             query={'check': check, 'fields': fields},
+        ))
+
+    async def get_shopify_custom_pixel(
+        self,
+        client: t.ClientId,
+        data_source: t.Name,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.GetShopifyCustomPixelResponse:
+        """The Metric Sensei custom pixel for a Shopify store on its own custom app.
+
+        A store connected with its own custom app doesn't get the Metric Sensei app's pixel. `code` is the same
+        pixel as code to paste into the store's Shopify admin, Settings > Customer events > Add custom pixel,
+        with the store's tracked website built in. In the pixel's Customer privacy settings choose Permission
+        "Required" with Analytics and Marketing, and "Data collected does not qualify as data sale", then Save
+        and Connect. Paste it again after turning Attribution or Analytics on or off for the website. Nothing is
+        read from or sent to Shopify. `status` is `ready` with `code`, or why there is no code: `our_app` (the
+        store uses the Metric Sensei app, whose pixel is already there), `not_signed_in`, `no_website`,
+        `service_off` or `unavailable`.
+
+        GET /clients/{client}/data-sources/{data_source}/shopify-tracking/custom-pixel
+        Who can use it: the client's admins.
+
+        Args:
+            data_source: The data source's name.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.GetShopifyCustomPixelResponse', await self._call(
+            'GET',
+            '/clients/{client}/data-sources/{data_source}/shopify-tracking/custom-pixel',
+            path={'client': client, 'data_source': data_source},
+            query={'fields': fields},
         ))
 
     async def get_blazeo_webhook(
@@ -5487,13 +5528,16 @@ class AsyncAdminClient(AsyncBaseClient):
         client: t.ClientId,
         data_source: t.Name,
         *,
-        not_eligible: bool,
+        terms: Literal['accepted', 'not_eligible', ''] | NotGiven = NOT_GIVEN,
+        not_eligible: bool | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
-        """Mark a client as not eligible for Customer Match.
+        """Save a client's Customer Match choice.
 
-        For a Google data source with a Data Manager connection. With `not_eligible` true, the Customer Match
-        terms check is not applicable and sending people to Customer Match audiences is refused. False takes the
-        choice back; the terms then need confirming again.
+        For a Google data source with a Data Manager connection. `terms` "accepted" confirms the client accepted
+        Google's Customer Match terms in Google Ads, which adding people to Customer Match audiences needs.
+        "not_eligible" marks a client Google doesn't offer Customer Match: the terms check is not applicable and
+        adding people is refused. An empty `terms` takes the choice back. The older `not_eligible` true or false
+        still works when `terms` is left out.
 
         PUT /clients/{client}/data-sources/{data_source}/customer-match
         Who can use it: the client's admins.
@@ -5505,7 +5549,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'PUT',
             '/clients/{client}/data-sources/{data_source}/customer-match',
             path={'client': client, 'data_source': data_source},
-            body={'not_eligible': not_eligible}, has_body=True,
+            body={'terms': terms, 'not_eligible': not_eligible}, has_body=True,
         ))
 
     async def save_data_source_mappings(
@@ -9241,9 +9285,9 @@ class AsyncAdminClient(AsyncBaseClient):
 
         Up to 10,000 people, as `people` (emails, or objects with email/phone, emails/phones) or `csv` text with
         an email and/or phone column (or one email or phone per line). Emails and phones are normalized and
-        SHA-256 hashed before they leave Metric Sensei and are never stored. Adding needs the connection's
-        customer_match_terms set to "accepted"; both need write access on the connection. `validate_only` has
-        Google check the upload without saving it.
+        SHA-256 hashed before they leave Metric Sensei and are never stored. Adding needs the Customer Match
+        terms confirmed as accepted (`set_data_source_customer_match`); both need write access on the
+        connection. `validate_only` has Google check the upload without saving it.
 
         POST /clients/{client}/datamanager/{connection}/audiences/{audience}/members
         Who can use it: the client's admins.
@@ -17091,6 +17135,67 @@ class AsyncAdminClient(AsyncBaseClient):
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
+    async def get_optimizer_rival_speed(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Compare speed with the pages ranking above you.
+
+        For the website's most valuable keywords that rank 2 to 30 in SEO (at most 3), the website's own page
+        and the pages ranking above it, each tested on a phone once a month by Metric Sensei's own Lighthouse:
+        speed score, lcp_ms (Largest Contentful Paint) and tbt_ms (Total Blocking Time). Each keyword has a
+        verdict: slower (the website's page takes at least 20% longer to show its main content than the middle
+        of the pages above), as_fast or unknown (not enough pages tested yet). failed counts pages that couldn't
+        be tested; running is true while tests are queued. note explains an empty answer (the website needs an
+        SEO project with tracked keywords). This month's comparison, else last month's.
+
+        GET /clients/{client}/optimizer/sites/{website}/speed/rivals
+        Who can use it: anyone signed in.
+
+        Args:
+            website: The website's ID in Website Optimizer, from List a client's websites in Website
+                Optimizer.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/optimizer/sites/{website}/speed/rivals',
+            path={'client': client, 'website': website},
+            query={'fields': fields},
+        ))
+
+    async def compare_optimizer_rival_speed(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Compare speed with the pages above you now.
+
+        Admins only, free. Tests the website's page and the pages ranking above it again on a phone (at most 25
+        pages), at most once a day per website. Answers 202 with the comparison, running true until every test
+        is done (usually within 15 minutes); read it again with get_optimizer_rival_speed.
+
+        POST /clients/{client}/optimizer/sites/{website}/speed/rivals
+        Who can use it: anyone signed in.
+
+        Args:
+            website: The website's ID in Website Optimizer, from List a client's websites in Website
+                Optimizer.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', await self._call(
+            'POST',
+            '/clients/{client}/optimizer/sites/{website}/speed/rivals',
+            path={'client': client, 'website': website},
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
     async def list_optimizer_fixes(
         self,
         client: t.ClientId,
@@ -23986,7 +24091,9 @@ class AsyncAdminClient(AsyncBaseClient):
         (weekly, a heavy lookup billed as three: new pages naming the brand), site_facts (free alerts when the
         business's details stop matching or flip back), listing_watch (weekly, two paid lookups: the Google Maps
         listing, duplicates and Yelp) and ai_demand (on by default: once a month each tracked keyword's AI
-        demand, one paid lookup up to 200 keywords, a heavy lookup above).
+        demand, one paid lookup up to 200 keywords, a heavy lookup above) and broken_links (on by default: once
+        a month the pages other sites link to that are broken, opened again; one paid lookup, only in a month
+        with broken pages).
 
         POST /clients/{client}/seo/update-project
         Who can use it: anyone signed in.
@@ -24851,6 +24958,7 @@ class AsyncAdminClient(AsyncBaseClient):
         max_words: int | NotGiven = NOT_GIVEN,
         include: list[str] | NotGiven = NOT_GIVEN,
         exclude: list[str] | NotGiven = NOT_GIVEN,
+        easy_win: bool | NotGiven = NOT_GIVEN,
         limit: int | NotGiven = NOT_GIVEN,
         location_code: int | NotGiven = NOT_GIVEN,
         language_code: str | NotGiven = NOT_GIVEN,
@@ -24863,7 +24971,8 @@ class AsyncAdminClient(AsyncBaseClient):
         Keyword ideas for a seed: kind ideas, suggestions (contain the seed), related, questions, or site
         (keywords relevant to a website, ranking or not: the seed or domain is the site, default the project's);
         filter by volume, difficulty, CPC, intent, a results page feature, word count and words to include or
-        exclude. Billed as three lookups (a heavy lookup). A paid lookup: needs confirm=true, otherwise it
+        exclude, or only easy wins. Each row says whether it is an easy win (hard on paper, but forum or Q&A
+        results rank). Billed as three lookups (a heavy lookup). A paid lookup: needs confirm=true, otherwise it
         answers with a preview and nothing is looked up or billed.
 
         POST /clients/{client}/seo/keyword-ideas
@@ -24887,6 +24996,8 @@ class AsyncAdminClient(AsyncBaseClient):
             max_words: Only keywords of at most this many words.
             include: Only keywords containing every one of these words or phrases (whole words).
             exclude: Leave out keywords containing any of these words or phrases (whole words).
+            easy_win: True: only easy wins, keywords that look hard (difficulty 50 or more) but have
+                forum or Q&A results on their page, so Google may not have a strong answer yet.
             limit: Most rows to return.
             location_code: DataForSEO location code (2840 = United States); default the project's
             language_code: e.g. en; default the project's
@@ -24899,7 +25010,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'POST',
             '/clients/{client}/seo/keyword-ideas',
             path={'client': client},
-            body={'seed': seed, 'kind': kind, 'domain': domain, 'min_volume': min_volume, 'max_volume': max_volume, 'min_difficulty': min_difficulty, 'max_difficulty': max_difficulty, 'min_cpc': min_cpc, 'max_cpc': max_cpc, 'intent': intent, 'serp_feature': serp_feature, 'min_words': min_words, 'max_words': max_words, 'include': include, 'exclude': exclude, 'limit': limit, 'location_code': location_code, 'language_code': language_code, 'project_id': project_id, 'confirm': confirm}, has_body=True,
+            body={'seed': seed, 'kind': kind, 'domain': domain, 'min_volume': min_volume, 'max_volume': max_volume, 'min_difficulty': min_difficulty, 'max_difficulty': max_difficulty, 'min_cpc': min_cpc, 'max_cpc': max_cpc, 'intent': intent, 'serp_feature': serp_feature, 'min_words': min_words, 'max_words': max_words, 'include': include, 'exclude': exclude, 'easy_win': easy_win, 'limit': limit, 'location_code': location_code, 'language_code': language_code, 'project_id': project_id, 'confirm': confirm}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -25506,8 +25617,10 @@ class AsyncAdminClient(AsyncBaseClient):
         """Broken backlinks.
 
         The site's pages that other sites link to but that don't load (4xx/5xx), most linked first, with a few
-        linking pages each: bring them back or redirect them so the links count again. Billed as one lookup. A
-        paid lookup: needs confirm=true, otherwise it answers with a preview and nothing is looked up or billed.
+        linking pages each: bring them back or redirect them so the links count again. Each page is also opened
+        again now: now_status, verdict (broken, home_redirect, redirected, loads, unknown), fix and todo. Billed
+        as one lookup. A paid lookup: needs confirm=true, otherwise it answers with a preview and nothing is
+        looked up or billed.
 
         POST /clients/{client}/seo/broken-backlinks
         Who can use it: anyone signed in.
@@ -25525,6 +25638,97 @@ class AsyncAdminClient(AsyncBaseClient):
             '/clients/{client}/seo/broken-backlinks',
             path={'client': client},
             body={'domain': domain, 'limit': limit, 'project_id': project_id, 'confirm': confirm}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    async def seo_broken_linked_pages(
+        self,
+        client: t.ClientId,
+        *,
+        project_id: str | NotGiven = NOT_GIVEN,
+        site_id: str | NotGiven = NOT_GIVEN,
+        month: str | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.SeoBrokenLinkedPagesResponse:
+        """Broken linked pages.
+
+        The project's pages other sites link to that were broken, from the monthly check (stored, free): each
+        page's status now, verdict (broken, home_redirect, redirected, loads, unknown), what to do, and how many
+        sites link to it. Pages still to fix come first. month (YYYY-MM) picks an earlier check. Name the
+        project, or the website (site_id) whose project it is.
+
+        GET /clients/{client}/seo/broken-linked-pages
+        Who can use it: anyone signed in.
+
+        Args:
+            project_id: The SEO project (one website); seo_list_projects lists them
+            site_id: The website, instead of project_id
+            month: YYYY-MM (default: the latest check)
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.SeoBrokenLinkedPagesResponse', await self._call(
+            'GET',
+            '/clients/{client}/seo/broken-linked-pages',
+            path={'client': client},
+            query={'project_id': project_id, 'site_id': site_id, 'month': month, 'fields': fields},
+        ))
+
+    async def seo_speed_rivals(
+        self,
+        client: t.ClientId,
+        *,
+        project_id: str | NotGiven = NOT_GIVEN,
+        site_id: str | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.SeoSpeedRivalsResponse:
+        """Pages above you.
+
+        For the project's most valuable tracked keywords where the website ranks 2 to 30 (up to 3, phone results
+        where tracked), the website's ranking page and the pages ranking above it in the top 10, from the latest
+        rank check (stored, free). Used to compare page speed with the pages above. Name the project, or the
+        website (site_id) whose project it is.
+
+        GET /clients/{client}/seo/speed-rivals
+        Who can use it: anyone signed in.
+
+        Args:
+            project_id: The SEO project (one website); seo_list_projects lists them
+            site_id: The website, instead of project_id
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.SeoSpeedRivalsResponse', await self._call(
+            'GET',
+            '/clients/{client}/seo/speed-rivals',
+            path={'client': client},
+            query={'project_id': project_id, 'site_id': site_id, 'fields': fields},
+        ))
+
+    async def seo_check_broken_linked_pages(
+        self,
+        client: t.ClientId,
+        *,
+        project_id: str,
+        idempotency_key: str | None = None,
+    ) -> t.SeoCheckBrokenLinkedPagesResponse:
+        """Check broken linked pages again.
+
+        Open the latest check's pages again now and save what they answer (free, at most every 10 minutes): use
+        it after fixing or redirecting them.
+
+        POST /clients/{client}/seo/check-broken-linked-pages
+        Who can use it: anyone signed in.
+
+        Args:
+            project_id: The SEO project (one website); seo_list_projects lists them
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('t.SeoCheckBrokenLinkedPagesResponse', await self._call(
+            'POST',
+            '/clients/{client}/seo/check-broken-linked-pages',
+            path={'client': client},
+            body={'project_id': project_id}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 

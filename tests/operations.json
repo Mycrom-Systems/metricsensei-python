@@ -1184,6 +1184,12 @@
      "sample": 7
     },
     {
+     "arg": "view",
+     "wire": "view",
+     "where": "query",
+     "sample": "summary"
+    },
+    {
      "arg": "label",
      "wire": "label",
      "where": "query",
@@ -2588,6 +2594,33 @@
      "wire": "check",
      "where": "query",
      "sample": true
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "get_shopify_custom_pixel",
+   "method": "GET",
+   "path": "/clients/{client}/data-sources/{data_source}/shopify-tracking/custom-pixel",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "path",
+     "sample": "data_source-1"
     },
     {
      "arg": "fields",
@@ -5136,6 +5169,12 @@
      "wire": "data_source",
      "where": "path",
      "sample": "data_source-1"
+    },
+    {
+     "arg": "terms",
+     "wire": "terms",
+     "where": "body",
+     "sample": "accepted"
     },
     {
      "arg": "not_eligible",
@@ -17400,6 +17439,54 @@
    ]
   },
   {
+   "name": "get_optimizer_rival_speed",
+   "method": "GET",
+   "path": "/clients/{client}/optimizer/sites/{website}/speed/rivals",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "website",
+     "wire": "website",
+     "where": "path",
+     "sample": "website-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "compare_optimizer_rival_speed",
+   "method": "POST",
+   "path": "/clients/{client}/optimizer/sites/{website}/speed/rivals",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "website",
+     "wire": "website",
+     "where": "path",
+     "sample": "website-1"
+    }
+   ]
+  },
+  {
    "name": "list_optimizer_fixes",
    "method": "GET",
    "path": "/clients/{client}/optimizer/sites/{website}/fixes",
@@ -25634,6 +25721,12 @@
      ]
     },
     {
+     "arg": "easy_win",
+     "wire": "easy_win",
+     "where": "body",
+     "sample": true
+    },
+    {
      "arg": "limit",
      "wire": "limit",
      "where": "body",
@@ -26466,6 +26559,99 @@
      "wire": "confirm",
      "where": "body",
      "sample": true
+    }
+   ]
+  },
+  {
+   "name": "seo_broken_linked_pages",
+   "method": "GET",
+   "path": "/clients/{client}/seo/broken-linked-pages",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "project_id",
+     "wire": "project_id",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "site_id",
+     "wire": "site_id",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "month",
+     "wire": "month",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "seo_speed_rivals",
+   "method": "GET",
+   "path": "/clients/{client}/seo/speed-rivals",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "project_id",
+     "wire": "project_id",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "site_id",
+     "wire": "site_id",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "seo_check_broken_linked_pages",
+   "method": "POST",
+   "path": "/clients/{client}/seo/check-broken-linked-pages",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "project_id",
+     "wire": "project_id",
+     "where": "body",
+     "sample": "x"
     }
    ]
   },

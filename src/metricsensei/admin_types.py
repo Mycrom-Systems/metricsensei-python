@@ -144,7 +144,7 @@ class _OverviewTrendRequired(TypedDict):
 
     key: str
     label: str
-    interval: Literal['hour', 'day', 'week', 'month'] | str
+    interval: Literal['minute', 'hour', 'day', 'week', 'month'] | str
     series: list[OverviewTrendSeriesItem]
 
 
@@ -185,6 +185,22 @@ class OverviewAttentionItem(_OverviewAttentionItemRequired, total=False):
     opens: str
 
 
+class OverviewListsItem(TypedDict):
+    """The OverviewListsItem object."""
+
+    key: str
+    label: str
+    count_label: str
+    rows: list[OverviewListsItemRowsItem]
+
+
+class OverviewListsItemRowsItem(TypedDict):
+    """The OverviewListsItemRowsItem object."""
+
+    value: str
+    count: float
+
+
 class _OverviewNextStepsItemRequired(TypedDict):
     """The fields of OverviewNextStepsItem that are always there."""
 
@@ -213,6 +229,7 @@ class Overview(_OverviewRequired, total=False):
     state_details: OverviewStateDetails
     as_of: str
     trend: OverviewTrend
+    lists: list[OverviewListsItem]
 
 
 class MyTextForwarding(TypedDict):
@@ -4767,10 +4784,9 @@ class SaveDataSource_klaviyo(_SaveDataSource_klaviyoRequired, total=False):
     # List the choices with `list_data_source_scope_choices`.
     allowed: dict[str, list[str] | None] | None
     # Connect Klaviyo: it installs our Klaviyo app in the account. One data source is one Klaviyo
-    # account, and it can be limited to kinds of data (for example reports only, no personal data).
-    # Accounts that can't install the app can paste a private API key instead (Klaviyo > Settings >
-    # API keys); a read-only key can't make changes. An object, or its JSON as a string. Stored
-    # encrypted and never returned.
+    # account, and it imports the whole account. Accounts that can't install the app can paste a
+    # private API key instead (Klaviyo > Settings > API keys); a read-only key can't make changes. An
+    # object, or its JSON as a string. Stored encrypted and never returned.
     credentials: SaveDataSource_klaviyoCredentialsOption1 | SaveDataSource_klaviyoCredentialsOption2 | str
 
 
@@ -5722,7 +5738,12 @@ class _GetAgencyServiceRollupResponseRequired(TypedDict):
 class GetAgencyServiceRollupResponse(_GetAgencyServiceRollupResponseRequired, total=False):
     """The GetAgencyServiceRollupResponse object."""
 
+    view: Literal['summary', 'realtime'] | str
+    # The realtime window in minutes (view=realtime only).
+    minutes: int
     trend: dict[str, Any]
+    # Top lists added up across clients (view=realtime only).
+    lists: list[GetAgencyServiceRollupResponseListsItem]
 
 
 class _GetAgencyServiceRollupResponseBrandsItemRequired(TypedDict):
@@ -5741,6 +5762,22 @@ class GetAgencyServiceRollupResponseBrandsItem(_GetAgencyServiceRollupResponseBr
 
     spark: list[float]
     opens: str
+
+
+class GetAgencyServiceRollupResponseListsItem(TypedDict):
+    """The GetAgencyServiceRollupResponseListsItem object."""
+
+    key: str
+    label: str
+    count_label: str
+    rows: list[GetAgencyServiceRollupResponseListsItemRowsItem]
+
+
+class GetAgencyServiceRollupResponseListsItemRowsItem(TypedDict):
+    """The GetAgencyServiceRollupResponseListsItemRowsItem object."""
+
+    value: str
+    count: float
 
 
 class _RunAgencyServiceActionItemsItemRequired(TypedDict):
@@ -5969,6 +6006,27 @@ class GetShopifyThemeEmbedResponse(TypedDict, total=False):
     # Shopify's link to allow reading themes
     approve: str | None
     message: str
+
+
+class GetShopifyCustomPixelResponse(TypedDict):
+    """The GetShopifyCustomPixelResponse object."""
+
+    status: Literal['ready', 'our_app', 'not_signed_in', 'no_website', 'service_off', 'unavailable'] | str
+    message: str
+    # The pixel's code to paste
+    code: str | None
+    # The pixel's version
+    version: str
+    # The tracked website the pixel sends to
+    site_id: str | None
+    # That website's domain
+    domain: str | None
+    # The services the pixel sends for
+    services: list[Literal['attribution', 'analytics'] | str]
+    # The name to give the pixel in Shopify
+    pixel_name: str
+    # The store's Customer events settings page in Shopify's admin
+    customer_events_url: str | None
 
 
 class _SetEmailInboxRulesRulesItemRequired(TypedDict):
@@ -7345,6 +7403,7 @@ class GetWebsitesOverviewResponse(_GetWebsitesOverviewResponseRequired, total=Fa
     state_details: GetWebsitesOverviewResponseStateDetails
     as_of: str
     trend: GetWebsitesOverviewResponseTrend
+    lists: list[GetWebsitesOverviewResponseListsItem]
 
 
 class GetWebsitesOverviewResponseStateDetails(TypedDict, total=False):
@@ -7414,7 +7473,7 @@ class _GetWebsitesOverviewResponseTrendRequired(TypedDict):
 
     key: str
     label: str
-    interval: Literal['hour', 'day', 'week', 'month'] | str
+    interval: Literal['minute', 'hour', 'day', 'week', 'month'] | str
     series: list[GetWebsitesOverviewResponseTrendSeriesItem]
 
 
@@ -7453,6 +7512,22 @@ class GetWebsitesOverviewResponseAttentionItem(_GetWebsitesOverviewResponseAtten
 
     count: int
     opens: str
+
+
+class GetWebsitesOverviewResponseListsItem(TypedDict):
+    """The GetWebsitesOverviewResponseListsItem object."""
+
+    key: str
+    label: str
+    count_label: str
+    rows: list[GetWebsitesOverviewResponseListsItemRowsItem]
+
+
+class GetWebsitesOverviewResponseListsItemRowsItem(TypedDict):
+    """The GetWebsitesOverviewResponseListsItemRowsItem object."""
+
+    value: str
+    count: float
 
 
 class _GetWebsitesOverviewResponseNextStepsItemRequired(TypedDict):
@@ -8710,6 +8785,7 @@ class SeoListProjectsResponseItemAlerts(_SeoListProjectsResponseItemAlertsRequir
     weekly_email: bool
     site_link_watch: bool
     ai_demand: bool
+    broken_links: bool
 
 
 class SeoListProjectsResponseItemBusiness(TypedDict, total=False):
@@ -8922,6 +8998,7 @@ class SeoGetProjectResponseAlerts(_SeoGetProjectResponseAlertsRequired, total=Fa
     weekly_email: bool
     site_link_watch: bool
     ai_demand: bool
+    broken_links: bool
 
 
 class SeoGetProjectResponseBusiness(TypedDict, total=False):
@@ -9086,8 +9163,10 @@ class SeoOverviewResponse(_SeoOverviewResponseRequired, total=False):
     match_weekday: bool
     # What to do next, best first, from stored data only: striking_distance (a keyword on positions
     # 4-20), map_pack (the map shows for the search without the business), feature (a featured snippet
-    # or People also ask box to win) or audit (the latest audit's worst error). `value` is the
-    # estimated monthly click value in whole dollars, from the market's own searches and cost per
+    # or People also ask box to win), easy_win (a keyword not on page one that looks hard but has
+    # forum or Q&A results ranking) broken_linked_page (a page other sites link to that is broken now,
+    # `url`, value = the sites linking to it) or audit (the latest audit's worst error). `value` is
+    # the estimated monthly click value in whole dollars, from the market's own searches and cost per
     # click (0 with `value_known` false while a city or region market's searches haven't been read;
     # for audit, its page count); `now` says where things stand in words.
     opportunities: list[SeoOverviewResponseOpportunitiesItem]
@@ -9342,7 +9421,7 @@ class SeoOverviewResponseLinksTrendItem(TypedDict):
 class _SeoOverviewResponseOpportunitiesItemRequired(TypedDict):
     """The fields of SeoOverviewResponseOpportunitiesItem that are always there."""
 
-    kind: Literal['striking_distance', 'map_pack', 'feature', 'audit'] | str
+    kind: Literal['striking_distance', 'map_pack', 'feature', 'easy_win', 'broken_linked_page', 'audit'] | str
     text: str
     value: float
 
@@ -9457,6 +9536,7 @@ class SeoOverviewResponseProjectAlerts(_SeoOverviewResponseProjectAlertsRequired
     weekly_email: bool
     site_link_watch: bool
     ai_demand: bool
+    broken_links: bool
 
 
 class SeoOverviewResponseProjectBusiness(TypedDict, total=False):
@@ -9774,6 +9854,7 @@ class SeoCreateProjectResponseAlerts(_SeoCreateProjectResponseAlertsRequired, to
     weekly_email: bool
     site_link_watch: bool
     ai_demand: bool
+    broken_links: bool
 
 
 class SeoCreateProjectResponseBusiness(TypedDict, total=False):
@@ -9986,6 +10067,7 @@ class SeoUpdateProjectResponseAlerts(_SeoUpdateProjectResponseAlertsRequired, to
     weekly_email: bool
     site_link_watch: bool
     ai_demand: bool
+    broken_links: bool
 
 
 class SeoUpdateProjectResponseBusiness(TypedDict, total=False):
@@ -10357,6 +10439,11 @@ class SeoListKeywordsResponseKeywordsItem(_SeoListKeywordsResponseKeywordsItemRe
     ai_trend: list[SeoListKeywordsResponseKeywordsItemAiTrendItem]
     # The day AI demand was last filled.
     ai_volume_at: str
+    # An easy win: hard on paper (difficulty 50 or more), but forum or Q&A results rank for it, so
+    # Google may not have a strong answer yet.
+    easy_win: bool
+    # Why it is an easy win, in words; empty when it isn't.
+    easy_win_why: str
 
 
 class SeoListKeywordsResponseKeywordsItemBing(TypedDict):
@@ -10421,6 +10508,11 @@ class SeoListKeywordsItem(_SeoListKeywordsItemRequired, total=False):
     ai_trend: list[SeoListKeywordsItemAiTrendItem]
     # The day AI demand was last filled.
     ai_volume_at: str
+    # An easy win: hard on paper (difficulty 50 or more), but forum or Q&A results rank for it, so
+    # Google may not have a strong answer yet.
+    easy_win: bool
+    # Why it is an easy win, in words; empty when it isn't.
+    easy_win_why: str
 
 
 class SeoListKeywordsItemBing(TypedDict):
@@ -10812,6 +10904,11 @@ class SeoKeywordOverviewResponseItem(_SeoKeywordOverviewResponseItemRequired, to
     """The SeoKeywordOverviewResponseItem object."""
 
     history: list[SeoKeywordOverviewResponseItemHistoryItem]
+    # An easy win: hard on paper (difficulty 50 or more), but forum or Q&A results rank for it, so
+    # Google may not have a strong answer yet.
+    easy_win: bool
+    # Why it is an easy win, in words; empty when it isn't.
+    easy_win_why: str
 
 
 class SeoKeywordOverviewResponseItemHistoryItem(TypedDict):
@@ -10914,8 +11011,8 @@ class SeoAiMentionsResponseOption2(TypedDict):
     paid_lookups: float
 
 
-class SeoKeywordIdeasResponseItem(TypedDict):
-    """The SeoKeywordIdeasResponseItem object."""
+class _SeoKeywordIdeasResponseItemRequired(TypedDict):
+    """The fields of SeoKeywordIdeasResponseItem that are always there."""
 
     competition: float | None
     competition_level: str | None
@@ -10926,6 +11023,16 @@ class SeoKeywordIdeasResponseItem(TypedDict):
     serp_features: list[str]
     trend: list[SeoKeywordIdeasResponseItemTrendItem]
     volume: float | None
+
+
+class SeoKeywordIdeasResponseItem(_SeoKeywordIdeasResponseItemRequired, total=False):
+    """The SeoKeywordIdeasResponseItem object."""
+
+    # An easy win: hard on paper (difficulty 50 or more), but forum or Q&A results rank for it, so
+    # Google may not have a strong answer yet.
+    easy_win: bool
+    # Why it is an easy win, in words; empty when it isn't.
+    easy_win_why: str
 
 
 class SeoKeywordIdeasResponseItemTrendItem(TypedDict):
@@ -11025,8 +11132,8 @@ class SeoDomainOverviewResponse(TypedDict):
     paid_lookups: float
 
 
-class SeoRankedKeywordsResponseItem(TypedDict):
-    """The SeoRankedKeywordsResponseItem object."""
+class _SeoRankedKeywordsResponseItemRequired(TypedDict):
+    """The fields of SeoRankedKeywordsResponseItem that are always there."""
 
     competition: float | None
     competition_level: str | None
@@ -11040,6 +11147,16 @@ class SeoRankedKeywordsResponseItem(TypedDict):
     trend: list[SeoRankedKeywordsResponseItemTrendItem]
     url: str
     volume: float | None
+
+
+class SeoRankedKeywordsResponseItem(_SeoRankedKeywordsResponseItemRequired, total=False):
+    """The SeoRankedKeywordsResponseItem object."""
+
+    # An easy win: hard on paper (difficulty 50 or more), but forum or Q&A results rank for it, so
+    # Google may not have a strong answer yet.
+    easy_win: bool
+    # Why it is an easy win, in words; empty when it isn't.
+    easy_win_why: str
 
 
 class SeoRankedKeywordsResponseItemTrendItem(TypedDict):
@@ -11110,8 +11227,8 @@ class SeoLinkCompetitorsResponse(TypedDict):
     paid_lookups: float
 
 
-class SeoKeywordGapResponseItem(TypedDict):
-    """The SeoKeywordGapResponseItem object."""
+class _SeoKeywordGapResponseItemRequired(TypedDict):
+    """The fields of SeoKeywordGapResponseItem that are always there."""
 
     competition: float | None
     competition_level: str | None
@@ -11126,6 +11243,16 @@ class SeoKeywordGapResponseItem(TypedDict):
     volume: float | None
     your_position: float
     your_url: str
+
+
+class SeoKeywordGapResponseItem(_SeoKeywordGapResponseItemRequired, total=False):
+    """The SeoKeywordGapResponseItem object."""
+
+    # An easy win: hard on paper (difficulty 50 or more), but forum or Q&A results rank for it, so
+    # Google may not have a strong answer yet.
+    easy_win: bool
+    # Why it is an easy win, in words; empty when it isn't.
+    easy_win_why: str
 
 
 class SeoKeywordGapResponseItemTrendItem(TypedDict):
@@ -11431,7 +11558,7 @@ class SeoLinkChangesResponseOption2(TypedDict):
     paid_lookups: float
 
 
-SeoBrokenBacklinksResponseItem = TypedDict('SeoBrokenBacklinksResponseItem', {'to_url': 'str', 'status': 'float | None', 'backlinks': 'float', 'referring_domains': 'float', 'best_authority': 'float | None', 'from': 'list[str]'}, total=False)
+SeoBrokenBacklinksResponseItem = TypedDict('SeoBrokenBacklinksResponseItem', {'to_url': 'str', 'status': 'float | None', 'backlinks': 'float', 'referring_domains': 'float', 'best_authority': 'float | None', 'from': 'list[str]', 'now_status': 'float', 'final_url': 'str', 'verdict': "Literal['broken', 'home_redirect', 'redirected', 'loads', 'unknown'] | str", 'fix': 'str', 'todo': 'bool'}, total=False)
 
 
 class SeoBrokenBacklinksResponse(TypedDict):
@@ -11444,6 +11571,90 @@ class SeoBrokenBacklinksResponse(TypedDict):
     note: str
     # Lookups this call would use.
     paid_lookups: float
+
+
+class SeoBrokenLinkedPagesResponse(TypedDict):
+    """The SeoBrokenLinkedPagesResponse object."""
+
+    # The month checked (YYYY-MM); null before the first check.
+    month: str | None
+    # When the pages were last opened (UTC).
+    checked_at: str | None
+    # Pages other sites link to that the backlinks index saw broken, still-broken ones first, then by
+    # linking sites.
+    pages: list[SeoBrokenLinkedPagesResponsePagesItem]
+    # Pages still to fix.
+    todo: float
+    # Pages that load again or redirect to a live page.
+    fixed: float
+    # Pages that couldn't be opened just now.
+    unknown: float
+
+
+SeoBrokenLinkedPagesResponsePagesItem = TypedDict('SeoBrokenLinkedPagesResponsePagesItem', {'to_url': 'str', 'status': 'float | None', 'backlinks': 'float', 'referring_domains': 'float', 'best_authority': 'float | None', 'from': 'list[str]', 'now_status': 'float', 'final_url': 'str', 'verdict': "Literal['broken', 'home_redirect', 'redirected', 'loads', 'unknown'] | str", 'fix': 'str', 'todo': 'bool'}, total=False)
+
+
+class SeoSpeedRivalsResponse(TypedDict):
+    """The SeoSpeedRivalsResponse object."""
+
+    project_id: str
+    # The project's website.
+    domain: str
+    # Up to 3 keywords, most valuable first.
+    keywords: list[SeoSpeedRivalsResponseKeywordsItem]
+
+
+class SeoSpeedRivalsResponseKeywordsItem(TypedDict):
+    """The SeoSpeedRivalsResponseKeywordsItem object."""
+
+    keyword: str
+    keyword_id: str
+    # The market.
+    location_code: int
+    # desktop or mobile: which results were read.
+    device: str
+    # The day of the rank check (YYYY-MM-DD).
+    day: str
+    # The website's place.
+    position: int
+    # The website's ranking page.
+    url: str
+    # Estimated monthly click value in whole dollars; null while the market's searches aren't read.
+    value: float | None
+    # The pages ranking above it in the top 10, best first.
+    above: list[SeoSpeedRivalsResponseKeywordsItemAboveItem]
+
+
+class SeoSpeedRivalsResponseKeywordsItemAboveItem(TypedDict):
+    """The SeoSpeedRivalsResponseKeywordsItemAboveItem object."""
+
+    # Its place in the results.
+    position: int | None
+    # The page's address.
+    url: str
+    # The website it is on.
+    domain: str
+
+
+class SeoCheckBrokenLinkedPagesResponse(TypedDict):
+    """The SeoCheckBrokenLinkedPagesResponse object."""
+
+    # The month checked (YYYY-MM); null before the first check.
+    month: str | None
+    # When the pages were last opened (UTC).
+    checked_at: str | None
+    # Pages other sites link to that the backlinks index saw broken, still-broken ones first, then by
+    # linking sites.
+    pages: list[SeoCheckBrokenLinkedPagesResponsePagesItem]
+    # Pages still to fix.
+    todo: float
+    # Pages that load again or redirect to a live page.
+    fixed: float
+    # Pages that couldn't be opened just now.
+    unknown: float
+
+
+SeoCheckBrokenLinkedPagesResponsePagesItem = TypedDict('SeoCheckBrokenLinkedPagesResponsePagesItem', {'to_url': 'str', 'status': 'float | None', 'backlinks': 'float', 'referring_domains': 'float', 'best_authority': 'float | None', 'from': 'list[str]', 'now_status': 'float', 'final_url': 'str', 'verdict': "Literal['broken', 'home_redirect', 'redirected', 'loads', 'unknown'] | str", 'fix': 'str', 'todo': 'bool'}, total=False)
 
 
 class SeoBacklinkGapResponseItem(TypedDict):
@@ -17436,6 +17647,7 @@ class NmsOverviewResponse(_NmsOverviewResponseRequired, total=False):
     state_details: NmsOverviewResponseStateDetails
     as_of: str
     trend: NmsOverviewResponseTrend
+    lists: list[NmsOverviewResponseListsItem]
 
 
 class NmsOverviewResponseStateDetails(TypedDict, total=False):
@@ -17505,7 +17717,7 @@ class _NmsOverviewResponseTrendRequired(TypedDict):
 
     key: str
     label: str
-    interval: Literal['hour', 'day', 'week', 'month'] | str
+    interval: Literal['minute', 'hour', 'day', 'week', 'month'] | str
     series: list[NmsOverviewResponseTrendSeriesItem]
 
 
@@ -17544,6 +17756,22 @@ class NmsOverviewResponseAttentionItem(_NmsOverviewResponseAttentionItemRequired
 
     count: int
     opens: str
+
+
+class NmsOverviewResponseListsItem(TypedDict):
+    """The NmsOverviewResponseListsItem object."""
+
+    key: str
+    label: str
+    count_label: str
+    rows: list[NmsOverviewResponseListsItemRowsItem]
+
+
+class NmsOverviewResponseListsItemRowsItem(TypedDict):
+    """The NmsOverviewResponseListsItemRowsItem object."""
+
+    value: str
+    count: float
 
 
 class _NmsOverviewResponseNextStepsItemRequired(TypedDict):
