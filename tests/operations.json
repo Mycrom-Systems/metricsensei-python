@@ -23499,6 +23499,51 @@
    "list_key": null
   },
   {
+   "name": "get_conversion_match_health",
+   "method": "GET",
+   "path": "/clients/{client}/conversions/match-health",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "days",
+     "wire": "days",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "platform",
+     "wire": "platform",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "rule",
+     "wire": "rule",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "quality",
+     "wire": "quality",
+     "where": "query",
+     "sample": true
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
    "name": "get_conversions_summary",
    "method": "GET",
    "path": "/clients/{client}/conversions/summary",

@@ -10,6 +10,12 @@ Every API version stays callable until it is retired: pin one with `version=` to
 
 - 2026-12-01: Minimum language versions raised to ones still supported by their makers: Python 3.11, Node.js 22, Go 1.26, PHP 8.2 and .NET 10 (Java stays at 17). Every earlier minimum had reached its end of support. Older runtimes keep working with the package versions released before this date.
 
+## 2026-12-03
+
+### Admin API (breaking: pin the earlier version to keep the old behaviour)
+
+- A moment that hasn't happened yet (never read, not finished, not acknowledged) is now left out of answers instead of answered as an empty text, so every ..._at field that is there is an RFC 3339 date-time, as the contract says. No ..._at field in an answer is required any more.
+
 ## 2026-11-30
 
 ### Admin API (breaking: pin the earlier version to keep the old behaviour)
