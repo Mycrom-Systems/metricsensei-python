@@ -1,6 +1,6 @@
 # Start here
 
-This is the Metric Sensei SDK for Python, version 2026.1203.3 (Admin API 2026-12-03, gateway
+This is the Metric Sensei SDK for Python, version 2026.1203.4 (Admin API 2026-12-03, gateway
 2026-11-21). Read this before changing anything.
 
 ## Every file here is generated
