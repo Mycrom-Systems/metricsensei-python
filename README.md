@@ -7,7 +7,7 @@ The official Python SDK for the two Metric Sensei APIs:
 - the **API/MCP Gateway** (`GatewayClient`): a client's connected data, read through tools.
 
 It is generated from the APIs' own contracts (Admin API 2026-12-03, gateway
-2026-11-21), so every operation has a method with the same name, and it pins those versions
+2026-12-05), so every operation has a method with the same name, and it pins those versions
 so an API change never surprises your code. Python 3.11 or newer; the only dependency is `requests` (`httpx` for the optional async clients).
 
 ## Install

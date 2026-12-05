@@ -1,7 +1,7 @@
 # Start here
 
-This is the Metric Sensei SDK for Python, version 2026.1203.4 (Admin API 2026-12-03, gateway
-2026-11-21). Read this before changing anything.
+This is the Metric Sensei SDK for Python, version 2026.1205.0 (Admin API 2026-12-03, gateway
+2026-12-05). Read this before changing anything.
 
 ## Every file here is generated
 The platform's SDK generator writes this whole repository from the two APIs' published contracts at each

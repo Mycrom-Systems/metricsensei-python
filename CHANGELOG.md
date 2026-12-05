@@ -10,6 +10,13 @@ Every API version stays callable until it is retired: pin one with `version=` to
 
 - 2026-12-01: Minimum language versions raised to ones still supported by their makers: Python 3.11, Node.js 22, Go 1.26, PHP 8.2 and .NET 10 (Java stays at 17). Every earlier minimum had reached its end of support. Older runtimes keep working with the package versions released before this date.
 
+## 2026-12-05
+
+### API/MCP Gateway
+
+- Product Manager (new, for clients with Product Manager on): products_* tools read product health, product issues across sales channels with guides on fixing each, products with what each feed sends, and product feeds with their runs. They only read: fixes, feed changes and syncs are made on the admin page or through the Admin API.
+- Sales channel catalogs: merchant_product_statuses (each Merchant Center product's status and issues by destination); meta_catalog_* (Meta Commerce catalogs, items, diagnostics, setup checks and item updates); microsoft_merchant_* (Microsoft Merchant Center stores, products, statuses and product updates); pinterest_catalog_* (Pinterest catalogs, feeds, items and item issues, and item updates); tiktok_shop_list_shops, tiktok_shop_list_products, tiktok_shop_get_product, tiktok_shop_setup_checks, tiktok_shop_update_product and tiktok_shop_update_prices. Each update tool works only on a data source connected with Allow writes.
+
 ## 2026-12-03
 
 ### Admin API (breaking: pin the earlier version to keep the old behaviour)

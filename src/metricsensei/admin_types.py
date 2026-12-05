@@ -2505,7 +2505,7 @@ class DataSource(TypedDict, total=False):
     """The DataSource object."""
 
     name: str
-    type: Literal['google', 'shopify', 'meta', 'wordpress', 'callrail', 'microsoft_ads', 'microsoft_365', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'ringcentral', 'netsuite', 'quickbooks', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'faire', 'mailchimp', 'gorgias', 'formstack', 'loop', 'cox_automotive', 'klaviyo', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'file_drop', 'chat_webhook'] | str
+    type: Literal['google', 'shopify', 'meta', 'wordpress', 'callrail', 'microsoft_ads', 'microsoft_365', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'ringcentral', 'netsuite', 'quickbooks', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'faire', 'mailchimp', 'gorgias', 'formstack', 'loop', 'cox_automotive', 'klaviyo', 'amazon_seller', 'walmart', 'tiktok_shop', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'file_drop', 'chat_webhook'] | str
     label: str
     description: str
     auth_type: str
@@ -3927,8 +3927,8 @@ class _SaveDataSource_pinterest_adsRequired(TypedDict):
 
 class SaveDataSource_pinterest_ads(_SaveDataSource_pinterest_adsRequired, total=False):
     """Connected only with Pinterest's sign-in (`start_data_source_sign_in`; send `conversions: true` there
-    to also let Offline Conversions send to it); this operation changes its label, description and
-    `allowed`.
+    to also let Offline Conversions send to it, and `catalogs: true` to let Product Manager read and fix
+    its catalogs); this operation changes its label, description and `allowed`.
     """
 
     # A display name, for example "Agency Google account".
@@ -4882,6 +4882,33 @@ class SaveDataSource_walmart(_SaveDataSource_walmartRequired, total=False):
     # own API keys. Sandbox keys from the Walmart Developer Portal work for testing (Walmart's sample
     # data only). An object, or its JSON as a string. Stored encrypted and never returned.
     credentials: SaveDataSource_walmartCredentialsOption1 | SaveDataSource_walmartCredentialsOption2 | str
+
+
+class _SaveDataSource_tiktok_shopRequired(TypedDict):
+    """The fields of SaveDataSource_tiktok_shop that are always there."""
+
+    # The kind of account. Can't change later.
+    type: Literal['tiktok_shop'] | str
+
+
+class SaveDataSource_tiktok_shop(_SaveDataSource_tiktok_shopRequired, total=False):
+    """Connected only with Connect TikTok Shop (`start_data_source_sign_in`: the seller account's owner or
+    an admin approves; products only, never orders); this operation changes its label, description and
+    `allowed`.
+    """
+
+    # A display name, for example "Agency Google account".
+    label: str
+    description: str
+    # Which accounts and properties each service may reach through this data source. Maps a service
+    # (ga4, ads, gtm, gsc, gbp, merchant, adsense, datamanager, meta_ads, callrail, microsoft_ads,
+    # bing_webmaster, supermetrics, salesforce, mntn, netsuite, hubspot, snapfulfil, techship,
+    # mailchimp, gorgias, klaviyo, amazon_seller, ...) to a list of items written "level:id", for
+    # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
+    # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
+    # choice: services left out may reach everything. Leave the field out to keep the current choice.
+    # List the choices with `list_data_source_scope_choices`.
+    allowed: dict[str, list[str] | None] | None
 
 
 class SaveDataSource_target_plusCredentials(TypedDict):
@@ -19028,6 +19055,8 @@ class NmsScanFindingsResponseFindingsItem(_NmsScanFindingsResponseFindingsItemRe
     triage_until: str
     attacked_at: int
     attacked_count: int
+    why: str
+    fix: str
 
 
 class NmsScanFindingsResponseOpen(TypedDict, total=False):
