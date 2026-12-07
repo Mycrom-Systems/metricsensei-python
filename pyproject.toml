@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "metricsensei"
-version = "2026.1205.5"
+version = "2026.1205.6"
 description = "Metric Sensei for Python: the Admin API and the API/MCP Gateway."
 readme = "README.md"
 requires-python = ">=3.11"
