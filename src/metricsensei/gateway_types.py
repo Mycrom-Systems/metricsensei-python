@@ -118,6 +118,8 @@ class ErrorError(_ErrorErrorRequired, total=False):
     field: str
     # The provider's HTTP status, when it refused.
     provider_status: int
+    # The provider's own error code, when it refused (INVALID_ARGUMENT, badRequest, 100 ...).
+    provider_code: str
 
 
 class Error(TypedDict):

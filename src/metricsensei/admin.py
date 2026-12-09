@@ -5688,6 +5688,72 @@ class AdminClient(BaseClient):
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
+    def mark_setup_check_done(
+        self,
+        client: t.ClientId,
+        data_source: t.Name,
+        *,
+        check: str,
+        connection: str | NotGiven = NOT_GIVEN,
+        target: str | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Mark a setup check problem as done.
+
+        Hides one problem of a check that allows it (`can_mark_done` on the result, e.g. "Events are arriving"
+        when the platform simply had nothing to send). It comes back by itself as soon as a later check gives a
+        different answer. Nothing on the platform changes. Returns the data source's results.
+
+        POST /clients/{client}/data-sources/{data_source}/setup-checks/done
+        Who can use it: the client's admins.
+
+        Args:
+            data_source: The data source's name.
+            check: The result's check key, e.g. live_events.recent
+            connection: The result's connection (empty for source-level checks)
+            target: The result's target (empty when it has none)
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/data-sources/{data_source}/setup-checks/done',
+            path={'client': client, 'data_source': data_source},
+            body={'check': check, 'connection': connection, 'target': target}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def show_setup_check_again(
+        self,
+        client: t.ClientId,
+        data_source: t.Name,
+        *,
+        check: str,
+        connection: str | NotGiven = NOT_GIVEN,
+        target: str | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Show a problem marked as done again.
+
+        Undoes Mark as done, so the problem shows (and alerts) as it did until the next check.
+
+        POST /clients/{client}/data-sources/{data_source}/setup-checks/show-again
+        Who can use it: the client's admins.
+
+        Args:
+            data_source: The data source's name.
+            check: The result's check key, e.g. live_events.recent
+            connection: The result's connection (empty for source-level checks)
+            target: The result's target (empty when it has none)
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/data-sources/{data_source}/setup-checks/show-again',
+            path={'client': client, 'data_source': data_source},
+            body={'check': check, 'connection': connection, 'target': target}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
     def sync_live_events(
         self,
         client: t.ClientId,
@@ -26944,11 +27010,12 @@ class AdminClient(BaseClient):
     ) -> t.SeoSearchConsoleResponseOption1 | t.SeoSearchConsoleResponseOption2:
         """Search Console insights.
 
-        From the linked Search Console property: top queries, striking-distance queries (position 4-20),
-        cannibalisation, tracked keywords' real clicks and tracking suggestions; with a linked Bing Webmaster
-        site also Bing's top queries, striking distance and tracked keywords' Bing clicks under bing; with a
-        linked Microsoft Clarity connection (sources.clarity) also engagement: pages winning search clicks whose
-        visitors go straight back or barely scroll (needs a person).
+        From the linked Search Console property: top queries, striking-distance queries (positions 4-20, or 8-20
+        with what to do when SEO leans on Search Console; striking_range says which), cannibalisation, tracked
+        keywords' real clicks and tracking suggestions; with a linked Bing Webmaster site also Bing's top
+        queries, striking distance and tracked keywords' Bing clicks under bing; with a linked Microsoft Clarity
+        connection (sources.clarity) also engagement: pages winning search clicks whose visitors go straight
+        back or barely scroll (needs a person).
 
         GET /clients/{client}/seo/search-console
         Who can use it: anyone signed in.
@@ -30518,26 +30585,48 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        location_id: str | NotGiven = NOT_GIVEN,
+        name: str | NotGiven = NOT_GIVEN,
+        networks: list[str] | NotGiven = NOT_GIVEN,
+        timezone: str | NotGiven = NOT_GIVEN,
+        update_window: str | NotGiven = NOT_GIVEN,
+        notes: str | NotGiven = NOT_GIVEN,
+        ports: dict[str, Any] | NotGiven = NOT_GIVEN,
+        cpu: str | NotGiven = NOT_GIVEN,
+        refuse_inspected: bool | NotGiven = NOT_GIVEN,
+        discovery: t.NmsSaveLocationDiscovery | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsSaveLocationResponse:
         """Network Monitoring: save location.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `save_location` with the same arguments the Network screen sends.
+        `save_location` with the same arguments the Network screen sends. Create a location, or replace one
+        (location_id): send every field you want to keep.
 
         POST /clients/{client}/nms/save-location
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            location_id: Change this location; leave out to create one.
+            name: Needed. Location name, up to 100 characters.
+            networks: The location's own networks as CIDRs, e.g. 10.1.0.0/16 (at most 200).
+            timezone: Time zone name, e.g. America/Chicago (UTC by default).
+            update_window: When collectors may update: "any", "manual" or a range like 02:00-05:00.
+            notes: Free notes, up to 1000 characters.
+            ports: Listening port overrides {listener: port}. Listeners: traps, syslog, netflow, sflow,
+                syslog_tls, http_logs, tacacs, radius, radius_acct.
+            cpu: Collector CPU limit: "auto" (default) or a percentage from 10 to 90.
+            refuse_inspected: Refuse connections that go through TLS inspection (kept if left out).
+            discovery: Automatic discovery: {ranges: [CIDR], exclude: [CIDR], every_hours: 1-720 (24),
+                auto_add: rules, snmp_profiles: [profile IDs, at most 10]}. ranges may cover at most 65,536
+                addresses.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsSaveLocationResponse', self._call(
             'POST',
             '/clients/{client}/nms/save-location',
             path={'client': client},
-            body=body, has_body=True,
+            body={'location_id': location_id, 'name': name, 'networks': networks, 'timezone': timezone, 'update_window': update_window, 'notes': notes, 'ports': ports, 'cpu': cpu, 'refuse_inspected': refuse_inspected, 'discovery': discovery}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -30545,26 +30634,26 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        location_id: str | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsDeleteLocationResponse:
         """Network Monitoring: delete location.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `delete_location` with the same arguments the Network screen sends.
+        `delete_location` with the same arguments the Network screen sends. Delete an empty location.
 
         POST /clients/{client}/nms/delete-location
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            location_id: Needed. The location to delete. It must have no devices or collectors.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsDeleteLocationResponse', self._call(
             'POST',
             '/clients/{client}/nms/delete-location',
             path={'client': client},
-            body=body, has_body=True,
+            body={'location_id': location_id}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -30788,26 +30877,73 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        node_id: str | NotGiven = NOT_GIVEN,
+        ip: str | NotGiven = NOT_GIVEN,
+        label: str | NotGiven = NOT_GIVEN,
+        location_id: str | NotGiven = NOT_GIVEN,
+        probe: Literal['auto', 'cloud', 'collector', 'controller', 'push'] | NotGiven = NOT_GIVEN,
+        checks: list[t.NmsSaveDeviceChecksItem] | NotGiven = NOT_GIVEN,
+        snmp_profile: str | NotGiven = NOT_GIVEN,
+        credentials: dict[str, Any] | NotGiven = NOT_GIVEN,
+        vendor: str | NotGiven = NOT_GIVEN,
+        type: str | NotGiven = NOT_GIVEN,
+        model: str | NotGiven = NOT_GIVEN,
+        tags: list[str] | NotGiven = NOT_GIVEN,
+        notes: str | NotGiven = NOT_GIVEN,
+        parent_id: str | NotGiven = NOT_GIVEN,
+        eos_date: str | NotGiven = NOT_GIVEN,
+        eol_date: str | NotGiven = NOT_GIVEN,
+        expect_minutes: int | NotGiven = NOT_GIVEN,
+        detect_id: str | NotGiven = NOT_GIVEN,
+        accept: list[str] | NotGiven = NOT_GIVEN,
+        probe_locations: Literal['all'] | list[str] | NotGiven = NOT_GIVEN,
+        probe_rule: dict[str, Any] | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsSaveDeviceResponse:
         """Network Monitoring: save device.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `save_device` with the same arguments the Network screen sends.
+        `save_device` with the same arguments the Network screen sends. Add a device, or change one (node_id); a
+        field left out keeps its saved value. Needs ip unless detect_id is given.
 
         POST /clients/{client}/nms/save-device
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            node_id: Change this device; leave out to add one.
+            ip: Address or host name (needed except for custom push and controller-only devices).
+            label: Display name, up to 100 characters (the address by default).
+            location_id: The location; picked from its networks when left out.
+            probe: Where it is checked from: auto (default), cloud, collector, controller or push (a
+                custom device that reports to its push URL; it can't be changed to or from another kind).
+            checks: The device's checks. Names must be unique. Leave out to keep the saved checks (a new
+                device gets ping).
+            snmp_profile: ID of a saved SNMP profile (nms_list_snmp_profiles).
+            credentials: Saved logins by kind {ssh|winrm|unifi|bmc|database|virt|storage: credential
+                ID}.
+            vendor: Vendor, up to 60 characters.
+            type: Device type, e.g. router, switch, firewall, server, printer, ups (other by default).
+            model: Model, up to 80 characters.
+            tags: Up to 20 tags, 40 characters each.
+            notes: Free notes, up to 2000 characters.
+            parent_id: ID of the device it sits behind ("" removes it). Its alarms are held while that
+                is down.
+            eos_date: End-of-sale date, YYYY-MM-DD ("" clears).
+            eol_date: End-of-support date, YYYY-MM-DD ("" clears).
+            expect_minutes: Custom (push) devices: minutes of silence before an alarm, 0 is off.
+            detect_id: Add a new device from an Auto detect result (do not send node_id).
+            accept: With detect_id: the suggestion IDs to apply (the pre-ticked ones by default).
+            probe_locations: Multi-location probes add-on: where cloud checks run from, "all" or a list
+                of probe location IDs (nms_list_probe_locations). Empty or left out: use the next level up.
+            probe_rule: Multi-location probes add-on: when a check counts as down, {mode:
+                "all"|"any"|"n", n: 1-50 (with "n")}.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsSaveDeviceResponse', self._call(
             'POST',
             '/clients/{client}/nms/save-device',
             path={'client': client},
-            body=body, has_body=True,
+            body={'node_id': node_id, 'ip': ip, 'label': label, 'location_id': location_id, 'probe': probe, 'checks': checks, 'snmp_profile': snmp_profile, 'credentials': credentials, 'vendor': vendor, 'type': type, 'model': model, 'tags': tags, 'notes': notes, 'parent_id': parent_id, 'eos_date': eos_date, 'eol_date': eol_date, 'expect_minutes': expect_minutes, 'detect_id': detect_id, 'accept': accept, 'probe_locations': probe_locations, 'probe_rule': probe_rule}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -30815,26 +30951,27 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        node_id: str | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsDeleteDeviceResponse:
         """Network Monitoring: delete device.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `delete_device` with the same arguments the Network screen sends.
+        `delete_device` with the same arguments the Network screen sends. Remove a device. Collector devices are
+        removed under Locations instead.
 
         POST /clients/{client}/nms/delete-device
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            node_id: Needed. The device to remove (also removes its states and open alarms).
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsDeleteDeviceResponse', self._call(
             'POST',
             '/clients/{client}/nms/delete-device',
             path={'client': client},
-            body=body, has_body=True,
+            body={'node_id': node_id}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -30950,26 +31087,41 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        monitor_id: str | NotGiven = NOT_GIVEN,
+        label: str | NotGiven = NOT_GIVEN,
+        checks: list[t.NmsSaveMonitorChecksItem] | NotGiven = NOT_GIVEN,
+        paused: bool | NotGiven = NOT_GIVEN,
+        tags: list[str] | NotGiven = NOT_GIVEN,
+        probe_locations: Literal['all'] | list[str] | NotGiven = NOT_GIVEN,
+        probe_rule: dict[str, Any] | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsSaveMonitorResponse:
         """Network Monitoring: save monitor.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `save_monitor` with the same arguments the Network screen sends.
+        `save_monitor` with the same arguments the Network screen sends. Add a cloud monitor, or change one
+        (monitor_id). Needs at least one check unless it is automatic.
 
         POST /clients/{client}/nms/save-monitor
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            monitor_id: Change this cloud monitor; leave out to add one.
+            label: Display name, up to 100 characters.
+            checks: The checks (at least one, on public addresses): http, tls, tcp, dns, etc.
+            paused: true pauses the monitor (the only change allowed on automatic monitors).
+            tags: Up to 20 tags, 40 characters each.
+            probe_locations: Multi-location probes add-on: where cloud checks run from, "all" or a list
+                of probe location IDs (nms_list_probe_locations). Empty or left out: use the next level up.
+            probe_rule: Multi-location probes add-on: when a check counts as down, {mode:
+                "all"|"any"|"n", n: 1-50 (with "n")}.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsSaveMonitorResponse', self._call(
             'POST',
             '/clients/{client}/nms/save-monitor',
             path={'client': client},
-            body=body, has_body=True,
+            body={'monitor_id': monitor_id, 'label': label, 'checks': checks, 'paused': paused, 'tags': tags, 'probe_locations': probe_locations, 'probe_rule': probe_rule}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -30977,26 +31129,26 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        monitor_id: str | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsDeleteMonitorResponse:
         """Network Monitoring: delete monitor.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `delete_monitor` with the same arguments the Network screen sends.
+        `delete_monitor` with the same arguments the Network screen sends. Remove a cloud monitor.
 
         POST /clients/{client}/nms/delete-monitor
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            monitor_id: Needed. The cloud monitor to remove. Automatic monitors can only be paused.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsDeleteMonitorResponse', self._call(
             'POST',
             '/clients/{client}/nms/delete-monitor',
             path={'client': client},
-            body=body, has_body=True,
+            body={'monitor_id': monitor_id}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -31004,26 +31156,42 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        group_id: str | NotGiven = NOT_GIVEN,
+        name: str | NotGiven = NOT_GIVEN,
+        description: str | NotGiven = NOT_GIVEN,
+        devices: list[str] | NotGiven = NOT_GIVEN,
+        match: dict[str, Any] | NotGiven = NOT_GIVEN,
+        probe_locations: Literal['all'] | list[str] | NotGiven = NOT_GIVEN,
+        probe_rule: dict[str, Any] | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsSaveGroupResponse:
         """Network Monitoring: save group.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `save_group` with the same arguments the Network screen sends.
+        `save_group` with the same arguments the Network screen sends. Create a device group, or replace one
+        (group_id): send every field you want to keep.
 
         POST /clients/{client}/nms/save-group
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            group_id: Change this group; leave out to create one.
+            name: Needed. Group name, up to 100 characters.
+            description: Up to 500 characters.
+            devices: Hand-picked device IDs (at most 20,000).
+            match: Add devices automatically: any of {vendor, type, name_contains, tags: [..],
+                location_ids: [..], network: CIDR}; a device must fit all that are given.
+            probe_locations: Multi-location probes add-on: where cloud checks run from, "all" or a list
+                of probe location IDs (nms_list_probe_locations). Empty or left out: use the next level up.
+            probe_rule: Multi-location probes add-on: when a check counts as down, {mode:
+                "all"|"any"|"n", n: 1-50 (with "n")}.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsSaveGroupResponse', self._call(
             'POST',
             '/clients/{client}/nms/save-group',
             path={'client': client},
-            body=body, has_body=True,
+            body={'group_id': group_id, 'name': name, 'description': description, 'devices': devices, 'match': match, 'probe_locations': probe_locations, 'probe_rule': probe_rule}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -31031,26 +31199,26 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        group_id: str | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsDeleteGroupResponse:
         """Network Monitoring: delete group.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `delete_group` with the same arguments the Network screen sends.
+        `delete_group` with the same arguments the Network screen sends. Delete a device group.
 
         POST /clients/{client}/nms/delete-group
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            group_id: Needed. The group to delete (its devices stay).
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsDeleteGroupResponse', self._call(
             'POST',
             '/clients/{client}/nms/delete-group',
             path={'client': client},
-            body=body, has_body=True,
+            body={'group_id': group_id}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -31085,26 +31253,52 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        profile_id: str | NotGiven = NOT_GIVEN,
+        name: str | NotGiven = NOT_GIVEN,
+        version: Literal['1', '2c', '3'] | NotGiven = NOT_GIVEN,
+        port: int | NotGiven = NOT_GIVEN,
+        timeout: int | NotGiven = NOT_GIVEN,
+        retries: int | NotGiven = NOT_GIVEN,
+        community: str | NotGiven = NOT_GIVEN,
+        username: str | NotGiven = NOT_GIVEN,
+        level: Literal['authPriv', 'authNoPriv', 'noAuthNoPriv'] | NotGiven = NOT_GIVEN,
+        auth_protocol: Literal['SHA', 'SHA256', 'SHA512', 'MD5'] | NotGiven = NOT_GIVEN,
+        priv_protocol: Literal['AES', 'AES192', 'AES256', 'DES'] | NotGiven = NOT_GIVEN,
+        auth_password: str | NotGiven = NOT_GIVEN,
+        priv_password: str | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsSaveSnmpProfileResponse:
         """Network Monitoring: save snmp profile.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `save_snmp_profile` with the same arguments the Network screen sends.
+        `save_snmp_profile` with the same arguments the Network screen sends. Create an SNMP profile, or change
+        one (profile_id). v1 and v2c need a community; v3 needs a username and the passwords its level uses.
 
         POST /clients/{client}/nms/save-snmp-profile
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            profile_id: Change this profile; leave out to create one.
+            name: Profile name, up to 60 characters.
+            version: SNMP version (2c by default).
+            port: UDP port (161 by default).
+            timeout: Seconds, 1 to 30 (3 by default).
+            retries: Retries, 0 to 5 (1 by default).
+            community: v1 and v2c: the community string (a secret; left empty keeps the saved one).
+            username: v3: the user name (required for v3).
+            level: v3 security level (authPriv by default).
+            auth_protocol: v3 (SHA256 by default).
+            priv_protocol: v3 (AES by default).
+            auth_password: v3 with authentication: at least 8 characters (a secret; empty keeps the
+                saved one).
+            priv_password: v3 authPriv: at least 8 characters (a secret; empty keeps the saved one).
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsSaveSnmpProfileResponse', self._call(
             'POST',
             '/clients/{client}/nms/save-snmp-profile',
             path={'client': client},
-            body=body, has_body=True,
+            body={'profile_id': profile_id, 'name': name, 'version': version, 'port': port, 'timeout': timeout, 'retries': retries, 'community': community, 'username': username, 'level': level, 'auth_protocol': auth_protocol, 'priv_protocol': priv_protocol, 'auth_password': auth_password, 'priv_password': priv_password}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -31112,26 +31306,26 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        profile_id: str | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsDeleteSnmpProfileResponse:
         """Network Monitoring: delete snmp profile.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `delete_snmp_profile` with the same arguments the Network screen sends.
+        `delete_snmp_profile` with the same arguments the Network screen sends. Delete an unused SNMP profile.
 
         POST /clients/{client}/nms/delete-snmp-profile
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            profile_id: Needed. The SNMP profile to delete. No device may use it.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsDeleteSnmpProfileResponse', self._call(
             'POST',
             '/clients/{client}/nms/delete-snmp-profile',
             path={'client': client},
-            body=body, has_body=True,
+            body={'profile_id': profile_id}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -31139,26 +31333,40 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        rule_id: str | NotGiven = NOT_GIVEN,
+        name: str | NotGiven = NOT_GIVEN,
+        match: dict[str, Any] | NotGiven = NOT_GIVEN,
+        action: Literal['alarm', 'event', 'ignore'] | NotGiven = NOT_GIVEN,
+        severity: Literal['critical', 'major', 'minor', 'warning', 'normal'] | NotGiven = NOT_GIVEN,
+        clears: dict[str, Any] | NotGiven = NOT_GIVEN,
+        enabled: bool | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsSaveEventRuleResponse:
         """Network Monitoring: save event rule.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `save_event_rule` with the same arguments the Network screen sends.
+        `save_event_rule` with the same arguments the Network screen sends. Create a trap, syslog or restart
+        rule, or replace one (rule_id). The first matching rule wins.
 
         POST /clients/{client}/nms/save-event-rule
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            rule_id: Change this rule; leave out to create one.
+            name: Needed. Rule name, up to 100 characters.
+            match: Needed. What it catches, at least one of {kind: trap|syslog|restart, trap_oid: dotted
+                number, text_contains, program, max_syslog_severity: 0-7, location_ids, group_ids}.
+            action: alarm (default), event or ignore.
+            severity: Alarm severity (minor by default).
+            clears: What clears the alarm, same fields as match.
+            enabled: false turns it off (true by default).
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsSaveEventRuleResponse', self._call(
             'POST',
             '/clients/{client}/nms/save-event-rule',
             path={'client': client},
-            body=body, has_body=True,
+            body={'rule_id': rule_id, 'name': name, 'match': match, 'action': action, 'severity': severity, 'clears': clears, 'enabled': enabled}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -31166,26 +31374,26 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        rule_id: str | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsDeleteEventRuleResponse:
         """Network Monitoring: delete event rule.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `delete_event_rule` with the same arguments the Network screen sends.
+        `delete_event_rule` with the same arguments the Network screen sends. Delete a trap or syslog rule.
 
         POST /clients/{client}/nms/delete-event-rule
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            rule_id: Needed. The event rule to delete.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsDeleteEventRuleResponse', self._call(
             'POST',
             '/clients/{client}/nms/delete-event-rule',
             path={'client': client},
-            body=body, has_body=True,
+            body={'rule_id': rule_id}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -31193,26 +31401,54 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        threshold_id: str | NotGiven = NOT_GIVEN,
+        name: str | NotGiven = NOT_GIVEN,
+        metric: str | NotGiven = NOT_GIVEN,
+        mode: Literal['static', 'dynamic'] | NotGiven = NOT_GIVEN,
+        op: Literal['>', '<'] | NotGiven = NOT_GIVEN,
+        value: float | NotGiven = NOT_GIVEN,
+        rearm: float | NotGiven = NOT_GIVEN,
+        samples: int | NotGiven = NOT_GIVEN,
+        severity: Literal['critical', 'major', 'minor', 'warning', 'normal'] | NotGiven = NOT_GIVEN,
+        enabled: bool | NotGiven = NOT_GIVEN,
+        direction: Literal['above', 'below', 'both'] | NotGiven = NOT_GIVEN,
+        sensitivity: Literal['low', 'medium', 'high'] | NotGiven = NOT_GIVEN,
+        baseline_days: int | NotGiven = NOT_GIVEN,
+        scope: dict[str, Any] | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsSaveThresholdResponse:
         """Network Monitoring: save threshold.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `save_threshold` with the same arguments the Network screen sends.
+        `save_threshold` with the same arguments the Network screen sends. Create a threshold, or replace one
+        (threshold_id). A static one also needs value.
 
         POST /clients/{client}/nms/save-threshold
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            threshold_id: Change this threshold; leave out to create one.
+            name: Needed. Threshold name, up to 100 characters.
+            metric: Needed. Measurement name, * allowed, e.g. cpu.pct or if.*.in_errors.
+            mode: static (default) or dynamic (a learned normal range).
+            op: Static: alarm when the reading is above (>, default) or below (<) value.
+            value: Static: the limit. Required for a static threshold.
+            rearm: Static: clears when back past this (value by default); on the safe side of value.
+            samples: Readings in a row past the line before alarming (1 to 60; dynamic: hours, 1 to 24).
+            severity: Alarm severity (minor by default).
+            enabled: false turns it off (true by default).
+            direction: Dynamic: above (default), below or both.
+            sensitivity: Dynamic: low, medium (default) or high.
+            baseline_days: Dynamic: days of history to learn from, 7 to 28 (14 by default).
+            scope: Who it covers: {location_ids, group_ids, node_ids} (all devices when empty). Dynamic
+                ones may also name monitor_ids.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsSaveThresholdResponse', self._call(
             'POST',
             '/clients/{client}/nms/save-threshold',
             path={'client': client},
-            body=body, has_body=True,
+            body={'threshold_id': threshold_id, 'name': name, 'metric': metric, 'mode': mode, 'op': op, 'value': value, 'rearm': rearm, 'samples': samples, 'severity': severity, 'enabled': enabled, 'direction': direction, 'sensitivity': sensitivity, 'baseline_days': baseline_days, 'scope': scope}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -31220,26 +31456,26 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        threshold_id: str | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsDeleteThresholdResponse:
         """Network Monitoring: delete threshold.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `delete_threshold` with the same arguments the Network screen sends.
+        `delete_threshold` with the same arguments the Network screen sends. Delete a threshold.
 
         POST /clients/{client}/nms/delete-threshold
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            threshold_id: Needed. The threshold to delete.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsDeleteThresholdResponse', self._call(
             'POST',
             '/clients/{client}/nms/delete-threshold',
             path={'client': client},
-            body=body, has_body=True,
+            body={'threshold_id': threshold_id}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -31517,26 +31753,40 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        rule_id: str | NotGiven = NOT_GIVEN,
+        name: str | NotGiven = NOT_GIVEN,
+        enabled: bool | NotGiven = NOT_GIVEN,
+        match: t.NmsSaveRuleMatch | NotGiven = NOT_GIVEN,
+        delay_minutes: int | NotGiven = NOT_GIVEN,
+        steps: list[t.NmsSaveRuleStepsItem] | NotGiven = NOT_GIVEN,
+        notify_clear: bool | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsSaveRuleResponse:
         """Network Monitoring: save rule.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `save_rule` with the same arguments the Network screen sends.
+        `save_rule` with the same arguments the Network screen sends. Create a notification rule, or replace one
+        (rule_id): send every field you want to keep.
 
         POST /clients/{client}/nms/save-rule
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            rule_id: Change this rule; leave out to create one.
+            name: Needed. Rule name, up to 100 characters.
+            enabled: false turns it off (true by default).
+            match: Which alarms: {min_severity (minor by default), kinds: [..], location_ids: [..],
+                tags: [..], group_ids: [..]}; empty lists match all.
+            delay_minutes: Wait before the first message, 0 to 1440.
+            steps: Needed. 1 to 5 steps in order of after_minutes (up to 10,080).
+            notify_clear: Also tell when the alarm clears (true by default).
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsSaveRuleResponse', self._call(
             'POST',
             '/clients/{client}/nms/save-rule',
             path={'client': client},
-            body=body, has_body=True,
+            body={'rule_id': rule_id, 'name': name, 'enabled': enabled, 'match': match, 'delay_minutes': delay_minutes, 'steps': steps, 'notify_clear': notify_clear}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -31544,26 +31794,26 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        rule_id: str | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsDeleteRuleResponse:
         """Network Monitoring: delete rule.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `delete_rule` with the same arguments the Network screen sends.
+        `delete_rule` with the same arguments the Network screen sends. Delete a notification rule.
 
         POST /clients/{client}/nms/delete-rule
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            rule_id: Needed. The notification rule to delete (its channel secrets go too).
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsDeleteRuleResponse', self._call(
             'POST',
             '/clients/{client}/nms/delete-rule',
             path={'client': client},
-            body=body, has_body=True,
+            body={'rule_id': rule_id}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -31571,26 +31821,42 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        window_id: str | NotGiven = NOT_GIVEN,
+        name: str | NotGiven = NOT_GIVEN,
+        start: str | NotGiven = NOT_GIVEN,
+        minutes: int | NotGiven = NOT_GIVEN,
+        timezone: str | NotGiven = NOT_GIVEN,
+        repeat: Literal['none', 'daily', 'weekly'] | NotGiven = NOT_GIVEN,
+        weekdays: list[int] | NotGiven = NOT_GIVEN,
+        scope: dict[str, Any] | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsSaveMaintenanceResponse:
         """Network Monitoring: save maintenance.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `save_maintenance` with the same arguments the Network screen sends.
+        `save_maintenance` with the same arguments the Network screen sends. Create a maintenance window (alarms
+        are held while it is on), or replace one (window_id).
 
         POST /clients/{client}/nms/save-maintenance
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            window_id: Change this window; leave out to create one.
+            name: Needed. Window name, up to 100 characters.
+            start: Needed. First start in the window's time zone, like 2026-11-14T22:00.
+            minutes: How long it lasts, 1 to 10,080 (60 by default).
+            timezone: Time zone name (UTC by default).
+            repeat: none (default), daily or weekly.
+            weekdays: Weekly only: days it runs, 0 (Monday) to 6 (Sunday).
+            scope: What it covers: {location_ids, node_ids, monitor_ids, group_ids}; everything when all
+                are empty.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsSaveMaintenanceResponse', self._call(
             'POST',
             '/clients/{client}/nms/save-maintenance',
             path={'client': client},
-            body=body, has_body=True,
+            body={'window_id': window_id, 'name': name, 'start': start, 'minutes': minutes, 'timezone': timezone, 'repeat': repeat, 'weekdays': weekdays, 'scope': scope}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -31598,26 +31864,26 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        window_id: str | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsDeleteMaintenanceResponse:
         """Network Monitoring: delete maintenance.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `delete_maintenance` with the same arguments the Network screen sends.
+        `delete_maintenance` with the same arguments the Network screen sends. Delete a maintenance window.
 
         POST /clients/{client}/nms/delete-maintenance
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            window_id: Needed. The maintenance window to delete.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsDeleteMaintenanceResponse', self._call(
             'POST',
             '/clients/{client}/nms/delete-maintenance',
             path={'client': client},
-            body=body, has_body=True,
+            body={'window_id': window_id}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -31625,26 +31891,69 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        auto_websites: bool | NotGiven = NOT_GIVEN,
+        auto_sources: bool | NotGiven = NOT_GIVEN,
+        retention_days: int | NotGiven = NOT_GIVEN,
+        traps: bool | NotGiven = NOT_GIVEN,
+        syslog: bool | NotGiven = NOT_GIVEN,
+        syslog_max_severity: int | NotGiven = NOT_GIVEN,
+        flows: bool | NotGiven = NOT_GIVEN,
+        events_per_device_per_minute: int | NotGiven = NOT_GIVEN,
+        topology_every_hours: int | NotGiven = NOT_GIVEN,
+        config_backup_hours: int | NotGiven = NOT_GIVEN,
+        default_credentials: dict[str, Any] | NotGiven = NOT_GIVEN,
+        temperature_unit: Literal['F', 'C'] | NotGiven = NOT_GIVEN,
+        hardware_alarms: dict[str, Any] | NotGiven = NOT_GIVEN,
+        storage_alarms: dict[str, Any] | NotGiven = NOT_GIVEN,
+        threat_scan_ports: int | NotGiven = NOT_GIVEN,
+        threat_sweep_hosts: int | NotGiven = NOT_GIVEN,
+        threat_out_mb: int | NotGiven = NOT_GIVEN,
+        public_hidden_sites: list[str] | NotGiven = NOT_GIVEN,
+        probe_locations: Literal['all'] | list[str] | NotGiven = NOT_GIVEN,
+        probe_rule: dict[str, Any] | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsSaveSettingsResponse:
         """Network Monitoring: save settings.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `save_settings` with the same arguments the Network screen sends.
+        `save_settings` with the same arguments the Network screen sends. Change NMS settings; only the fields
+        you send change.
 
         POST /clients/{client}/nms/save-settings
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            auto_websites: Monitor the client's websites automatically.
+            auto_sources: Monitor the client's data sources' APIs automatically.
+            retention_days: Days of history kept, 30 to 800.
+            traps: Receive SNMP traps.
+            syslog: Receive syslog.
+            syslog_max_severity: Keep syslog up to this level, 0 (emergency) to 7 (debug).
+            flows: Receive NetFlow, IPFIX and sFlow.
+            events_per_device_per_minute: Event rate limit per device, 1 to 6000.
+            topology_every_hours: How often neighbour, MAC and ARP tables are read: 1, 6 or 24.
+            config_backup_hours: How often configs are backed up: 6, 12, 24 or 168.
+            default_credentials: Default saved logins by kind {kind: credential ID}; replaces the set.
+            temperature_unit: Show temperatures in F or C.
+            hardware_alarms: Hardware alarm switches {switch: true|false}; unlisted ones keep their
+                value.
+            storage_alarms: Storage alarm switches {switch: true|false}; unlisted ones keep their value.
+            threat_scan_ports: Threat Detection: ports in 5 minutes that count as a scan, 10 to 10,000.
+            threat_sweep_hosts: Threat Detection: hosts in 5 minutes that count as a sweep, 10 to
+                10,000.
+            threat_out_mb: Threat Detection: MB out in 5 minutes that count as a spike, 10 to 100,000.
+            public_hidden_sites: Website IDs kept off the public pages (at most 500); replaces the list.
+            probe_locations: Multi-location probes add-on: where cloud checks run from, "all" or a list
+                of probe location IDs (nms_list_probe_locations). Empty or left out: use the next level up.
+            probe_rule: Multi-location probes add-on: when a check counts as down, {mode:
+                "all"|"any"|"n", n: 1-50 (with "n")}.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsSaveSettingsResponse', self._call(
             'POST',
             '/clients/{client}/nms/save-settings',
             path={'client': client},
-            body=body, has_body=True,
+            body={'auto_websites': auto_websites, 'auto_sources': auto_sources, 'retention_days': retention_days, 'traps': traps, 'syslog': syslog, 'syslog_max_severity': syslog_max_severity, 'flows': flows, 'events_per_device_per_minute': events_per_device_per_minute, 'topology_every_hours': topology_every_hours, 'config_backup_hours': config_backup_hours, 'default_credentials': default_credentials, 'temperature_unit': temperature_unit, 'hardware_alarms': hardware_alarms, 'storage_alarms': storage_alarms, 'threat_scan_ports': threat_scan_ports, 'threat_sweep_hosts': threat_sweep_hosts, 'threat_out_mb': threat_out_mb, 'public_hidden_sites': public_hidden_sites, 'probe_locations': probe_locations, 'probe_rule': probe_rule}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -31679,26 +31988,31 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        email: str | NotGiven = NOT_GIVEN,
+        email_on: bool | NotGiven = NOT_GIVEN,
+        sms_on: bool | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsSaveContactResponse:
         """Network Monitoring: save contact.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `save_contact` with the same arguments the Network screen sends.
+        `save_contact` with the same arguments the Network screen sends. Set your own alert contact (not another
+        person's).
 
         POST /clients/{client}/nms/save-contact
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            email: Your alert email address (your sign-in email when empty).
+            email_on: Send you alert emails (true by default).
+            sms_on: You agree to alert texts, sent only to your verified Profile phone.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsSaveContactResponse', self._call(
             'POST',
             '/clients/{client}/nms/save-contact',
             path={'client': client},
-            body=body, has_body=True,
+            body={'email': email, 'email_on': email_on, 'sms_on': sms_on}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -34361,26 +34675,49 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        page_id: str | NotGiven = NOT_GIVEN,
+        title: str | NotGiven = NOT_GIVEN,
+        intro: str | NotGiven = NOT_GIVEN,
+        components: list[t.NmsSaveStatusPageComponentsItem] | NotGiven = NOT_GIVEN,
+        subscribe: bool | NotGiven = NOT_GIVEN,
+        history: bool | NotGiven = NOT_GIVEN,
+        logo: str | NotGiven = NOT_GIVEN,
+        accent: str | NotGiven = NOT_GIVEN,
+        website: str | NotGiven = NOT_GIVEN,
+        slug: str | NotGiven = NOT_GIVEN,
+        domain: str | NotGiven = NOT_GIVEN,
+        indexable: bool | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsSaveStatusPageResponse:
         """Network Monitoring: save status page.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `save_status_page` with the same arguments the Network screen sends.
+        `save_status_page` with the same arguments the Network screen sends. Create a status page, or change one
+        (page_id); a title is needed to create. Other fields left out keep their value.
 
         POST /clients/{client}/nms/save-status-page
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            page_id: Change this page; leave out to create one (at most 5).
+            title: Page title customers see, up to 100 characters.
+            intro: Short intro, up to 500 characters.
+            components: Up to 30 parts of the page; replaces the list.
+            subscribe: Let visitors subscribe to email updates (true by default).
+            history: Show the last 90 days (true by default).
+            logo: A PNG, JPEG or WebP data: address, at most 100 KB.
+            accent: Colour #rrggbb, dark enough for white text.
+            website: Link to your website (https).
+            slug: Readable address /status/<slug>: 3 to 40 lowercase letters, digits and single dashes.
+            domain: Your own address, e.g. status.example.com; the answer lists the DNS records to add.
+            indexable: Let search engines list it (prod only, off by default).
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsSaveStatusPageResponse', self._call(
             'POST',
             '/clients/{client}/nms/save-status-page',
             path={'client': client},
-            body=body, has_body=True,
+            body={'page_id': page_id, 'title': title, 'intro': intro, 'components': components, 'subscribe': subscribe, 'history': history, 'logo': logo, 'accent': accent, 'website': website, 'slug': slug, 'domain': domain, 'indexable': indexable}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -34388,26 +34725,26 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        page_id: str | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsDeleteStatusPageResponse:
         """Network Monitoring: delete status page.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `delete_status_page` with the same arguments the Network screen sends.
+        `delete_status_page` with the same arguments the Network screen sends. Remove a status page.
 
         POST /clients/{client}/nms/delete-status-page
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            page_id: Needed. The status page to remove, with its incidents and subscribers.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsDeleteStatusPageResponse', self._call(
             'POST',
             '/clients/{client}/nms/delete-status-page',
             path={'client': client},
-            body=body, has_body=True,
+            body={'page_id': page_id}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -34415,26 +34752,37 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        page_id: str | NotGiven = NOT_GIVEN,
+        incident_id: str | NotGiven = NOT_GIVEN,
+        title: str | NotGiven = NOT_GIVEN,
+        status: Literal['investigating', 'identified', 'monitoring', 'resolved'] | NotGiven = NOT_GIVEN,
+        message: str | NotGiven = NOT_GIVEN,
+        component_ids: list[str] | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsSaveStatusIncidentResponse:
         """Network Monitoring: save status incident.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `save_status_incident` with the same arguments the Network screen sends.
+        `save_status_incident` with the same arguments the Network screen sends. Post an incident, or add an
+        update to one (incident_id). Subscribers are emailed.
 
         POST /clients/{client}/nms/save-status-incident
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            page_id: Needed. The status page.
+            incident_id: Add an update to this incident; leave out to post a new one.
+            title: New incident only: title, up to 120 characters.
+            status: investigating (default), identified, monitoring or resolved.
+            message: Needed. What customers read, up to 2000 characters. Subscribers are emailed.
+            component_ids: New incident only: IDs of the page's components it affects.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsSaveStatusIncidentResponse', self._call(
             'POST',
             '/clients/{client}/nms/save-status-incident',
             path={'client': client},
-            body=body, has_body=True,
+            body={'page_id': page_id, 'incident_id': incident_id, 'title': title, 'status': status, 'message': message, 'component_ids': component_ids}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -34523,26 +34871,31 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         *,
-        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        default: float | NotGiven = NOT_GIVEN,
+        groups: dict[str, Any] | NotGiven = NOT_GIVEN,
+        devices: dict[str, Any] | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.NmsSaveSlaTargetsResponse:
         """Network Monitoring: save sla targets.
 
         Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
-        `save_sla_targets` with the same arguments the Network screen sends.
+        `save_sla_targets` with the same arguments the Network screen sends. Replace all availability targets:
+        groups and devices left out are cleared.
 
         POST /clients/{client}/nms/save-sla-targets
         Who can use it: anyone signed in.
 
         Args:
-            body: The request body.
+            default: The client's availability target in percent, 50 to 100 (99.9 by default).
+            groups: Targets by device group {group_id: percent}.
+            devices: Targets by device {node_id: percent}.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.NmsSaveSlaTargetsResponse', self._call(
             'POST',
             '/clients/{client}/nms/save-sla-targets',
             path={'client': client},
-            body=body, has_body=True,
+            body={'default': default, 'groups': groups, 'devices': devices}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 

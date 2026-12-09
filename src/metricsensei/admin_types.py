@@ -2112,6 +2112,8 @@ class ErrorError(_ErrorErrorRequired, total=False):
     field: str
     # The HTTP status of the outside provider that refused, when one did.
     provider_status: int
+    # The outside provider's own error code when it refused (INVALID_ARGUMENT, badRequest, 100 ...).
+    provider_code: str
 
 
 class Error(TypedDict):
@@ -6789,6 +6791,8 @@ class GetDataSourceSetupChecksResponseCounts(TypedDict, total=False):
     warning: int
     blocking: int
     unknown: int
+    # Problems someone marked as done (not counted as ok).
+    done: int
 
 
 class SyncLiveEventsResponse(TypedDict, total=False):
@@ -9221,6 +9225,13 @@ class SeoOverviewResponse(_SeoOverviewResponseRequired, total=False):
     previous: SeoOverviewResponsePrevious
     range: str
     trend_previous: list[SeoOverviewResponseTrendPreviousItem]
+    # The newest daily Search Console finds: striking (searches at average position 8-20 with many
+    # impressions over start-end, with the page Google shows and what to do) and losing (pages with
+    # 25% and 20 or more fewer search clicks than the 28 days before, with what to do). impressions
+    # and clicks are the site's own totals over start-end; enough is false when they are under 500
+    # impressions (early signs only; records before 2026-12-09 lack it). Null before the first daily
+    # read or without Search Console.
+    search_console_finds: SeoOverviewResponseSearchConsoleFinds | None
 
 
 class SeoOverviewResponseAi(TypedDict):
@@ -9823,6 +9834,55 @@ class SeoOverviewResponseTrendPreviousItem(TypedDict):
     top3: float
     traffic: float | None
     visibility: float
+
+
+class _SeoOverviewResponseSearchConsoleFindsRequired(TypedDict):
+    """The fields of SeoOverviewResponseSearchConsoleFinds that are always there."""
+
+    day: str
+    start: str
+    end: str
+    before: list[str]
+    impressions: float
+    clicks: float
+    striking: list[SeoOverviewResponseSearchConsoleFindsStrikingItem]
+    losing: list[SeoOverviewResponseSearchConsoleFindsLosingItem]
+
+
+class SeoOverviewResponseSearchConsoleFinds(_SeoOverviewResponseSearchConsoleFindsRequired, total=False):
+    """The SeoOverviewResponseSearchConsoleFinds object."""
+
+    enough: bool
+
+
+class _SeoOverviewResponseSearchConsoleFindsStrikingItemRequired(TypedDict):
+    """The fields of SeoOverviewResponseSearchConsoleFindsStrikingItem that are always there."""
+
+    query: str
+    position: float
+    impressions: float
+    clicks: float
+    page: str
+    tracked: bool
+    recommendation: str
+
+
+class SeoOverviewResponseSearchConsoleFindsStrikingItem(_SeoOverviewResponseSearchConsoleFindsStrikingItemRequired, total=False):
+    """The SeoOverviewResponseSearchConsoleFindsStrikingItem object."""
+
+    ctr: float
+
+
+class SeoOverviewResponseSearchConsoleFindsLosingItem(TypedDict):
+    """The SeoOverviewResponseSearchConsoleFindsLosingItem object."""
+
+    page: str
+    clicks_before: float
+    clicks_now: float
+    change_pct: float
+    position_before: float | None
+    position_now: float | None
+    recommendation: str
 
 
 class _SeoCreateProjectResponseRequired(TypedDict):
@@ -10491,6 +10551,11 @@ class SeoListKeywordsResponseKeywordsItem(_SeoListKeywordsResponseKeywordsItemRe
     easy_win: bool
     # Why it is an easy win, in words; empty when it isn't.
     easy_win_why: str
+    # Google Search Console's own numbers for the keyword over the last 7 settled days (start-end) in
+    # the project's country, per device (null: Google showed the site on no such search). position is
+    # Google's average position where the site was shown; compare it with the rank check, which reads
+    # one results page a day. Only on projects with a Search Console property linked.
+    gsc: SeoListKeywordsResponseKeywordsItemGsc
 
 
 class SeoListKeywordsResponseKeywordsItemBing(TypedDict):
@@ -10530,6 +10595,35 @@ class SeoListKeywordsResponseKeywordsItemAiTrendItem(TypedDict):
     volume: float | None
 
 
+class SeoListKeywordsResponseKeywordsItemGsc(TypedDict):
+    """Google Search Console's own numbers for the keyword over the last 7 settled days (start-end) in the
+    project's country, per device (null: Google showed the site on no such search). position is Google's
+    average position where the site was shown; compare it with the rank check, which reads one results
+    page a day. Only on projects with a Search Console property linked.
+    """
+
+    start: str
+    end: str
+    desktop: SeoListKeywordsResponseKeywordsItemGscDesktop | None
+    mobile: SeoListKeywordsResponseKeywordsItemGscMobile | None
+
+
+class SeoListKeywordsResponseKeywordsItemGscDesktop(TypedDict):
+    """The SeoListKeywordsResponseKeywordsItemGscDesktop object."""
+
+    position: float
+    clicks: float
+    impressions: float
+
+
+class SeoListKeywordsResponseKeywordsItemGscMobile(TypedDict):
+    """The SeoListKeywordsResponseKeywordsItemGscMobile object."""
+
+    position: float
+    clicks: float
+    impressions: float
+
+
 class _SeoListKeywordsItemRequired(TypedDict):
     """The fields of SeoListKeywordsItem that are always there."""
 
@@ -10560,6 +10654,11 @@ class SeoListKeywordsItem(_SeoListKeywordsItemRequired, total=False):
     easy_win: bool
     # Why it is an easy win, in words; empty when it isn't.
     easy_win_why: str
+    # Google Search Console's own numbers for the keyword over the last 7 settled days (start-end) in
+    # the project's country, per device (null: Google showed the site on no such search). position is
+    # Google's average position where the site was shown; compare it with the rank check, which reads
+    # one results page a day. Only on projects with a Search Console property linked.
+    gsc: SeoListKeywordsItemGsc
 
 
 class SeoListKeywordsItemBing(TypedDict):
@@ -10597,6 +10696,35 @@ class SeoListKeywordsItemAiTrendItem(TypedDict):
 
     month: str
     volume: float | None
+
+
+class SeoListKeywordsItemGsc(TypedDict):
+    """Google Search Console's own numbers for the keyword over the last 7 settled days (start-end) in the
+    project's country, per device (null: Google showed the site on no such search). position is Google's
+    average position where the site was shown; compare it with the rank check, which reads one results
+    page a day. Only on projects with a Search Console property linked.
+    """
+
+    start: str
+    end: str
+    desktop: SeoListKeywordsItemGscDesktop | None
+    mobile: SeoListKeywordsItemGscMobile | None
+
+
+class SeoListKeywordsItemGscDesktop(TypedDict):
+    """The SeoListKeywordsItemGscDesktop object."""
+
+    position: float
+    clicks: float
+    impressions: float
+
+
+class SeoListKeywordsItemGscMobile(TypedDict):
+    """The SeoListKeywordsItemGscMobile object."""
+
+    position: float
+    clicks: float
+    impressions: float
 
 
 class SeoTrackKeywordsResponse(TypedDict):
@@ -14617,11 +14745,16 @@ class _SeoSearchConsoleResponseOption1Required(TypedDict):
 
     cannibalization: list[SeoSearchConsoleResponseOption1CannibalizationItem]
     range: SeoSearchConsoleResponseOption1Range
+    # Searches near page one with many impressions (average positions in striking_range), most
+    # impressions first, each with the page Google shows most, whether it is tracked and what to do.
     striking_distance: list[SeoSearchConsoleResponseOption1StrikingDistanceItem]
     suggestions: list[SeoSearchConsoleResponseOption1SuggestionsItem]
     top_queries: list[SeoSearchConsoleResponseOption1TopQueriesItem]
     totals: SeoSearchConsoleResponseOption1Totals
     tracked: list[SeoSearchConsoleResponseOption1TrackedItem]
+    # The average positions striking_distance keeps: 8-20 when SEO leans on Search Console, otherwise
+    # 4-20.
+    striking_range: SeoSearchConsoleResponseOption1StrikingRange
 
 
 class SeoSearchConsoleResponseOption1(_SeoSearchConsoleResponseOption1Required, total=False):
@@ -14752,10 +14885,13 @@ class SeoSearchConsoleResponseOption1Range(TypedDict):
 class _SeoSearchConsoleResponseOption1StrikingDistanceItemRequired(TypedDict):
     """The fields of SeoSearchConsoleResponseOption1StrikingDistanceItem that are always there."""
 
-    clicks: float
-    impressions: float
-    position: float
     query: str
+    position: float
+    impressions: float
+    clicks: float
+    page: str
+    tracked: bool
+    recommendation: str
 
 
 class SeoSearchConsoleResponseOption1StrikingDistanceItem(_SeoSearchConsoleResponseOption1StrikingDistanceItemRequired, total=False):
@@ -14804,6 +14940,9 @@ class SeoSearchConsoleResponseOption1TrackedItem(TypedDict):
     keyword: str
     keyword_id: str
     position: float | None
+
+
+SeoSearchConsoleResponseOption1StrikingRange = TypedDict('SeoSearchConsoleResponseOption1StrikingRange', {'from': 'float', 'to': 'float'}, total=False)
 
 
 class _SeoSearchConsoleResponseOption2Required(TypedDict):
@@ -14945,6 +15084,7 @@ class SeoContentDecayResponsePagesItem(TypedDict):
     impressions_now: float
     change_pct: float
     lost_queries: list[SeoContentDecayResponsePagesItemLostQueriesItem]
+    recommendation: str
 
 
 class SeoContentDecayResponsePagesItemLostQueriesItem(TypedDict):
@@ -21001,6 +21141,24 @@ class NmsClearAlarmResponse(TypedDict, total=False):
     ack_note: str
 
 
+class NmsSaveLocationDiscovery(TypedDict, total=False):
+    """The NmsSaveLocationDiscovery object."""
+
+    # Up to 50 rules for found devices, the first that fits wins; none fitting means review.
+    auto_add: list[NmsSaveLocationDiscoveryAutoAddItem]
+
+
+class NmsSaveLocationDiscoveryAutoAddItem(TypedDict, total=False):
+    """The NmsSaveLocationDiscoveryAutoAddItem object."""
+
+    # Rule name.
+    name: str
+    # Any of {vendor, type, network (CIDR), name_contains}; all given must fit.
+    match: dict[str, Any]
+    # What to do with a match (review by default).
+    action: Literal['add', 'ignore', 'review'] | str
+
+
 class _NmsSaveLocationResponseRequired(TypedDict):
     """The fields of NmsSaveLocationResponse that are always there."""
 
@@ -21156,6 +21314,28 @@ class NmsCollectorIdsResponseIds(TypedDict, total=False):
 
     enabled: bool
     interface: str
+
+
+class _NmsSaveDeviceChecksItemRequired(TypedDict):
+    """The fields of NmsSaveDeviceChecksItem that are always there."""
+
+    # What to check, e.g. icmp, snmp, http, tls, tcp, dns, ssh, winrm.
+    type: str
+
+
+class NmsSaveDeviceChecksItem(_NmsSaveDeviceChecksItemRequired, total=False):
+    """The NmsSaveDeviceChecksItem object."""
+
+    # A unique name for the check (the type by default), up to 60 characters.
+    name: str
+    # Seconds between runs: 60, 300 (default), 900 or 3600 (some types only).
+    interval: int
+    # Seconds to wait, 1 to 60 (10 by default).
+    timeout: int
+    # Failures in a row before it counts as down, 1 to 10 (2 by default).
+    fail_count: int
+    # false pauses this check (true by default).
+    enabled: bool
 
 
 class _NmsSaveDeviceResponseRequired(TypedDict):
@@ -21594,6 +21774,28 @@ class NmsAssignLoginResponseCredentials(TypedDict, total=False):
     ssh: str
 
 
+class _NmsSaveMonitorChecksItemRequired(TypedDict):
+    """The fields of NmsSaveMonitorChecksItem that are always there."""
+
+    # What to check, e.g. icmp, snmp, http, tls, tcp, dns, ssh, winrm.
+    type: str
+
+
+class NmsSaveMonitorChecksItem(_NmsSaveMonitorChecksItemRequired, total=False):
+    """The NmsSaveMonitorChecksItem object."""
+
+    # A unique name for the check (the type by default), up to 60 characters.
+    name: str
+    # Seconds between runs: 60, 300 (default), 900 or 3600 (some types only).
+    interval: int
+    # Seconds to wait, 1 to 60 (10 by default).
+    timeout: int
+    # Failures in a row before it counts as down, 1 to 10 (2 by default).
+    fail_count: int
+    # false pauses this check (true by default).
+    enabled: bool
+
+
 class _NmsSaveMonitorResponseRequired(TypedDict):
     """The fields of NmsSaveMonitorResponse that are always there."""
 
@@ -21871,6 +22073,45 @@ class NmsConfigDiffResponse(TypedDict, total=False):
     """The NmsConfigDiffResponse object."""
 
     diff: str
+
+
+class NmsSaveRuleMatch(TypedDict, total=False):
+    """The NmsSaveRuleMatch object."""
+
+    # Lowest severity that matches.
+    min_severity: Literal['critical', 'major', 'minor', 'warning', 'normal'] | str
+
+
+class _NmsSaveRuleStepsItemRequired(TypedDict):
+    """The fields of NmsSaveRuleStepsItem that are always there."""
+
+    # Where to send, at least one.
+    channels: list[NmsSaveRuleStepsItemChannelsItem]
+
+
+class NmsSaveRuleStepsItem(_NmsSaveRuleStepsItemRequired, total=False):
+    """The NmsSaveRuleStepsItem object."""
+
+    # Minutes after the alarm starts (0 by default).
+    after_minutes: int
+
+
+class _NmsSaveRuleStepsItemChannelsItemRequired(TypedDict):
+    """The fields of NmsSaveRuleStepsItemChannelsItem that are always there."""
+
+    # Channel kind.
+    type: Literal['email', 'sms', 'slack', 'teams', 'pagerduty', 'webhook'] | str
+
+
+class NmsSaveRuleStepsItemChannelsItem(_NmsSaveRuleStepsItemChannelsItemRequired, total=False):
+    """The NmsSaveRuleStepsItemChannelsItem object."""
+
+    # email and sms: the people to tell (at least one, at most 50).
+    to: list[str]
+    # slack, teams and webhook: the https webhook address (a secret; left empty keeps the saved one).
+    url: str
+    # pagerduty: the routing key (a secret; left empty keeps the saved one).
+    routing_key: str
 
 
 class NmsSaveRuleResponse(TypedDict):
@@ -26615,6 +26856,28 @@ class NmsExtscanWatchSettingsResponseBlocksValue(TypedDict):
 
     watch: bool
     hour_utc: int
+
+
+class _NmsSaveStatusPageComponentsItemRequired(TypedDict):
+    """The fields of NmsSaveStatusPageComponentsItem that are always there."""
+
+    # Component name, up to 80 characters.
+    name: str
+
+
+class NmsSaveStatusPageComponentsItem(_NmsSaveStatusPageComponentsItemRequired, total=False):
+    """The NmsSaveStatusPageComponentsItem object."""
+
+    # Keep this component (leave out for a new one).
+    component_id: str
+    # Heading it is listed under, up to 60 characters.
+    section: str
+    # Devices it shows.
+    node_ids: list[str]
+    # Cloud monitors it shows.
+    monitor_ids: list[str]
+    # Device groups it shows.
+    group_ids: list[str]
 
 
 class _NmsSaveStatusPageResponseRequired(TypedDict):
