@@ -509,6 +509,24 @@ class ProfileDetails(TypedDict, total=False):
     time_zone: str
 
 
+class ProfilePassword(TypedDict, total=False):
+    """When your password was set and when it expires (passwords expire a year after they are set once
+    expiry is switched on). Empty for company or social sign-in.
+    """
+
+    # When the password was set (ISO 8601); empty when unknown.
+    set_at: str
+    # When it expires (ISO 8601); empty when unknown.
+    expires_at: str
+    # Whole days until it expires; null when unknown.
+    days_left: int | None
+    expired: bool
+    # It expires within 14 days.
+    warn: bool
+    # Passwords expire on this platform.
+    expiry_on: bool
+
+
 class ProfileSmsStopped(TypedDict, total=False):
     """The ProfileSmsStopped object."""
 
@@ -545,6 +563,9 @@ class Profile(TypedDict, total=False):
     authenticator_app: bool
     # You can sign in with a passkey.
     passkey_sign_in: bool
+    # When your password was set and when it expires (passwords expire a year after they are set once
+    # expiry is switched on). Empty for company or social sign-in.
+    password: ProfilePassword
     created_at: str
     # Your time zone for the admin page (IANA name); empty means automatic.
     time_zone: str
@@ -872,6 +893,9 @@ class TrackedSiteInput(TypedDict, total=False):
     # clarity ...), each {connection, ...} with the property, account or site it points at. Linked
     # once here and used by every service. Replaces the whole set when sent.
     # settings.analytics.sources is the older name for the same thing and always equals it.
+    # Marketplaces and wholesale platforms (amazon_seller, walmart, target_plus, mirakl_connect,
+    # mirakl_seller, faire, nuorder, repspark) belong to the whole client and can't be newly linked to
+    # a website; a link saved before may be sent back unchanged and is ignored.
     links: dict[str, TrackedSiteInputLinksValue]
 
 
@@ -918,6 +942,9 @@ class TrackedSite(TypedDict, total=False):
     # clarity ...), each {connection, ...} with the property, account or site it points at. Linked
     # once here and used by every service. Replaces the whole set when sent.
     # settings.analytics.sources is the older name for the same thing and always equals it.
+    # Marketplaces and wholesale platforms (amazon_seller, walmart, target_plus, mirakl_connect,
+    # mirakl_seller, faire, nuorder, repspark) belong to the whole client and can't be newly linked to
+    # a website; a link saved before may be sent back unchanged and is ignored.
     links: dict[str, TrackedSiteLinksValue]
     site_id: str
     client: str

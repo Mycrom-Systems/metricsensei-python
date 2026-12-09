@@ -5414,7 +5414,9 @@ class AsyncAdminClient(AsyncBaseClient):
         with `allowed: false`. Makes no call to the platform. `check` says when the list was last checked; a
         service with `not_checked` has no saved list yet, and `check_problem` means its last check failed and
         the list shown is the last good one. Refresh with `check_data_source_accounts`. Suggestions change
-        nothing until saved with `save_data_source_mappings`.
+        nothing until saved with `save_data_source_mappings`. A service with `client_wide` true (a marketplace
+        or wholesale platform: Amazon, Walmart, Target+, Mirakl, Faire, NuORDER, RepSpark) belongs to the whole
+        client: it is never linked to a website, so `linkable` is false and no website is shown or suggested.
 
         GET /clients/{client}/data-sources/{data_source}/setup/accounts
         Who can use it: the client's admins.
@@ -5564,7 +5566,8 @@ class AsyncAdminClient(AsyncBaseClient):
         One save for the services named in `services`: creates the connections, links each to its website and
         applies the access limit. Each named service is replaced, so a used account left out loses its
         connection and website link. Services not named are left alone. The whole request is checked before
-        anything is written.
+        anything is written. A website sent for a marketplace or wholesale platform (`client_wide`) is ignored:
+        those belong to the whole client, never to one website.
 
         PUT /clients/{client}/data-sources/{data_source}/mappings
         Who can use it: the client's admins.
@@ -7994,6 +7997,9 @@ class AsyncAdminClient(AsyncBaseClient):
                 bing_webmaster, clarity ...), each {connection, ...} with the property, account or site it
                 points at. Linked once here and used by every service. Replaces the whole set when sent.
                 settings.analytics.sources is the older name for the same thing and always equals it.
+                Marketplaces and wholesale platforms (amazon_seller, walmart, target_plus, mirakl_connect,
+                mirakl_seller, faire, nuorder, repspark) belong to the whole client and can't be newly
+                linked to a website; a link saved before may be sent back unchanged and is ignored.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.TrackedSite', await self._call(
@@ -8189,6 +8195,9 @@ class AsyncAdminClient(AsyncBaseClient):
                 bing_webmaster, clarity ...), each {connection, ...} with the property, account or site it
                 points at. Linked once here and used by every service. Replaces the whole set when sent.
                 settings.analytics.sources is the older name for the same thing and always equals it.
+                Marketplaces and wholesale platforms (amazon_seller, walmart, target_plus, mirakl_connect,
+                mirakl_seller, faire, nuorder, repspark) belong to the whole client and can't be newly
+                linked to a website; a link saved before may be sent back unchanged and is ignored.
         """
         return cast('t.TrackedSite', await self._call(
             'PATCH',
