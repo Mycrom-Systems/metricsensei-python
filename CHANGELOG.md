@@ -16,6 +16,7 @@ Every API version stays callable until it is retired: pin one with `version=` to
 
 - Product Manager (new, for clients with Product Manager on): products_* tools read product health, product issues across sales channels with guides on fixing each, products with what each feed sends, and product feeds with their runs. They only read: fixes, feed changes and syncs are made on the admin page or through the Admin API.
 - Sales channel catalogs: merchant_product_statuses (each Merchant Center product's status and issues by destination); meta_catalog_* (Meta Commerce catalogs, items, diagnostics, setup checks and item updates); microsoft_merchant_* (Microsoft Merchant Center stores, products, statuses and product updates); pinterest_catalog_* (Pinterest catalogs, feeds, items and item issues, and item updates); tiktok_shop_list_shops, tiktok_shop_list_products, tiktok_shop_get_product, tiktok_shop_setup_checks, tiktok_shop_update_product and tiktok_shop_update_prices. Each update tool works only on a data source connected with Allow writes.
+- Typeform tools (typeform_*, read-only, for clients with a Typeform data source): the account, its forms, responses as leads (only the email and phone answers, hidden UTM and click-ID fields and times; no other answer is ever read out or kept) and live events (typeform_list_live_events, typeform_get_live_event, typeform_live_events_status).
 
 ## 2026-12-03
 

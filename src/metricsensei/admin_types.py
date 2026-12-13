@@ -8,6 +8,64 @@ from __future__ import annotations
 from typing import Any, Literal, TypedDict  # noqa: F401
 
 
+class _OfflineMarketRequired(TypedDict):
+    """The fields of OfflineMarket that are always there."""
+
+    # The market's name, as reports show it (unique in the client).
+    name: str
+
+
+class OfflineMarket(_OfflineMarketRequired, total=False):
+    """A TV and radio market the client names, the places it covers and the words spot logs use for it."""
+
+    # US states it covers, as two-letter codes (IL, WI).
+    states: list[str]
+    # Cities it covers (Chicago, Milwaukee).
+    cities: list[str]
+    # Other names spot logs use for it (CHI, Chicago DMA).
+    aliases: list[str]
+
+
+class OfflineMediaFileOptions(TypedDict, total=False):
+    """How to read the file."""
+
+    # Time zone of times without one (default America/New_York).
+    timezone: str
+    # Read 03/04 as 3 April.
+    day_first: bool
+    # Give every row this medium.
+    medium: Literal['linear_tv', 'radio', 'podcast', 'direct_mail'] | str
+    # Times are when it aired (as-run), not when it was scheduled.
+    as_run: bool
+    # A spreadsheet's sheet (name or number).
+    sheet: str
+    format: str
+    delimiter: str
+
+
+class _OfflineMediaFileRequired(TypedDict):
+    """The fields of OfflineMediaFile that are always there."""
+
+    # The file's name; its extension picks the format (.csv, .tsv, .xlsx, .xls, .ods, .json, .xml,
+    # also .gz or .zip).
+    file_name: str
+    # The file's bytes in base64 (or a data: URL), up to 1 MB.
+    file: str
+
+
+class OfflineMediaFile(_OfflineMediaFileRequired, total=False):
+    """An uploaded TV, radio, podcast or direct mail spot log, its layout and how to read it."""
+
+    # The layout (default tv_radio_log): it guesses which column gives each field and the default
+    # medium.
+    preset: Literal['tatari_linear', 'ispot_airings', 'tv_radio_log', 'podcast_io', 'mail_drop'] | str
+    # {field: column} where the guess is wrong; fields are medium, start, as_run, market, outlet,
+    # campaign, creative, spend, impressions, code, vanity_url and spot_id.
+    mapping: dict[str, str]
+    # How to read the file.
+    options: OfflineMediaFileOptions
+
+
 class _AnnotationRequired(TypedDict):
     """The fields of Annotation that are always there."""
 
@@ -653,6 +711,48 @@ class TrackingSettings(TypedDict, total=False):
     google_call_matching: bool
 
 
+class TagRulesChannelWindows(TypedDict, total=False):
+    """The TagRulesChannelWindows object."""
+
+    # Days for any channel not listed.
+    default: int
+    # Channel name (as the tag rules name it) to whole days, 1 to 90.
+    channels: dict[str, int]
+
+
+class _TagRulesCodesItemRequired(TypedDict):
+    """The fields of TagRulesCodesItem that are always there."""
+
+    value: str
+    channel: str
+    source: str
+
+
+class TagRulesCodesItem(_TagRulesCodesItemRequired, total=False):
+    """The TagRulesCodesItem object."""
+
+    match: Literal['exact', 'contains', 'starts', 'regex'] | str
+    campaign: str
+    kind: Literal['code', 'creator', 'vanity', 'qr'] | str
+    note: str
+
+
+class _TagRulesLandingChannelsItemRequired(TypedDict):
+    """The fields of TagRulesLandingChannelsItem that are always there."""
+
+    # A path starting with /, like /podcast
+    value: str
+    channel: str
+
+
+class TagRulesLandingChannelsItem(_TagRulesLandingChannelsItemRequired, total=False):
+    """The TagRulesLandingChannelsItem object."""
+
+    match: Literal['exact', 'contains', 'starts', 'regex'] | str
+    source: str
+    note: str
+
+
 class _TagRulesValuesItemRequired(TypedDict):
     """The fields of TagRulesValuesItem that are always there."""
 
@@ -704,6 +804,20 @@ class TagRules(TypedDict, total=False):
     # value and the original.
     standard: bool
     default_channels: bool
+    # Lookback per channel (when the Lookback per channel switch is on): the days of credit each
+    # channel gets when a report asks for `channel_windows=1`. A section left out of the body keeps
+    # its saved value; null clears it.
+    channel_windows: TagRulesChannelWindows | None
+    # Discount code rules (Discount code and creator credit switch): an order whose discount code
+    # matches `value` is credited to `channel` with `source` and `campaign`; first match wins, one per
+    # order. Left out keeps the saved ones; null clears them.
+    codes: list[TagRulesCodesItem] | None
+    # Landing page rules: a visit with no source whose landing page path matches `value` is credited
+    # to `channel` (vanity URLs, untagged QR codes). Left out keeps the saved ones; null clears them.
+    landing_channels: list[TagRulesLandingChannelsItem] | None
+    # touch (default): a matched code joins the order's path as one more touch, just before the visit
+    # that bought. override: the code's channel gets the whole order under every model.
+    code_mode: Literal['touch', 'override'] | str | None
     values: list[TagRulesValuesItem]
     channels: list[TagRulesChannelsItem]
 
@@ -711,7 +825,7 @@ class TagRules(TypedDict, total=False):
 class _ConversionSettingsMappingsItemRequired(TypedDict):
     """The fields of ConversionSettingsMappingsItem that are always there."""
 
-    event: Literal['shopify_order', 'woocommerce_order', 'wordpress_form', 'blazeo_lead', 'callrail_call', 'callrail_form', 'formstack_form', 'faire_order', 'hubspot_contact', 'netsuite_lead', 'netsuite_sale', 'ringcentral_call', 'salesforce_lead', 'salesforce_won'] | str
+    event: Literal['shopify_order', 'woocommerce_order', 'wordpress_form', 'blazeo_lead', 'callrail_call', 'callrail_form', 'formstack_form', 'calendly_booking', 'faire_order', 'hubspot_contact', 'netsuite_lead', 'netsuite_sale', 'ringcentral_call', 'salesforce_lead', 'salesforce_won'] | str
     platform: Literal['google_ads', 'meta', 'microsoft_ads'] | str
     # The client's ad connection to send with
     connection: str
@@ -810,6 +924,15 @@ class TrackingSiteInput(TypedDict, total=False):
     # Field name to a CSS selector for forms that can't use the ms_ names
     form_selectors: dict[str, str]
     count_submits: bool
+    # Also count submits from embedded forms and booking widgets (Calendly, Typeform, Jotform, Chili
+    # Piper, Acuity Scheduling, Klaviyo sign-up forms). Default true; takes effect while submits are
+    # counted and the platform has widget counting turned on.
+    count_widgets: bool
+    # Join a buyer's other browsers into this website's touch paths where a login, email or phone
+    # links them (cross-device paths; see get_cross_device_status). Default true; takes effect while
+    # the platform has cross-device paths turned on and never in health data mode. Turning it off
+    # removes paths already joined.
+    cross_device: bool
     # On form submit, hash (SHA-256, in the visitor's browser) the name, address, email and phone
     # fields and send only the hashes. Email and phone hashes link a visitor's devices to one person.
     # Off: no form values are read. Values are normalized before hashing (see ms-attribution README,
@@ -853,6 +976,34 @@ class TrackingSiteInput(TypedDict, total=False):
     # current Terms of Service and Privacy Policy again. Setting it here is refused; a website already
     # "off" keeps it, and choosing region or all turns it back.
     strict_regions: Literal['region', 'all', 'off'] | str
+    # When the website forwards the tag's calls through its own first-party proxy, its server keeps
+    # the ad platforms' own cookies with their normal lifetimes, so Safari doesn't delete them after 7
+    # days (or 24 hours after an ad click). all: Meta's _fbp and _fbc, Google Ads' _gcl_aw and Google
+    # Analytics' _ga. ids: _fbp and _ga only, no ad click IDs. "off": none. Only for visitors whose
+    # consent allows it: never after a "no", with Global Privacy Control where a law binds it, in
+    # health data mode, or in a strict region without a yes (the "off" strict-region choice doesn't
+    # change that). Works once the platform turns it on (get_site_proxy `ad_cookies_on`). Say in the
+    # website's privacy policy that its server keeps these cookies.
+    ad_cookies: Literal['all', 'ids', 'off'] | str
+    # Recognising a returning visitor by their device signals after their cookies were cleared. auto:
+    # every kind of match the measured accuracy allows (browsers that blur their signals, such as
+    # Safari 26+, Brave and Firefox's privacy mode, only by server signals once those measure 95%+
+    # over 200 checks). full: only browsers whose own signals are not blurred. "off": cookies, other
+    # platforms' IDs and ad click IDs only. Opt-outs, strict-region visitors without a yes and health
+    # data mode are never matched this way. get_match_accuracy shows the measured accuracy.
+    device_matching: Literal['auto', 'full', 'off'] | str
+    # Websites hosted on a Shopify store only. When a customer is signed in to the store, link that
+    # customer's browsers under one person (a keyed hash of Shopify's customer ID, never the ID
+    # itself; browser IDs are never merged). Unset (null) means on. Only for visitors whose consent
+    # allows it: never after a "no", with Global Privacy Control where a law binds it, in health data
+    # mode, or in a strict region without a yes. Works once the platform turns it on. Say in the
+    # store's privacy policy that signed-in visits are linked for analytics.
+    shopify_customer_match: bool | None
+    # Websites hosted on a Shopify store only. Put a random token (new each visit, not the browser ID)
+    # on the cart as the hidden attribute __msa_t, so the order links to the visit exactly. The
+    # merchant and apps that read orders can see it in the order's note attributes. Unset (null) means
+    # on; same consent rules as shopify_customer_match.
+    shopify_cart_token: bool | None
     # Our own consent banner on the website: off unless turned on. Visitors choose Accept or Reject
     # (shown equally); the answer is kept 13 months and works like msa('consent', ...). Replaced whole
     # when sent.
@@ -955,6 +1106,16 @@ class TrackedSite(TypedDict, total=False):
     # Websites: false while another account holds this domain. The website is then paused and can't be
     # switched on; see domain_note.
     domain_held: bool
+    # Websites: whether embedded form and booking widgets (Calendly, Typeform, Jotform, Chili Piper,
+    # Acuity Scheduling, Klaviyo sign-up forms) are counted on the platform yet. While false, the
+    # website's count_widgets setting is kept but has no effect.
+    widgets_live: bool
+    # Websites: whether cross-device touch paths run on the platform yet. While false, the website's
+    # cross_device setting is kept but has no effect.
+    cross_device_live: bool
+    # Only in update_tracked_site's answer, when the save changed cross_device: from and to
+    # (booleans).
+    cross_device_changed: dict[str, Any]
     # Websites that don't hold their domain: what to do about it (prove the domain with a custom
     # tracking domain).
     domain_note: str
@@ -975,6 +1136,10 @@ class TrackedSite(TypedDict, total=False):
     tracking_stopped: bool
     # With `tracking_stopped`: when the last visit was recorded (ISO time), or empty.
     tracking_stopped_since: str
+    # iOS and Android apps with Analytics on, on `get_tracked_site` only: when the app last sent
+    # events (ISO time, to within a few minutes), or empty when it never has. Left out when Analytics
+    # isn't on for it or couldn't be asked.
+    last_event_at: str
     created_at: str
     updated_at: str
     updated_by: str
@@ -1103,6 +1268,15 @@ class TrackingSite(TypedDict, total=False):
     # Field name to a CSS selector for forms that can't use the ms_ names
     form_selectors: dict[str, str]
     count_submits: bool
+    # Also count submits from embedded forms and booking widgets (Calendly, Typeform, Jotform, Chili
+    # Piper, Acuity Scheduling, Klaviyo sign-up forms). Default true; takes effect while submits are
+    # counted and the platform has widget counting turned on.
+    count_widgets: bool
+    # Join a buyer's other browsers into this website's touch paths where a login, email or phone
+    # links them (cross-device paths; see get_cross_device_status). Default true; takes effect while
+    # the platform has cross-device paths turned on and never in health data mode. Turning it off
+    # removes paths already joined.
+    cross_device: bool
     # On form submit, hash (SHA-256, in the visitor's browser) the name, address, email and phone
     # fields and send only the hashes. Email and phone hashes link a visitor's devices to one person.
     # Off: no form values are read. Values are normalized before hashing (see ms-attribution README,
@@ -1146,6 +1320,34 @@ class TrackingSite(TypedDict, total=False):
     # current Terms of Service and Privacy Policy again. Setting it here is refused; a website already
     # "off" keeps it, and choosing region or all turns it back.
     strict_regions: Literal['region', 'all', 'off'] | str
+    # When the website forwards the tag's calls through its own first-party proxy, its server keeps
+    # the ad platforms' own cookies with their normal lifetimes, so Safari doesn't delete them after 7
+    # days (or 24 hours after an ad click). all: Meta's _fbp and _fbc, Google Ads' _gcl_aw and Google
+    # Analytics' _ga. ids: _fbp and _ga only, no ad click IDs. "off": none. Only for visitors whose
+    # consent allows it: never after a "no", with Global Privacy Control where a law binds it, in
+    # health data mode, or in a strict region without a yes (the "off" strict-region choice doesn't
+    # change that). Works once the platform turns it on (get_site_proxy `ad_cookies_on`). Say in the
+    # website's privacy policy that its server keeps these cookies.
+    ad_cookies: Literal['all', 'ids', 'off'] | str
+    # Recognising a returning visitor by their device signals after their cookies were cleared. auto:
+    # every kind of match the measured accuracy allows (browsers that blur their signals, such as
+    # Safari 26+, Brave and Firefox's privacy mode, only by server signals once those measure 95%+
+    # over 200 checks). full: only browsers whose own signals are not blurred. "off": cookies, other
+    # platforms' IDs and ad click IDs only. Opt-outs, strict-region visitors without a yes and health
+    # data mode are never matched this way. get_match_accuracy shows the measured accuracy.
+    device_matching: Literal['auto', 'full', 'off'] | str
+    # Websites hosted on a Shopify store only. When a customer is signed in to the store, link that
+    # customer's browsers under one person (a keyed hash of Shopify's customer ID, never the ID
+    # itself; browser IDs are never merged). Unset (null) means on. Only for visitors whose consent
+    # allows it: never after a "no", with Global Privacy Control where a law binds it, in health data
+    # mode, or in a strict region without a yes. Works once the platform turns it on. Say in the
+    # store's privacy policy that signed-in visits are linked for analytics.
+    shopify_customer_match: bool | None
+    # Websites hosted on a Shopify store only. Put a random token (new each visit, not the browser ID)
+    # on the cart as the hidden attribute __msa_t, so the order links to the visit exactly. The
+    # merchant and apps that read orders can see it in the order's note attributes. Unset (null) means
+    # on; same consent rules as shopify_customer_match.
+    shopify_cart_token: bool | None
     # Our own consent banner on the website: off unless turned on. Visitors choose Accept or Reject
     # (shown equally); the answer is kept 13 months and works like msa('consent', ...). Replaced whole
     # when sent.
@@ -1446,12 +1648,15 @@ class TrackingReport(TypedDict, total=False):
     start: str
     end: str
     interval: Literal['hour', 'day'] | str
-    # sessions, refreshes, submits, new_browsers, returning, recovered, recovered_fuzzy, identified
+    # sessions, refreshes, submits, new_browsers, returning, recovered, recovered_fuzzy, resent (calls
+    # the tag kept after a failed send and sent again), identified, contact_captured
     counts: dict[str, int]
     # browsers, devices, people, households (estimates)
     uniques: dict[str, int]
     # Top values for channel, source, medium, campaign, click_id_type, landing_page, referrer,
-    # country, os, browser, device_type, submit_page, submit_channel, submit_source, core_version
+    # country, os, browser, device_type, submit_page, submit_channel, submit_source, submit_tool (the
+    # form tool, such as Page form, Calendly, Typeform, Jotform, Chili Piper, Acuity Scheduling,
+    # Klaviyo sign-up form, HubSpot form ...), core_version
     breakdowns: dict[str, list[TrackingReportBreakdownsValueItem]]
     # Whether the breakdowns use the client's tag rules (`mapped`) or the values as they arrived.
     view: Literal['mapped', 'original'] | str
@@ -1543,6 +1748,194 @@ class Agency(TypedDict, total=False):
     next_plan: NextPlan
     # When the agency is deleted for good, while it is scheduled for deletion. Absent otherwise.
     deleting_at: str
+    # AI requests a minute per client before the caller is asked to wait a minute (never a cap). The
+    # default (20) when the agency hasn't set one.
+    runaway_per_minute: int
+    # True when the agency set its own value (see `set_agency_runaway_limit`).
+    runaway_per_minute_set: bool
+    runaway_per_minute_default: int
+    runaway_per_minute_min: int
+    runaway_per_minute_max: int
+    # False on a Free or trial plan: the agency can't set more than the default (20); only a super
+    # admin can (pricing round 8).
+    runaway_raise_allowed: bool
+    # New clients start with AI Services on (`set_agency_ai_new_clients`; default true).
+    ai_new_clients: bool
+
+
+class AiUsageAlert(TypedDict, total=False):
+    """A day a client's AI Services spend was unusual (over 3 times its 7-day average and over $10).
+    Nothing was blocked.
+    """
+
+    day: str
+    client: ClientId
+    agency: AgencyId
+    name: str
+    # The day's AI spend at list prices.
+    today: str
+    # The daily average of the 7 days before.
+    average: str
+    # True when the agency's admins were emailed about it.
+    emailed: bool
+
+
+class AgencyAiUsageTrial(TypedDict, total=False):
+    """The AgencyAiUsageTrial object."""
+
+    ends_at: str
+    # Why AI has stopped for the trial ("subscribe to keep going"); empty while it runs.
+    stopped: str
+    meters: list[AgencyAiUsageTrialMetersItem]
+
+
+class AgencyAiUsageTrialMetersItem(TypedDict, total=False):
+    """The AgencyAiUsageTrialMetersItem object."""
+
+    metric: str
+    label: str
+    used: int
+    limit: int
+    pct: int | None
+
+
+class AgencyAiUsageClientsItem(TypedDict, total=False):
+    """The AgencyAiUsageClientsItem object."""
+
+    client: ClientId
+    name: str
+    on: bool
+    keep_off: bool
+    used: str
+    projected: str
+    # This client's usage as a percent of the $3 it includes.
+    share_pct: int | None
+    # Free and trials only.
+    stop_pct: int | None
+    # Free and trials only: a Metric Sensei admin raised this client's stop.
+    stop_raised: bool
+    # Free and trials only: the stop in dollars of our cost; Metric Sensei admins only (null for
+    # others).
+    stop_usd: int | None
+
+
+class AgencyAiUsageNotice(TypedDict, total=False):
+    """The AgencyAiUsageNotice object."""
+
+    kind: str
+    text: str
+    since: str
+
+
+class AgencyAiUsage(TypedDict, total=False):
+    """The AgencyAiUsage object."""
+
+    agency: AgencyId
+    period: str
+    currency: str
+    plan_kind: Literal['standard', 'cost_plus', 'free', 'trial'] | str
+    plan_label: str
+    # The plan's discount on usage prices in percent.
+    discount_pct: str
+    # AI usage included per client a month (0 on Free and cost plus).
+    included_per_client: str
+    # Clients that add the included amount to the pool: AI Services on and at least one counted (paid)
+    # service. A client with only AI Services draws from the pool and adds nothing.
+    clients_with_ai: int
+    # True if a client with only AI Services on also adds the included amount (false today).
+    ai_only_add_credit: bool
+    # The included amount pooled across the clients with AI Services on.
+    included_pool: str
+    # AI usage so far this month at the agency's prices.
+    used: str
+    # The month's AI usage projected from the month so far.
+    projected: str
+    # Standard plans only. The projected usage above the pool.
+    estimated_overage: str | None
+    # Cost plus only. The projected AI usage bill.
+    estimated_bill: str | None
+    # How AI Services is billed on this plan
+    pricing_note: str
+    # New clients start with AI Services on (`set_agency_ai_new_clients`).
+    ai_new_clients: bool
+    # True once AI Services is on by default on the platform.
+    switch_on: bool
+    # True on Free and trials
+    free_trial_stop: bool
+    # The trial's AI meter (trials only).
+    trial: AgencyAiUsageTrial | None
+    runaway_per_minute: int
+    runaway_per_minute_set: bool
+    runaway_per_minute_default: int
+    runaway_per_minute_min: int
+    runaway_per_minute_max: int
+    runaway_raise_allowed: bool
+    clients: list[AgencyAiUsageClientsItem]
+    alerts: list[AiUsageAlert]
+    # False while requests asked to wait a minute are not recorded (the alerts are unusual-use days
+    # only).
+    waits_recorded: bool
+    # The information line shown for a few weeks after AI Services was turned on for every client.
+    notice: AgencyAiUsageNotice | None
+
+
+class ClientAiServicesFeaturesItem(TypedDict, total=False):
+    """The ClientAiServicesFeaturesItem object."""
+
+    feature: str
+    label: str
+    amount: str | None
+    units: int
+
+
+class ClientAiServices(TypedDict, total=False):
+    """The ClientAiServices object."""
+
+    client: ClientId
+    name: str
+    on: bool
+    # A person turned AI Services off
+    keep_off: bool
+    # Who kept AI Services off; empty for a client admin (only the agency's admins and super admins
+    # see it).
+    keep_off_by: str
+    keep_off_at: str
+    sandbox: bool
+    period: str
+    currency: str
+    plan_kind: Literal['standard', 'cost_plus', 'free', 'trial'] | str
+    # How AI Services is billed on the plan; null for a client admin (the agency's terms).
+    pricing_note: str | None
+    included_per_client: str | None
+    used: str | None
+    projected: str | None
+    share_pct: int | None
+    # This month's units per AI Services metric.
+    units: dict[str, int]
+    features: list[ClientAiServicesFeaturesItem]
+    stop_pct: int | None
+    # A Metric Sensei admin raised this client's monthly stop.
+    stop_raised: bool
+    # The monthly stop in dollars of our cost: Metric Sensei admins only, Free and trials only.
+    stop_usd: int | None
+    stopped: str
+    switch_on: bool
+    money_shown: bool
+
+
+class RunawayLimit(TypedDict, total=False):
+    """The RunawayLimit object."""
+
+    agency: AgencyId
+    # The limit in force now (the default when none is set).
+    runaway_per_minute: int
+    runaway_per_minute_set: bool
+    runaway_per_minute_default: int
+    runaway_per_minute_min: int
+    runaway_per_minute_max: int
+    # False on a Free or trial plan: the agency can't set more than the default (20); only a super
+    # admin can (pricing round 8).
+    runaway_raise_allowed: bool
 
 
 NextPlan = TypedDict('NextPlan', {'plan': 'str', 'label': 'str', 'from': 'str'}, total=False)
@@ -2014,6 +2407,36 @@ class ClientCurrentUsage(TypedDict, total=False):
     services: list[ClientCurrentUsageServicesItem]
 
 
+class PriceBookAiServices(TypedDict, total=False):
+    """How AI Services is priced and bounded on each plan kind (never saved back with the price book). A
+    client with AI Services and at least one counted service adds `included_per_client` to the agency's
+    pool; a client with only AI Services adds nothing unless `ai_only_add_credit`. AI Services is free
+    on the Free plan. A trial's AI stops at its `trial_limits`; on Free and trials a client's AI also
+    stops for the month at a fixed amount (`monthly_stop`). Metric Sensei admins also get that amount
+    (`stop_usd`, our cost), the most it can be raised to for one client, and round 8's switch-on record
+    (`round`).
+    """
+
+    included_per_client: str
+    ai_only_add_credit: bool
+    free_plan: str
+    trial_limits: dict[str, int]
+    monthly_stop: bool
+    stop_usd: int
+    stop_raise_max_usd: int
+    round: PriceBookAiServicesRound
+
+
+class PriceBookAiServicesRound(TypedDict, total=False):
+    """The PriceBookAiServicesRound object."""
+
+    id: str
+    state: str
+    prices_from: str
+    done_at: str
+    switch_on: bool
+
+
 class PriceBookBundlesItem(TypedDict, total=False):
     """The PriceBookBundlesItem object."""
 
@@ -2107,6 +2530,14 @@ class PriceBook(_PriceBookRequired, total=False):
     plans: list[BillingPlan]
     # The tiers the plans use: the plan fee's terms and the discount.
     tiers: list[Tier]
+    # How AI Services is priced and bounded on each plan kind (never saved back with the price book).
+    # A client with AI Services and at least one counted service adds `included_per_client` to the
+    # agency's pool; a client with only AI Services adds nothing unless `ai_only_add_credit`. AI
+    # Services is free on the Free plan. A trial's AI stops at its `trial_limits`; on Free and trials
+    # a client's AI also stops for the month at a fixed amount (`monthly_stop`). Metric Sensei admins
+    # also get that amount (`stop_usd`, our cost), the most it can be raised to for one client, and
+    # round 8's switch-on record (`round`).
+    ai_services: PriceBookAiServices
     # Bundles chosen only when a client is created (`bundle` on create_client), so they are not in
     # `services`. `everything` takes the place of the `client_fee` of the four `services` it lists.
     # Turning any of the four off ends the bundle for good, and the services left are then charged one
@@ -2443,6 +2874,13 @@ class Client(TypedDict, total=False):
     labels: list[str]
     # Usernames of the agency's people who look after the client (set with `set_client_labels`).
     assignees: list[str]
+    # A person turned AI Services off for the client, so nothing turns it back on by itself (see
+    # `get_client_ai_services`).
+    ai_keep_off: bool
+    # Who kept AI Services off (an agency admin's email); empty unless you are a super admin or an
+    # admin of the client's agency.
+    ai_keep_off_by: str
+    ai_keep_off_at: str
 
 
 class SandboxClientDatasetsItem(TypedDict, total=False):
@@ -2493,6 +2931,13 @@ class SandboxClient(_SandboxClientRequired, total=False):
     labels: list[str]
     # Usernames of the agency's people who look after the client (set with `set_client_labels`).
     assignees: list[str]
+    # A person turned AI Services off for the client, so nothing turns it back on by itself (see
+    # `get_client_ai_services`).
+    ai_keep_off: bool
+    # Who kept AI Services off (an agency admin's email); empty unless you are a super admin or an
+    # admin of the client's agency.
+    ai_keep_off_by: str
+    ai_keep_off_at: str
     # The Custom data source the example datasets are in.
     data_source: str
     # The example datasets, all made up.
@@ -2508,7 +2953,7 @@ class SandboxClient(_SandboxClientRequired, total=False):
 class Connection(TypedDict, total=False):
     """The Connection object."""
 
-    service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'] | str
+    service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'x_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'calendly', 'typeform', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'] | str
     name: str
     default: bool
     allow_write: bool
@@ -2534,7 +2979,7 @@ class DataSource(TypedDict, total=False):
     """The DataSource object."""
 
     name: str
-    type: Literal['google', 'shopify', 'meta', 'wordpress', 'callrail', 'microsoft_ads', 'microsoft_365', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'ringcentral', 'netsuite', 'quickbooks', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'faire', 'mailchimp', 'gorgias', 'formstack', 'loop', 'cox_automotive', 'klaviyo', 'amazon_seller', 'walmart', 'tiktok_shop', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'file_drop', 'chat_webhook'] | str
+    type: Literal['google', 'shopify', 'meta', 'wordpress', 'callrail', 'microsoft_ads', 'microsoft_365', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'x_ads', 'ringcentral', 'netsuite', 'quickbooks', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'faire', 'mailchimp', 'gorgias', 'formstack', 'calendly', 'typeform', 'loop', 'cox_automotive', 'klaviyo', 'amazon_seller', 'walmart', 'tiktok_shop', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'offline_media', 'mail_list', 'lob', 'podscribe', 'email_inbox', 'file_import', 'file_drop', 'chat_webhook'] | str
     label: str
     description: str
     auth_type: str
@@ -3130,6 +3575,8 @@ class MyAccessClientsItem(TypedDict, total=False):
     services: list[str]
     # True while the client's services are paused (overdue invoice).
     paused: bool
+    # The agency the client belongs to.
+    agency: str
 
 
 class MyAccessToken(TypedDict, total=False):
@@ -4028,6 +4475,33 @@ class SaveDataSource_reddit_ads(_SaveDataSource_reddit_adsRequired, total=False)
     allowed: dict[str, list[str] | None] | None
 
 
+class _SaveDataSource_x_adsRequired(TypedDict):
+    """The fields of SaveDataSource_x_ads that are always there."""
+
+    # The kind of account. Can't change later.
+    type: Literal['x_ads'] | str
+
+
+class SaveDataSource_x_ads(_SaveDataSource_x_adsRequired, total=False):
+    """Connected only with X's sign-in (`start_data_source_sign_in`, OAuth 1.0a; send `conversions: true`
+    there to also let Offline Conversions send to it, which needs an Ad manager or Account
+    administrator); this operation changes its label, description and `allowed`.
+    """
+
+    # A display name, for example "Agency Google account".
+    label: str
+    description: str
+    # Which accounts and properties each service may reach through this data source. Maps a service
+    # (ga4, ads, gtm, gsc, gbp, merchant, adsense, datamanager, meta_ads, callrail, microsoft_ads,
+    # bing_webmaster, supermetrics, salesforce, mntn, netsuite, hubspot, snapfulfil, techship,
+    # mailchimp, gorgias, klaviyo, amazon_seller, ...) to a list of items written "level:id", for
+    # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
+    # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
+    # choice: services left out may reach everything. Leave the field out to keep the current choice.
+    # List the choices with `list_data_source_scope_choices`.
+    allowed: dict[str, list[str] | None] | None
+
+
 class SaveDataSource_ringcentralCredentials(TypedDict):
     """The SaveDataSource_ringcentralCredentials object."""
 
@@ -4332,9 +4806,15 @@ class SaveDataSource_nuorder(_SaveDataSource_nuorderRequired, total=False):
     consumer_secret: str
     # Formstack: a Personal Access Token (Formstack Admin > Access tokens) for Formstack's newest API
     # (V2025); the account needs Formstack's Forms API add-on, otherwise use Connect Formstack
-    # (`start_data_source_sign_in`). Tried by listing the forms before saving. NuORDER: an already
-    # approved token (for example made by NuORDER's integrations team), sent with `token_secret`,
-    # `consumer_key` and `consumer_secret` instead of the two-step sign-in. Tried before saving.
+    # (`start_data_source_sign_in`). Tried by listing the forms before saving. Calendly: a Personal
+    # Access Token (Calendly > Integrations & apps > API and webhooks) made with the scopes
+    # users:read, organizations:read, event_types:read, scheduled_events:read and webhooks:write;
+    # tried by reading the user and organization before saving. Typeform: a personal access token
+    # (Typeform > Account > Your settings > Personal tokens) with the scopes accounts:read,
+    # forms:read, responses:read, webhooks:read and webhooks:write, each tried before saving. NuORDER:
+    # an already approved token (for example made by NuORDER's integrations team), sent with
+    # `token_secret`, `consumer_key` and `consumer_secret` instead of the two-step sign-in. Tried
+    # before saving.
     token: str
     # NuORDER only: the secret of `token`. Never returned.
     token_secret: str
@@ -4668,6 +5148,118 @@ class SaveDataSource_formstack(_SaveDataSource_formstackRequired, total=False):
     # Sensei only reads forms and submissions; it never changes anything in Formstack. An object, or
     # its JSON as a string. Stored encrypted and never returned.
     credentials: SaveDataSource_formstackCredentialsOption1 | SaveDataSource_formstackCredentialsOption2 | str
+
+
+class SaveDataSource_calendlyCredentialsOption1(TypedDict):
+    """The SaveDataSource_calendlyCredentialsOption1 object."""
+
+    type: Literal['calendly_token'] | str
+    token: str
+
+
+class SaveDataSource_calendlyCredentialsOption2(TypedDict):
+    """The SaveDataSource_calendlyCredentialsOption2 object."""
+
+    type: Literal['calendly_oauth'] | str
+    access_token: str
+    refresh_token: str
+
+
+class _SaveDataSource_calendlyRequired(TypedDict):
+    """The fields of SaveDataSource_calendly that are always there."""
+
+    # The kind of account. Can't change later.
+    type: Literal['calendly'] | str
+
+
+class SaveDataSource_calendly(_SaveDataSource_calendlyRequired, total=False):
+    """Send a Calendly Personal Access Token as `token` (or `credentials`), made with the scopes
+    users:read, organizations:read, event_types:read, scheduled_events:read and webhooks:write; it is
+    tried before saving. An owner's or admin's token reads every member's bookings, a member's only
+    their own. Or connect with Connect Calendly (`start_data_source_sign_in`). Offered only once
+    Calendly is turned on for the platform.
+    """
+
+    # A Calendly Personal Access Token (Calendly > Integrations & apps > API and webhooks). Never
+    # returned.
+    token: str
+    # A display name, for example "Agency Google account".
+    label: str
+    description: str
+    # Which accounts and properties each service may reach through this data source. Maps a service
+    # (ga4, ads, gtm, gsc, gbp, merchant, adsense, datamanager, meta_ads, callrail, microsoft_ads,
+    # bing_webmaster, supermetrics, salesforce, mntn, netsuite, hubspot, snapfulfil, techship,
+    # mailchimp, gorgias, klaviyo, amazon_seller, ...) to a list of items written "level:id", for
+    # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
+    # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
+    # choice: services left out may reach everything. Leave the field out to keep the current choice.
+    # List the choices with `list_data_source_scope_choices`.
+    allowed: dict[str, list[str] | None] | None
+    # Paste a Calendly Personal Access Token (Calendly > Integrations & apps > API and webhooks >
+    # Personal access tokens, https://calendly.com/integrations/api_webhooks) made with the scopes
+    # users:read, organizations:read, event_types:read, scheduled_events:read and webhooks:write, or
+    # Connect Calendly and sign in. Use an organization owner's or admin's token to get every member's
+    # bookings; a member's token gets only their own. Metric Sensei keeps each booking's time, event
+    # type, status, the person's name, email and phone and the booking link's UTMs, never the answers
+    # to booking questions. It adds one webhook subscription and changes nothing else in Calendly. An
+    # object, or its JSON as a string. Stored encrypted and never returned.
+    credentials: SaveDataSource_calendlyCredentialsOption1 | SaveDataSource_calendlyCredentialsOption2 | str
+
+
+class SaveDataSource_typeformCredentialsOption1(TypedDict):
+    """The SaveDataSource_typeformCredentialsOption1 object."""
+
+    type: Literal['typeform_token'] | str
+    token: str
+
+
+class SaveDataSource_typeformCredentialsOption2(TypedDict):
+    """The SaveDataSource_typeformCredentialsOption2 object."""
+
+    type: Literal['typeform_oauth'] | str
+    access_token: str
+    refresh_token: str
+
+
+class _SaveDataSource_typeformRequired(TypedDict):
+    """The fields of SaveDataSource_typeform that are always there."""
+
+    # The kind of account. Can't change later.
+    type: Literal['typeform'] | str
+
+
+class SaveDataSource_typeform(_SaveDataSource_typeformRequired, total=False):
+    """Send a Typeform personal access token as `token` (or `credentials`), made with the scopes
+    accounts:read, forms:read, responses:read, webhooks:read and webhooks:write; each is tried before
+    saving. Or use Connect Typeform (`start_data_source_sign_in`). Offered while platform switch
+    widget_sources is on.
+    """
+
+    # A Typeform personal access token (Typeform > Account > Your settings > Personal tokens) with
+    # exactly accounts:read, forms:read, responses:read, webhooks:read and webhooks:write. Never
+    # returned.
+    token: str
+    # A display name, for example "Agency Google account".
+    label: str
+    description: str
+    # Which accounts and properties each service may reach through this data source. Maps a service
+    # (ga4, ads, gtm, gsc, gbp, merchant, adsense, datamanager, meta_ads, callrail, microsoft_ads,
+    # bing_webmaster, supermetrics, salesforce, mntn, netsuite, hubspot, snapfulfil, techship,
+    # mailchimp, gorgias, klaviyo, amazon_seller, ...) to a list of items written "level:id", for
+    # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
+    # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
+    # choice: services left out may reach everything. Leave the field out to keep the current choice.
+    # List the choices with `list_data_source_scope_choices`.
+    allowed: dict[str, list[str] | None] | None
+    # Paste a Typeform personal access token (Typeform > Account > Your settings > Personal tokens >
+    # Generate a new token) made with exactly these scopes: accounts:read, forms:read, responses:read,
+    # webhooks:read and webhooks:write (Typeform can't tell us a token's scopes, so please don't add
+    # others: a wider token could change your forms). Or Connect Typeform and sign in. One data source
+    # is one Typeform account and can be limited to chosen forms. Metric Sensei keeps only each
+    # response's email and phone answers, its UTM and click-ID hidden fields and its times; it adds
+    # its own webhook to each chosen form and changes nothing else. An object, or its JSON as a
+    # string. Stored encrypted and never returned.
+    credentials: SaveDataSource_typeformCredentialsOption1 | SaveDataSource_typeformCredentialsOption2 | str
 
 
 class SaveDataSource_loopCredentials(TypedDict):
@@ -5193,6 +5785,151 @@ class SaveDataSource_custom_data(_SaveDataSource_custom_dataRequired, total=Fals
     description: str
 
 
+class SaveDataSource_offline_mediaCredentials(TypedDict):
+    """The SaveDataSource_offline_mediaCredentials object."""
+
+    type: Literal['offline_media'] | str
+
+
+class _SaveDataSource_offline_mediaRequired(TypedDict):
+    """The fields of SaveDataSource_offline_media that are always there."""
+
+    # The kind of account. Can't change later.
+    type: Literal['offline_media'] | str
+
+
+class SaveDataSource_offline_media(_SaveDataSource_offline_mediaRequired, total=False):
+    """Nothing to sign in to: optional `credentials` {type: offline_media, account_name} name it. Then
+    import TV, radio, podcast and direct mail spot logs into it (`import_offline_media_file`), or send
+    them by scheduled download. Only while Offline media is available on the platform.
+    """
+
+    # A display name, for example "Agency Google account".
+    label: str
+    description: str
+    # TV, radio, podcast and direct mail spot logs you bring as files (a Tatari or iSpot export, an
+    # agency spot log, a podcast insertion order or a mail drop summary): upload them here, or bring
+    # them by scheduled download. Nothing to sign in to. Link it to one website for its spend. An
+    # object, or its JSON as a string. Stored encrypted and never returned.
+    credentials: SaveDataSource_offline_mediaCredentials | str
+
+
+class SaveDataSource_mail_listCredentials(TypedDict):
+    """The SaveDataSource_mail_listCredentials object."""
+
+    type: Literal['mail_list'] | str
+
+
+class _SaveDataSource_mail_listRequired(TypedDict):
+    """The fields of SaveDataSource_mail_list that are always there."""
+
+    # The kind of account. Can't change later.
+    type: Literal['mail_list'] | str
+
+
+class SaveDataSource_mail_list(_SaveDataSource_mail_listRequired, total=False):
+    """Nothing to sign in to: optional `credentials` {type: mail_list, account_name} name it. Then upload
+    mail drops of your own past customers to it (`start_mail_drop`). Only while direct mail matchback is
+    available on the platform.
+    """
+
+    # A display name, for example "Agency Google account".
+    label: str
+    description: str
+    # Lists of your own past customers you mailed: upload each drop with Upload mail list. The file is
+    # read in your browser and only match tokens are kept, until the drop's matchback window ends.
+    # Nothing to sign in to. An object, or its JSON as a string. Stored encrypted and never returned.
+    credentials: SaveDataSource_mail_listCredentials | str
+
+
+class SaveDataSource_lobCredentials(TypedDict):
+    """The SaveDataSource_lobCredentials object."""
+
+    type: Literal['lob_api_key'] | str
+    api_key: str
+
+
+class _SaveDataSource_lobRequired(TypedDict):
+    """The fields of SaveDataSource_lob that are always there."""
+
+    # The kind of account. Can't change later.
+    type: Literal['lob'] | str
+
+
+class SaveDataSource_lob(_SaveDataSource_lobRequired, total=False):
+    """Send `api_key`: your Lob secret key (or `credentials` {type: lob_api_key, api_key}); tried with one
+    read before saving. It is only read, but the key itself could also send mail. Only while direct mail
+    matchback is available on the platform.
+    """
+
+    # CallRail, Bing Webmaster Tools, Supermetrics and MNTN only, instead of `credentials`: a CallRail
+    # API v3 key (CallRail > Settings > Integrations > API Keys), a Bing Webmaster Tools API key (Bing
+    # Webmaster > Settings > API access > API Key), a Supermetrics API key (Supermetrics Hub > API
+    # keys) or an MNTN Reporting API key (MNTN > My Account > API). It is tried before saving; a key
+    # that is refused is rejected. TechShip: the portal's API key (`x-api-key`), sent with
+    # `secret_key`. Mailchimp: an API key (Mailchimp > Profile > Extras > API keys; it ends in the
+    # account's data center, for example `-us21`), tried before saving; the usual way is Connect
+    # Mailchimp (`start_data_source_sign_in`). Gorgias: a user's REST API key (Gorgias > Settings >
+    # REST API), sent with `email` and `domain`; live events need an admin's key. Mirakl marketplace
+    # (seller): the shop API key from the marketplace's seller back office (My account > API key),
+    # sent with `api_url`; tried with the marketplace before saving. Loop Returns: an API key from
+    # Loop Admin (Settings > Developers > API keys) with the scopes Returns, Orders, Destinations
+    # (read), Happy Returns Shipments (read) and Developer Tools (for live events); tried with Loop
+    # before saving. Neos: the API Key Assembly Software issued with the `integration_id`, sent with
+    # `company_id`, `subscription_key` and `environment`; tried with Neos before saving. Never
+    # returned.
+    api_key: str
+    # A display name, for example "Agency Google account".
+    label: str
+    description: str
+    # Your Lob secret API key (Lob dashboard > Settings > API Keys; live_... or test_...). Lob has no
+    # read-only key: this key can also send mail and spend money in your Lob account. Metric Sensei
+    # only reads your pieces, and keeps only match tokens of their addresses. An object, or its JSON
+    # as a string. Stored encrypted and never returned.
+    credentials: SaveDataSource_lobCredentials | str
+
+
+class SaveDataSource_podscribeCredentials(TypedDict):
+    """The SaveDataSource_podscribeCredentials object."""
+
+    type: Literal['podscribe_api_key'] | str
+    api_key: str
+
+
+class _SaveDataSource_podscribeRequired(TypedDict):
+    """The fields of SaveDataSource_podscribe that are always there."""
+
+    # The kind of account. Can't change later.
+    type: Literal['podscribe'] | str
+
+
+class SaveDataSource_podscribe(_SaveDataSource_podscribeRequired, total=False):
+    """Send `api_key` (or `credentials`). The key is tried with Podscribe before it is saved. Only while
+    Podscribe is available on the platform.
+    """
+
+    # A Podscribe API key (Podscribe > your initials > Account > API > Generate Key; it starts with
+    # `ps_api_`). Never returned.
+    api_key: str
+    # A display name, for example "Agency Google account".
+    label: str
+    description: str
+    # Which accounts and properties each service may reach through this data source. Maps a service
+    # (ga4, ads, gtm, gsc, gbp, merchant, adsense, datamanager, meta_ads, callrail, microsoft_ads,
+    # bing_webmaster, supermetrics, salesforce, mntn, netsuite, hubspot, snapfulfil, techship,
+    # mailchimp, gorgias, klaviyo, amazon_seller, ...) to a list of items written "level:id", for
+    # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
+    # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
+    # choice: services left out may reach everything. Leave the field out to keep the current choice.
+    # List the choices with `list_data_source_scope_choices`.
+    allowed: dict[str, list[str] | None] | None
+    # Paste your Podscribe API key: in Podscribe click your initials (bottom left) > Account > API >
+    # Generate Key, then copy it (it starts with ps_api_). We read your podcast campaigns' totals each
+    # day: shows, air dates, impressions, spend and the visits and conversions Podscribe counts. No
+    # listener data is kept. An object, or its JSON as a string. Stored encrypted and never returned.
+    credentials: SaveDataSource_podscribeCredentials | str
+
+
 class _SaveDataSource_email_inboxRequired(TypedDict):
     """The fields of SaveDataSource_email_inbox that are always there."""
 
@@ -5515,6 +6252,8 @@ class GetMyNotificationsResponse(_GetMyNotificationsResponseRequired, total=Fals
     maintenance: bool
     # True if you get emails about platform changes to act on.
     change_notices: bool
+    # True if you get the morning email of your agency tasks due and overdue.
+    task_emails: bool
 
 
 class _SetMyNotificationsResponseRequired(TypedDict):
@@ -5531,6 +6270,8 @@ class SetMyNotificationsResponse(_SetMyNotificationsResponseRequired, total=Fals
     maintenance: bool
     # True if you get emails about platform changes to act on.
     change_notices: bool
+    # True if you get the morning email of your agency tasks due and overdue.
+    task_emails: bool
 
 
 class GetSetupChecksOverviewResponse(TypedDict):
@@ -6397,6 +7138,40 @@ class RunFileImportResponse(TypedDict, total=False):
     job: Job
 
 
+class PreviewOfflineMediaFileOptions(TypedDict, total=False):
+    """The PreviewOfflineMediaFileOptions object."""
+
+    # Time zone of times without one (default America/New_York).
+    timezone: str
+    # Read 03/04 as 3 April.
+    day_first: bool
+    # Give every row this medium.
+    medium: Literal['linear_tv', 'radio', 'podcast', 'direct_mail'] | str
+    # Times are when it aired (as-run), not when it was scheduled.
+    as_run: bool
+    # A spreadsheet's sheet (name or number).
+    sheet: str
+    format: str
+    delimiter: str
+
+
+class ImportOfflineMediaFileOptions(TypedDict, total=False):
+    """The ImportOfflineMediaFileOptions object."""
+
+    # Time zone of times without one (default America/New_York).
+    timezone: str
+    # Read 03/04 as 3 April.
+    day_first: bool
+    # Give every row this medium.
+    medium: Literal['linear_tv', 'radio', 'podcast', 'direct_mail'] | str
+    # Times are when it aired (as-run), not when it was scheduled.
+    as_run: bool
+    # A spreadsheet's sheet (name or number).
+    sheet: str
+    format: str
+    delimiter: str
+
+
 class _ListLinkedOrdersResponseRequired(TypedDict):
     """The fields of ListLinkedOrdersResponse that are always there."""
 
@@ -7176,6 +7951,13 @@ class ListBillingPlansResponse(TypedDict, total=False):
     has_more: bool
 
 
+class SetAgencyAiNewClientsResponse(TypedDict, total=False):
+    """The SetAgencyAiNewClientsResponse object."""
+
+    agency: AgencyId
+    ai_new_clients: bool
+
+
 class ListAgencyUsersResponse(TypedDict, total=False):
     """The ListAgencyUsersResponse object."""
 
@@ -7219,6 +8001,10 @@ class ListAgencyUserItemsResponse(_ListAgencyUserItemsResponseRequired, total=Fa
 
     # Services that couldn't be asked just now (each an object: client, service, what, message).
     items_failed: list[str]
+    # The open agency tasks assigned to the person (Dashboards). The same choice as for items gives
+    # them to the new owner (where that person can open the task's client) or, with items=delete,
+    # leaves them with nobody.
+    tasks: list[ListAgencyUserItemsResponseTasksItem]
     # Where the person's email address is on a list that sends email or texts.
     recipients: list[ListAgencyUserItemsResponseRecipientsItem]
     # Services that only keep such lists and couldn't be asked just now.
@@ -7237,6 +8023,22 @@ class ListAgencyUserItemsResponseItemsItem(TypedDict, total=False):
     id: str
     kind: str
     name: str
+    client: str
+    service: str
+
+
+class ListAgencyUserItemsResponseTasksItem(TypedDict, total=False):
+    """The ListAgencyUserItemsResponseTasksItem object."""
+
+    id: str
+    title: str
+    # YYYY-MM-DD, or empty.
+    due: str
+    # The client the task is about (empty: the agency itself).
+    task_client: str
+    task_client_name: str
+    agency: str
+    # Always empty: a task belongs to the agency.
     client: str
     service: str
 
@@ -7278,6 +8080,13 @@ class SetClientServiceResponse(TypedDict, total=False):
     labels: list[str]
     # Usernames of the agency's people who look after the client (set with `set_client_labels`).
     assignees: list[str]
+    # A person turned AI Services off for the client, so nothing turns it back on by itself (see
+    # `get_client_ai_services`).
+    ai_keep_off: bool
+    # Who kept AI Services off (an agency admin's email); empty unless you are a super admin or an
+    # admin of the client's agency.
+    ai_keep_off_by: str
+    ai_keep_off_at: str
 
 
 class GetBillingOverviewResponse(TypedDict):
@@ -7312,6 +8121,16 @@ class GetBillingOverviewResponseAgenciesItem(_GetBillingOverviewResponseAgencies
     plan_label: str
     open_invoices: int
     invoices: list[dict[str, Any]]
+    # AI requests a minute per client in force (see `get_agency_billing`).
+    runaway_per_minute: int
+    runaway_per_minute_set: bool
+    runaway_per_minute_default: int
+    runaway_per_minute_min: int
+    runaway_per_minute_max: int
+    runaway_raise_allowed: bool
+    ai_new_clients: bool
+    # The AI Services information line (see `get_agency_billing`).
+    ai_notice: dict[str, Any] | None
 
 
 class _GetAgencyBillingResponseRequired(TypedDict):
@@ -7351,6 +8170,22 @@ class GetAgencyBillingResponse(_GetAgencyBillingResponseRequired, total=False):
     payments_environment: str
     # The free trial
     trial: dict[str, Any]
+    # AI requests a minute per client before the caller is asked to wait a minute (never a cap); the
+    # default (20) when the agency hasn't set one (`set_agency_runaway_limit`).
+    runaway_per_minute: int
+    # True when the agency set its own value.
+    runaway_per_minute_set: bool
+    runaway_per_minute_default: int
+    runaway_per_minute_min: int
+    runaway_per_minute_max: int
+    # False on a Free or trial plan: the limit can't go above the default (20) unless a super admin
+    # sets it.
+    runaway_raise_allowed: bool
+    # New clients start with AI Services on (`set_agency_ai_new_clients`).
+    ai_new_clients: bool
+    # For a few weeks after AI Services was turned on for every client: `kind` (the plan kind) and
+    # `text`, the information line in the plan's words.
+    ai_notice: dict[str, Any] | None
 
 
 class AcceptInviteForm(TypedDict, total=False):
@@ -7653,6 +8488,62 @@ class UpdateTrackedSiteLinksValue(TypedDict, total=False):
     connection: str
 
 
+class _GetBrowserHealthResponseRequired(TypedDict):
+    """The fields of GetBrowserHealthResponse that are always there."""
+
+    site_id: str
+    # Switch browser_health is on
+    on: bool
+    state: Literal['ok', 'review', 'not_enough', 'off'] | str
+    # Browsers and versions that need review
+    review: int
+    browsers: list[GetBrowserHealthResponseBrowsersItem]
+    as_of: str
+
+
+class GetBrowserHealthResponse(_GetBrowserHealthResponseRequired, total=False):
+    """The GetBrowserHealthResponse object."""
+
+    # recent_days, past_days and the first and last day read
+    window: dict[str, Any]
+    # vs_others, drop and min_sessions
+    thresholds: dict[str, Any]
+    # Why there is nothing to show yet
+    note: str
+
+
+class GetBrowserHealthResponseBrowsersItem(TypedDict, total=False):
+    """The GetBrowserHealthResponseBrowsersItem object."""
+
+    key: str
+    family: str
+    # Major version; empty on a family row
+    version: str
+    engine: Literal['WebKit', 'Blink', 'Gecko', 'Other'] | str
+    # Visits in the last 7 days
+    sessions: int
+    # Form conversions in the last 7 days
+    conversions: int
+    # Conversions per visit
+    rate: float | None
+    # The other browsers' rate together
+    others_rate: float | None
+    # rate divided by others_rate
+    vs_others: float | None
+    # Its rate in the 28 days before
+    past_rate: float | None
+    # Change against its past (-0.35 = 35% lower)
+    rate_change: float | None
+    # Share of returning visits that kept our cookie
+    ids_kept: float | None
+    past_ids_kept: float | None
+    ids_change: float | None
+    state: Literal['ok', 'review', 'not_enough'] | str
+    reasons: list[str]
+    # The family's major versions, busiest first, with the same fields
+    versions: list[dict[str, Any]]
+
+
 class _GetTrackedSiteSetupResponseRequired(TypedDict):
     """The fields of GetTrackedSiteSetupResponse that are always there."""
 
@@ -7732,6 +8623,75 @@ class GetTrackedSiteSetupResponseConsentMode(_GetTrackedSiteSetupResponseConsent
     seen_at: str
 
 
+class _GetMatchAccuracyResponseRequired(TypedDict):
+    """The fields of GetMatchAccuracyResponse that are always there."""
+
+    site_id: str
+    setting: Literal['auto', 'full', 'off'] | str
+    gate_on: bool
+    window_days: int
+    min_checks: int
+    min_accuracy: float
+    sample_every: int
+    server_measure_only: bool
+    checks: int
+    accuracy: float | None
+    enough_data: bool
+    groups: list[GetMatchAccuracyResponseGroupsItem]
+    matches: GetMatchAccuracyResponseMatches
+    matches_by_family: list[GetMatchAccuracyResponseMatchesByFamilyItem]
+    off: GetMatchAccuracyResponseOff
+    partial: bool
+
+
+class GetMatchAccuracyResponse(_GetMatchAccuracyResponseRequired, total=False):
+    """The GetMatchAccuracyResponse object."""
+
+    updated_at: str
+
+
+class GetMatchAccuracyResponseGroupsItem(TypedDict):
+    """The GetMatchAccuracyResponseGroupsItem object."""
+
+    tier: Literal['full', 'server'] | str
+    family: str
+    right: int
+    wrong: int
+    none: int
+    checks: int
+    accuracy: float | None
+    enough_data: bool
+    state: Literal['measuring', 'on', 'paused', 'off'] | str
+    merging: bool
+
+
+class GetMatchAccuracyResponseMatches(TypedDict):
+    """The GetMatchAccuracyResponseMatches object."""
+
+    exact: int
+    fuzzy: int
+    recent: int
+    would: int
+
+
+class GetMatchAccuracyResponseMatchesByFamilyItem(TypedDict):
+    """The GetMatchAccuracyResponseMatchesByFamilyItem object."""
+
+    family: str
+    exact: int
+    fuzzy: int
+    recent: int
+    would: int
+
+
+class GetMatchAccuracyResponseOff(TypedDict):
+    """The GetMatchAccuracyResponseOff object."""
+
+    consent: int
+    setting: int
+    gate: int
+
+
 class _ListTrackedSiteTestEventsResponseRequired(TypedDict):
     """The fields of ListTrackedSiteTestEventsResponse that are always there."""
 
@@ -7757,6 +8717,64 @@ class ListTrackedSiteTestEventsResponse(_ListTrackedSiteTestEventsResponseRequir
 
 
 ListTrackedSiteTestEventsResponseRowsItem = TypedDict('ListTrackedSiteTestEventsResponseRowsItem', {'t': 'int', 'from': "Literal['attribution', 'analytics'] | str", 'pg': 'str', 'pgs': 'list[str]', 'src': 'str', 'med': 'str', 'cmp': 'str', 'ch': 'str', 'cc': 'str', 'dev': 'str', 'evs': 'list[str]', 'n': 'int', 'cv': 'int', 'nc': 'int'}, total=False)
+
+
+class _GetTrackingStrengthResponseRequired(TypedDict):
+    """The fields of GetTrackingStrengthResponse that are always there."""
+
+    site_id: str
+    score: int | None
+    level: Literal['strong', 'fair', 'weak', 'unknown'] | str
+    label: str
+    # A signal that applies couldn't be read
+    partial: bool
+    signals: list[GetTrackingStrengthResponseSignalsItem]
+    as_of: str
+
+
+class GetTrackingStrengthResponse(_GetTrackingStrengthResponseRequired, total=False):
+    """The GetTrackingStrengthResponse object."""
+
+    # Lines beside the score, never part of it (estimates and things to review)
+    extras: list[GetTrackingStrengthResponseExtrasItem]
+
+
+class GetTrackingStrengthResponseSignalsItem(TypedDict):
+    """The GetTrackingStrengthResponseSignalsItem object."""
+
+    key: Literal['first_party', 'consent', 'ad_tags', 'server_sends', 'store_orders'] | str
+    title: str
+    state: Literal['good', 'partial', 'gap', 'unknown', 'not_needed'] | str
+    # What was seen
+    proof: str
+    # The signal's share of the score
+    weight: int
+    # Why it matters (only when it falls short)
+    why: str
+    # The website page tab that fixes it
+    opens: str
+    # The question that asks Sensei to guide (empty when good)
+    guide: str
+    # The question that asks Sensei to do it (empty when good)
+    do: str
+
+
+class _GetTrackingStrengthResponseExtrasItemRequired(TypedDict):
+    """The fields of GetTrackingStrengthResponseExtrasItem that are always there."""
+
+    key: Literal['no_session', 'browsers'] | str
+    title: str
+    # What was seen
+    text: str
+
+
+class GetTrackingStrengthResponseExtrasItem(_GetTrackingStrengthResponseExtrasItemRequired, total=False):
+    """The GetTrackingStrengthResponseExtrasItem object."""
+
+    # An estimate
+    estimate: bool
+    # The page that shows more
+    opens: str
 
 
 class ScanWebsitePageResponse(TypedDict, total=False):
@@ -7808,6 +8826,128 @@ class GetAdLiftOptionsResponseFieldsItemOptionsItem(TypedDict, total=False):
     label: str
     # The connection that reaches it
     connection: str
+
+
+class GetCrossDeviceStatusResponse(TypedDict, total=False):
+    """The GetCrossDeviceStatusResponse object."""
+
+    site_id: str
+    domain: str
+    name: str
+    # The website's own cross_device setting (settings.attribution.cross_device)
+    setting: bool
+    # Whether the platform runs cross-device paths yet (until then the setting is kept but has no
+    # effect)
+    switch: bool
+    # joined: last night's build joined other devices (`joined`, `devices`); empty: it ran and no
+    # conversion had another device yet (`why` not_built: no build yet); skipped: not joined last
+    # night (`why`: region, links_unread, strip_owed, health_unread, refused, error); off: `why`
+    # switch, setting, attribution_off or analytics_off; health: locked off by health data mode
+    # (`locked` true, `why` health_data); error: the status couldn't be read (`why` unavailable).
+    state: Literal['joined', 'empty', 'skipped', 'off', 'health', 'error'] | str
+    why: str
+    # True in health data mode; the setting can't take effect and joined paths were removed. The lock
+    # is shown on the admin page only: a saved setting is kept and takes effect when the mode is
+    # turned off
+    locked: bool
+    # Conversions in the last build that included a visit from another device
+    joined: int
+    # Devices those conversions came from
+    devices: int
+    # People left out because more than 5 browsers share their login
+    dropped: int
+    # When the last build ran (Unix seconds)
+    at: int | None
+    # When joined paths were last removed after a "no" or a setting change (Unix seconds)
+    stripped_at: int | None
+    # The status in plain words
+    message: str
+
+
+class ListCrossDeviceStatusResponse(TypedDict, total=False):
+    """The ListCrossDeviceStatusResponse object."""
+
+    switch: bool
+    # Websites with the setting on
+    websites_on: int
+    more: bool
+    websites: list[ListCrossDeviceStatusResponseWebsitesItem]
+    # Pass as `cursor` to get the next page; null on the last page.
+    next_cursor: str | None
+    # True while there is a next page.
+    has_more: bool
+
+
+class ListCrossDeviceStatusResponseWebsitesItem(TypedDict, total=False):
+    """The ListCrossDeviceStatusResponseWebsitesItem object."""
+
+    site_id: str
+    domain: str
+    name: str
+    # The website's own cross_device setting (settings.attribution.cross_device)
+    setting: bool
+    # Whether the platform runs cross-device paths yet (until then the setting is kept but has no
+    # effect)
+    switch: bool
+    # joined: last night's build joined other devices (`joined`, `devices`); empty: it ran and no
+    # conversion had another device yet (`why` not_built: no build yet); skipped: not joined last
+    # night (`why`: region, links_unread, strip_owed, health_unread, refused, error); off: `why`
+    # switch, setting, attribution_off or analytics_off; health: locked off by health data mode
+    # (`locked` true, `why` health_data); error: the status couldn't be read (`why` unavailable).
+    state: Literal['joined', 'empty', 'skipped', 'off', 'health', 'error'] | str
+    why: str
+    # True in health data mode; the setting can't take effect and joined paths were removed. The lock
+    # is shown on the admin page only: a saved setting is kept and takes effect when the mode is
+    # turned off
+    locked: bool
+    # Conversions in the last build that included a visit from another device
+    joined: int
+    # Devices those conversions came from
+    devices: int
+    # People left out because more than 5 browsers share their login
+    dropped: int
+    # When the last build ran (Unix seconds)
+    at: int | None
+    # When joined paths were last removed after a "no" or a setting change (Unix seconds)
+    stripped_at: int | None
+    # The status in plain words
+    message: str
+
+
+class ListCrossDeviceStatusItem(TypedDict, total=False):
+    """The ListCrossDeviceStatusItem object."""
+
+    site_id: str
+    domain: str
+    name: str
+    # The website's own cross_device setting (settings.attribution.cross_device)
+    setting: bool
+    # Whether the platform runs cross-device paths yet (until then the setting is kept but has no
+    # effect)
+    switch: bool
+    # joined: last night's build joined other devices (`joined`, `devices`); empty: it ran and no
+    # conversion had another device yet (`why` not_built: no build yet); skipped: not joined last
+    # night (`why`: region, links_unread, strip_owed, health_unread, refused, error); off: `why`
+    # switch, setting, attribution_off or analytics_off; health: locked off by health data mode
+    # (`locked` true, `why` health_data); error: the status couldn't be read (`why` unavailable).
+    state: Literal['joined', 'empty', 'skipped', 'off', 'health', 'error'] | str
+    why: str
+    # True in health data mode; the setting can't take effect and joined paths were removed. The lock
+    # is shown on the admin page only: a saved setting is kept and takes effect when the mode is
+    # turned off
+    locked: bool
+    # Conversions in the last build that included a visit from another device
+    joined: int
+    # Devices those conversions came from
+    devices: int
+    # People left out because more than 5 browsers share their login
+    dropped: int
+    # When the last build ran (Unix seconds)
+    at: int | None
+    # When joined paths were last removed after a "no" or a setting change (Unix seconds)
+    stripped_at: int | None
+    # The status in plain words
+    message: str
 
 
 class GetAttributionResponse(TypedDict, total=False):
@@ -8120,6 +9260,48 @@ class GetTagRulesResponseRules(TypedDict, total=False):
     updated_by: str
 
 
+class UpdateTagRulesChannelWindows(TypedDict, total=False):
+    """The UpdateTagRulesChannelWindows object."""
+
+    # Days for any channel not listed.
+    default: int
+    # Channel name (as the tag rules name it) to whole days, 1 to 90.
+    channels: dict[str, int]
+
+
+class _UpdateTagRulesCodesItemRequired(TypedDict):
+    """The fields of UpdateTagRulesCodesItem that are always there."""
+
+    value: str
+    channel: str
+    source: str
+
+
+class UpdateTagRulesCodesItem(_UpdateTagRulesCodesItemRequired, total=False):
+    """The UpdateTagRulesCodesItem object."""
+
+    match: Literal['exact', 'contains', 'starts', 'regex'] | str
+    campaign: str
+    kind: Literal['code', 'creator', 'vanity', 'qr'] | str
+    note: str
+
+
+class _UpdateTagRulesLandingChannelsItemRequired(TypedDict):
+    """The fields of UpdateTagRulesLandingChannelsItem that are always there."""
+
+    # A path starting with /, like /podcast
+    value: str
+    channel: str
+
+
+class UpdateTagRulesLandingChannelsItem(_UpdateTagRulesLandingChannelsItemRequired, total=False):
+    """The UpdateTagRulesLandingChannelsItem object."""
+
+    match: Literal['exact', 'contains', 'starts', 'regex'] | str
+    source: str
+    note: str
+
+
 class _UpdateTagRulesValuesItemRequired(TypedDict):
     """The fields of UpdateTagRulesValuesItem that are always there."""
 
@@ -8161,6 +9343,23 @@ class UpdateTagRulesChannelsItemWhenItem(_UpdateTagRulesChannelsItemWhenItemRequ
     match: Literal['exact', 'contains', 'starts', 'regex'] | str
 
 
+class _UpdateEnteredCostsCostsItemRequired(TypedDict):
+    """The fields of UpdateEnteredCostsCostsItem that are always there."""
+
+    name: str
+    channel: str
+    first: str
+    last: str
+    amount: float
+
+
+class UpdateEnteredCostsCostsItem(_UpdateEnteredCostsCostsItemRequired, total=False):
+    """The UpdateEnteredCostsCostsItem object."""
+
+    source: str
+    currency: str
+
+
 class _ListUtmLinksResponseRequired(TypedDict):
     """The fields of ListUtmLinksResponse that are always there."""
 
@@ -8192,6 +9391,33 @@ class GetSiteProxyResponse(_GetSiteProxyResponseRequired, total=False):
     created_at: str
     # Who made it (only while enabled).
     created_by: str
+    # Whether the platform keeps ad platforms' cookies on websites' own servers yet (the website
+    # setting `ad_cookies` picks which).
+    ad_cookies_on: bool
+    # The drop-in relay file's language when one was chosen, else empty (a CDN or server rule).
+    setup: str
+    # The last check's answer (empty before the first check and after a new key).
+    check_state: Literal['', 'working', 'wrong_key', 'not_reached'] | str
+    # When that check ran.
+    checked_at: str
+    # How long Safari keeps the visitor ID: 400 once a check saw the proxy working, else 7.
+    safari_days: int
+    # The drop-in relay files that answer on this path (one per language; `file` only in the answer
+    # that shows the key).
+    relays: list[GetSiteProxyResponseRelaysItem]
+
+
+class GetSiteProxyResponseRelaysItem(TypedDict, total=False):
+    """The GetSiteProxyResponseRelaysItem object."""
+
+    lang: Literal['php', 'node', 'python', 'aspnet', 'java', 'ruby', 'go', 'perl'] | str
+    label: str
+    # The file name to save it as.
+    filename: str
+    # Where to put it and what it needs.
+    install: str
+    # The file filled in with the key (enable_site_proxy only).
+    file: str
 
 
 class _EnableSiteProxyResponseRequired(TypedDict):
@@ -8213,6 +9439,14 @@ class EnableSiteProxyResponse(_EnableSiteProxyResponseRequired, total=False):
     """The EnableSiteProxyResponse object."""
 
     created_at: str
+    # The relay language asked for (`relay`), else empty.
+    setup: str
+    # Set when a page already answers on a newly chosen path: pick another path, or put the proxy's
+    # route first.
+    path_warning: str
+    # The drop-in relay files that answer on this path (one per language; `file` only in the answer
+    # that shows the key).
+    relays: list[EnableSiteProxyResponseRelaysItem]
     # A Netlify Edge Function for the path.
     netlify: str
     # Vercel Routing Middleware (middleware.js) for the path.
@@ -8224,6 +9458,19 @@ class EnableSiteProxyResponse(_EnableSiteProxyResponseRequired, total=False):
     # Optional setups that also serve the tag's code files and forward analytics events (`tag` is the
     # page's snippet for them). Every event then passes through your server or edge.
     full: EnableSiteProxyResponseFull
+
+
+class EnableSiteProxyResponseRelaysItem(TypedDict, total=False):
+    """The EnableSiteProxyResponseRelaysItem object."""
+
+    lang: Literal['php', 'node', 'python', 'aspnet', 'java', 'ruby', 'go', 'perl'] | str
+    label: str
+    # The file name to save it as.
+    filename: str
+    # Where to put it and what it needs.
+    install: str
+    # The file filled in with the key (enable_site_proxy only).
+    file: str
 
 
 class EnableSiteProxyResponseCloudfront(TypedDict, total=False):
@@ -8441,6 +9688,22 @@ class RunAnalyticsMediaMixResponse(TypedDict, total=False):
     job: Job
 
 
+class ListAnalyticsLiftTestsResponse(TypedDict, total=False):
+    """The ListAnalyticsLiftTestsResponse object."""
+
+    # Work that carries on after the answer. Read `status_url` until `status` is `done` or `failed`,
+    # then read `result_url`. Every operation that starts background work answers one.
+    job: Job
+
+
+class DesignAnalyticsLiftTestResponse(TypedDict, total=False):
+    """The DesignAnalyticsLiftTestResponse object."""
+
+    # Work that carries on after the answer. Read `status_url` until `status` is `done` or `failed`,
+    # then read `result_url`. Every operation that starts background work answers one.
+    job: Job
+
+
 class ListAnalyticsSmartEventsResponse(TypedDict, total=False):
     """The ListAnalyticsSmartEventsResponse object."""
 
@@ -8485,6 +9748,42 @@ class GetAnalyticsExplorationRunResponse(TypedDict, total=False):
     # Work that carries on after the answer. Read `status_url` until `status` is `done` or `failed`,
     # then read `result_url`. Every operation that starts background work answers one.
     job: Job
+
+
+class CreateAgencyTaskLink(TypedDict, total=False):
+    """The CreateAgencyTaskLink object."""
+
+    kind: Literal['report', 'dashboard'] | str
+    id: str
+
+
+class UpdateAgencyTaskLink(TypedDict, total=False):
+    """The UpdateAgencyTaskLink object."""
+
+    kind: Literal['report', 'dashboard'] | str
+    id: str
+
+
+class CreateAgencyClientTaskLink(TypedDict, total=False):
+    """The CreateAgencyClientTaskLink object."""
+
+    kind: Literal['report', 'dashboard'] | str
+    id: str
+
+
+class MoveAgencyTaskToClientLink(TypedDict, total=False):
+    """The MoveAgencyTaskToClientLink object."""
+
+    kind: Literal['report', 'dashboard'] | str
+    id: str
+
+
+class SetAgencyClientPortalSender(TypedDict, total=False):
+    """The SetAgencyClientPortalSender object."""
+
+    name: str
+    local: str
+    domain: str
 
 
 class _UpdateOptimizerSiteExpectedTagsItemRequired(TypedDict):
@@ -8743,6 +10042,13 @@ class GetSandboxClientResponse(_GetSandboxClientResponseRequired, total=False):
     labels: list[str]
     # Usernames of the agency's people who look after the client (set with `set_client_labels`).
     assignees: list[str]
+    # A person turned AI Services off for the client, so nothing turns it back on by itself (see
+    # `get_client_ai_services`).
+    ai_keep_off: bool
+    # Who kept AI Services off (an agency admin's email); empty unless you are a super admin or an
+    # admin of the client's agency.
+    ai_keep_off_by: str
+    ai_keep_off_at: str
     # The Custom data source the example datasets are in.
     data_source: str
     # The example datasets, all made up.
@@ -19084,6 +20390,7 @@ class NmsScanOverviewResponse(TypedDict, total=False):
     blocks: list[NmsScanOverviewResponseBlocksItem]
     open: NmsScanOverviewResponseOpen
     open_ports: int
+    expected: int
 
 
 class NmsScanOverviewResponseBlocksItem(TypedDict, total=False):
@@ -19095,6 +20402,7 @@ class NmsScanOverviewResponseBlocksItem(TypedDict, total=False):
     open: NmsScanOverviewResponseBlocksItemOpen
     open_ports: int
     triaged: int
+    expected: int
 
 
 class NmsScanOverviewResponseBlocksItemLastRun(TypedDict, total=False):
@@ -19173,6 +20481,7 @@ class NmsScanFindingsResponse(_NmsScanFindingsResponseRequired, total=False):
     open: NmsScanFindingsResponseOpen
     total: int
     triaged: int
+    expected: int
 
 
 class _NmsScanFindingsResponseFindingsItemRequired(TypedDict):
@@ -19224,6 +20533,16 @@ class NmsScanFindingsResponseFindingsItem(_NmsScanFindingsResponseFindingsItemRe
     attacked_count: int
     why: str
     fix: str
+    expected_by: NmsScanFindingsResponseFindingsItemExpectedBy
+
+
+class NmsScanFindingsResponseFindingsItemExpectedBy(TypedDict):
+    """The NmsScanFindingsResponseFindingsItemExpectedBy object."""
+
+    rule_id: str
+    reason: str
+    by: str
+    until: str
 
 
 class NmsScanFindingsResponseOpen(TypedDict, total=False):
@@ -19307,6 +20626,8 @@ class NmsScanReportResponse(TypedDict, total=False):
     triaged: int
     udp_services: list[Any]
     unfinished: list[Any]
+    expected: int
+    expected_items: list[NmsScanReportResponseExpectedItemsItem]
 
 
 class NmsScanReportResponseAppendixItem(TypedDict, total=False):
@@ -19367,6 +20688,19 @@ class NmsScanReportResponseScopeItem(TypedDict, total=False):
     owner: str
     registry_cidr: str
     verified_by: str
+
+
+class NmsScanReportResponseExpectedItemsItem(TypedDict, total=False):
+    """The NmsScanReportResponseExpectedItemsItem object."""
+
+    severity: str
+    title: str
+    where: str
+    rule_id: str
+    reason: str
+    by: str
+    until: str
+    no_end: bool
 
 
 class NmsListScanWebsitesResponse(TypedDict):
@@ -19609,6 +20943,16 @@ class NmsScanComplianceResponseRequirementsItemAcceptedItem(_NmsScanComplianceRe
     triage_by: str
     triage_at: int
     triage_until: str
+    expected_by: NmsScanComplianceResponseRequirementsItemAcceptedItemExpectedBy
+
+
+class NmsScanComplianceResponseRequirementsItemAcceptedItemExpectedBy(TypedDict, total=False):
+    """The NmsScanComplianceResponseRequirementsItemAcceptedItemExpectedBy object."""
+
+    rule_id: str
+    reason: str
+    by: str
+    until: str
 
 
 class _NmsScanComplianceResponseRequirementsItemFindingsItemRequired(TypedDict):
@@ -20650,6 +21994,9 @@ class NmsSecurityOverviewResponseSitesItem(TypedDict, total=False):
     # True when scanning was turned off by the website's Website security tick (or the address leaving
     # the website).
     website_off: bool
+    grade_label: str
+    accepted: int
+    score_without_accepted: float | None
 
 
 class NmsSecurityOverviewResponseSitesItemCounts(TypedDict, total=False):
@@ -20679,12 +22026,20 @@ class NmsSecuritySiteResponse(TypedDict, total=False):
     settings: NmsSecuritySiteResponseSettings
 
 
-class NmsSecuritySiteResponseHistoryItem(TypedDict):
-    """The NmsSecuritySiteResponseHistoryItem object."""
+class _NmsSecuritySiteResponseHistoryItemRequired(TypedDict):
+    """The fields of NmsSecuritySiteResponseHistoryItem that are always there."""
 
     day: str
     grade: str
     score: float
+
+
+class NmsSecuritySiteResponseHistoryItem(_NmsSecuritySiteResponseHistoryItemRequired, total=False):
+    """The NmsSecuritySiteResponseHistoryItem object."""
+
+    accepted: int
+    grade_label: str
+    score_without_accepted: float
 
 
 class NmsSecuritySiteResponseReport(TypedDict, total=False):
@@ -20713,6 +22068,10 @@ class NmsSecuritySiteResponseReport(TypedDict, total=False):
     status: float
     tech: NmsSecuritySiteResponseReportTech
     tls: NmsSecuritySiteResponseReportTls
+    accepted: int
+    grade_label: str
+    score_without_accepted: float
+    grade_without_accepted: str
 
 
 class NmsSecuritySiteResponseReportDns(TypedDict, total=False):
@@ -20751,6 +22110,7 @@ class NmsSecuritySiteResponseReportFindingsItem(_NmsSecuritySiteResponseReportFi
     """The NmsSecuritySiteResponseReportFindingsItem object."""
 
     accepted: bool
+    expected_by: NmsSecuritySiteResponseReportFindingsItemExpectedBy
 
 
 class NmsSecuritySiteResponseReportFindingsItemEvidence(TypedDict, total=False):
@@ -20768,6 +22128,15 @@ class NmsSecuritySiteResponseReportFindingsItemEvidence(TypedDict, total=False):
     slug: str
     source: str
     version: str
+
+
+class NmsSecuritySiteResponseReportFindingsItemExpectedBy(TypedDict):
+    """The NmsSecuritySiteResponseReportFindingsItemExpectedBy object."""
+
+    rule_id: str
+    reason: str
+    by: str
+    until: str
 
 
 class NmsSecuritySiteResponseReportTech(TypedDict, total=False):
@@ -26330,6 +27699,7 @@ class NmsSecurityScanNowResponse(TypedDict, total=False):
     host: str
     partial: bool
     started: bool
+    grade_label: str
 
 
 class NmsSecurityAcceptRiskResponse(TypedDict, total=False):
@@ -26717,6 +28087,7 @@ class NmsExtscanFindingResponse(_NmsExtscanFindingResponseRequired, total=False)
     triage_at: int
     attacked_at: int
     attacked_count: int
+    expected_by: NmsExtscanFindingResponseExpectedBy
 
 
 class _NmsExtscanFindingResponseLogItemRequired(TypedDict):
@@ -26734,6 +28105,15 @@ class NmsExtscanFindingResponseLogItem(_NmsExtscanFindingResponseLogItemRequired
     until: str
     assignee: str
     due: str
+
+
+class NmsExtscanFindingResponseExpectedBy(TypedDict):
+    """The NmsExtscanFindingResponseExpectedBy object."""
+
+    rule_id: str
+    reason: str
+    by: str
+    until: str
 
 
 class _NmsExtscanTriageResponseRequired(TypedDict):
@@ -26783,6 +28163,16 @@ class NmsExtscanTriageResponse(_NmsExtscanTriageResponseRequired, total=False):
     triage_at: int
     attacked_at: int
     attacked_count: int
+    expected_by: NmsExtscanTriageResponseExpectedBy
+
+
+class NmsExtscanTriageResponseExpectedBy(TypedDict):
+    """The NmsExtscanTriageResponseExpectedBy object."""
+
+    rule_id: str
+    reason: str
+    by: str
+    until: str
 
 
 class _NmsExtscanAssignResponseRequired(TypedDict):
@@ -26832,6 +28222,16 @@ class NmsExtscanAssignResponse(_NmsExtscanAssignResponseRequired, total=False):
     triage_at: int
     attacked_at: int
     attacked_count: int
+    expected_by: NmsExtscanAssignResponseExpectedBy
+
+
+class NmsExtscanAssignResponseExpectedBy(TypedDict):
+    """The NmsExtscanAssignResponseExpectedBy object."""
+
+    rule_id: str
+    reason: str
+    by: str
+    until: str
 
 
 class NmsExtscanRetestResponse(TypedDict):
@@ -26883,6 +28283,95 @@ class NmsExtscanWatchSettingsResponseBlocksValue(TypedDict):
 
     watch: bool
     hour_utc: int
+
+
+class NmsExtscanRuleListResponse(TypedDict):
+    """The NmsExtscanRuleListResponse object."""
+
+    rules: list[NmsExtscanRuleListResponseRulesItem]
+    on: bool
+    max_rules: int
+    default_days: int
+
+
+class _NmsExtscanRuleListResponseRulesItemRequired(TypedDict):
+    """The fields of NmsExtscanRuleListResponseRulesItem that are always there."""
+
+    rule_id: str
+    scope: str
+    check: str
+    max_severity: str
+    reason: str
+    ended: bool
+    orphaned: bool
+
+
+class NmsExtscanRuleListResponseRulesItem(_NmsExtscanRuleListResponseRulesItemRequired, total=False):
+    """The NmsExtscanRuleListResponseRulesItem object."""
+
+    block_id: str
+    host: str
+    title: str
+    until: str
+    made_from: str
+    created_by: str
+    created_at: int
+    via: str
+    updated_by: str
+    updated_at: int
+    ends_in_days: int
+    covers: int
+
+
+class _NmsExtscanRuleSaveResponseRequired(TypedDict):
+    """The fields of NmsExtscanRuleSaveResponse that are always there."""
+
+    rule: NmsExtscanRuleSaveResponseRule
+
+
+class NmsExtscanRuleSaveResponse(_NmsExtscanRuleSaveResponseRequired, total=False):
+    """The NmsExtscanRuleSaveResponse object."""
+
+    dry_run: bool
+    covers: int
+
+
+class _NmsExtscanRuleSaveResponseRuleRequired(TypedDict):
+    """The fields of NmsExtscanRuleSaveResponseRule that are always there."""
+
+    rule_id: str
+    scope: str
+    check: str
+    max_severity: str
+    reason: str
+    ended: bool
+    orphaned: bool
+
+
+class NmsExtscanRuleSaveResponseRule(_NmsExtscanRuleSaveResponseRuleRequired, total=False):
+    """The NmsExtscanRuleSaveResponseRule object."""
+
+    block_id: str
+    host: str
+    title: str
+    until: str
+    made_from: str
+    created_by: str
+    created_at: int
+    via: str
+    updated_by: str
+    updated_at: int
+    ends_in_days: int
+    covers: int
+
+
+class NmsExtscanRuleDeleteResponse(TypedDict):
+    """The NmsExtscanRuleDeleteResponse object."""
+
+    deleted: str
+    scope: str
+    block_id: str
+    host: str
 
 
 class _NmsSaveStatusPageComponentsItemRequired(TypedDict):

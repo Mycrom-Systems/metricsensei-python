@@ -227,7 +227,8 @@ class AdminClient(BaseClient):
         about planned maintenance (when it's announced, 24 hours and 1 hour before, and when it's done; for
         client and agency admins, on unless you turned it off). `change_notices`: whether you get emails about
         platform changes (Shopify, Google, Meta, Microsoft) that the clients you manage need to act on (on
-        unless you turned it off).
+        unless you turned it off). `task_emails`: whether you get the morning email of your agency tasks due
+        today and overdue (Dashboards; on unless you turned it off).
 
         GET /me/notifications
         Who can use it: anyone signed in.
@@ -244,6 +245,7 @@ class AdminClient(BaseClient):
         setup_digest: bool | NotGiven = NOT_GIVEN,
         maintenance: bool | NotGiven = NOT_GIVEN,
         change_notices: bool | NotGiven = NOT_GIVEN,
+        task_emails: bool | NotGiven = NOT_GIVEN,
     ) -> t.SetMyNotificationsResponse:
         """Change your email notification settings.
 
@@ -254,11 +256,12 @@ class AdminClient(BaseClient):
             setup_digest: Daily email about data source setup problems
             maintenance: Emails about planned maintenance
             change_notices: Emails about platform changes to act on
+            task_emails: The morning email of your agency tasks due and overdue
         """
         return cast('t.SetMyNotificationsResponse', self._call(
             'PUT',
             '/me/notifications',
-            body={'setup_digest': setup_digest, 'maintenance': maintenance, 'change_notices': change_notices}, has_body=True,
+            body={'setup_digest': setup_digest, 'maintenance': maintenance, 'change_notices': change_notices, 'task_emails': task_emails}, has_body=True,
         ))
 
     def get_setup_checks_overview(self, *, fields: str | NotGiven = NOT_GIVEN) -> t.GetSetupChecksOverviewResponse:
@@ -2292,6 +2295,33 @@ class AdminClient(BaseClient):
             query={'tiles': tiles, 'lazy': lazy, 'fields': fields},
         ))
 
+    def get_client_ai_services(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> t.ClientAiServices:
+        """See a client's AI Services and this month's AI usage.
+
+        Whether AI Services is on for the client and whether a person chose to keep it off (`keep_off`, with who
+        and when: turning AI Services off with `set_client_service` keeps it off, so nothing turns it back on by
+        itself), this month's AI usage, its share of the $3 a month the plan includes per client (`share_pct`),
+        and a breakdown by feature (Sensei, Ad Planner, Call Tracking's questions, tag rule suggestions, Map
+        with AI, helpers ...). Agency admins see the money; client admins see units and percents only
+        (`money_shown: false`), because the bill is the agency's. On Free and trials `stop_pct` is the share of
+        the month's AI used before it stops, and `stopped` says why it has. The answer is written by AI at the
+        caller's request and can contain mistakes: check anything important before relying on it. Metric Sensei
+        isn't responsible for decisions based on AI-written content.
+
+        GET /clients/{client}/ai-services
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.ClientAiServices', self._call(
+            'GET',
+            '/clients/{client}/ai-services',
+            path={'client': client},
+            query={'fields': fields},
+        ))
+
     def get_client_current_usage(
         self,
         client: t.ClientId,
@@ -2514,17 +2544,18 @@ class AdminClient(BaseClient):
         client: t.ClientId,
         data_source: t.Name,
         *,
-        body: t.SaveDataSource_google | t.SaveDataSource_shopify | t.SaveDataSource_meta | t.SaveDataSource_wordpress | t.SaveDataSource_callrail | t.SaveDataSource_microsoft_ads | t.SaveDataSource_microsoft_365 | t.SaveDataSource_bing_webmaster | t.SaveDataSource_supermetrics | t.SaveDataSource_blazeo | t.SaveDataSource_salesforce | t.SaveDataSource_mntn | t.SaveDataSource_clarity | t.SaveDataSource_vimeo | t.SaveDataSource_wistia | t.SaveDataSource_tiktok_ads | t.SaveDataSource_tiktok | t.SaveDataSource_x | t.SaveDataSource_linkedin_ads | t.SaveDataSource_pinterest_ads | t.SaveDataSource_snapchat_ads | t.SaveDataSource_reddit_ads | t.SaveDataSource_ringcentral | t.SaveDataSource_netsuite | t.SaveDataSource_quickbooks | t.SaveDataSource_hubspot | t.SaveDataSource_snapfulfil | t.SaveDataSource_techship | t.SaveDataSource_nuorder | t.SaveDataSource_repspark | t.SaveDataSource_neos | t.SaveDataSource_faire | t.SaveDataSource_mailchimp | t.SaveDataSource_gorgias | t.SaveDataSource_formstack | t.SaveDataSource_loop | t.SaveDataSource_cox_automotive | t.SaveDataSource_klaviyo | t.SaveDataSource_amazon_seller | t.SaveDataSource_walmart | t.SaveDataSource_tiktok_shop | t.SaveDataSource_target_plus | t.SaveDataSource_amazon_ads | t.SaveDataSource_walmart_ads | t.SaveDataSource_mirakl_connect | t.SaveDataSource_mirakl_seller | t.SaveDataSource_custom_data | t.SaveDataSource_email_inbox | t.SaveDataSource_file_import | t.SaveDataSource_file_drop | t.SaveDataSource_chat_webhook,
+        body: t.SaveDataSource_google | t.SaveDataSource_shopify | t.SaveDataSource_meta | t.SaveDataSource_wordpress | t.SaveDataSource_callrail | t.SaveDataSource_microsoft_ads | t.SaveDataSource_microsoft_365 | t.SaveDataSource_bing_webmaster | t.SaveDataSource_supermetrics | t.SaveDataSource_blazeo | t.SaveDataSource_salesforce | t.SaveDataSource_mntn | t.SaveDataSource_clarity | t.SaveDataSource_vimeo | t.SaveDataSource_wistia | t.SaveDataSource_tiktok_ads | t.SaveDataSource_tiktok | t.SaveDataSource_x | t.SaveDataSource_linkedin_ads | t.SaveDataSource_pinterest_ads | t.SaveDataSource_snapchat_ads | t.SaveDataSource_reddit_ads | t.SaveDataSource_x_ads | t.SaveDataSource_ringcentral | t.SaveDataSource_netsuite | t.SaveDataSource_quickbooks | t.SaveDataSource_hubspot | t.SaveDataSource_snapfulfil | t.SaveDataSource_techship | t.SaveDataSource_nuorder | t.SaveDataSource_repspark | t.SaveDataSource_neos | t.SaveDataSource_faire | t.SaveDataSource_mailchimp | t.SaveDataSource_gorgias | t.SaveDataSource_formstack | t.SaveDataSource_calendly | t.SaveDataSource_typeform | t.SaveDataSource_loop | t.SaveDataSource_cox_automotive | t.SaveDataSource_klaviyo | t.SaveDataSource_amazon_seller | t.SaveDataSource_walmart | t.SaveDataSource_tiktok_shop | t.SaveDataSource_target_plus | t.SaveDataSource_amazon_ads | t.SaveDataSource_walmart_ads | t.SaveDataSource_mirakl_connect | t.SaveDataSource_mirakl_seller | t.SaveDataSource_custom_data | t.SaveDataSource_offline_media | t.SaveDataSource_mail_list | t.SaveDataSource_lob | t.SaveDataSource_podscribe | t.SaveDataSource_email_inbox | t.SaveDataSource_file_import | t.SaveDataSource_file_drop | t.SaveDataSource_chat_webhook,
     ) -> t.DataSource:
         """Add or change a data source.
 
         Creates the data source if it doesn't exist (send `type` and `credentials`), otherwise changes only the
         fields you send. New credentials replace the old ones for every connection using the source. Credentials
         are stored encrypted and never returned. To use a Google, Facebook, Microsoft, Salesforce, Amazon,
-        Walmart, Formstack or Faire sign-in or a Shopify, HubSpot, Gorgias or Klaviyo install instead of pasting
-        credentials, use `start_data_source_sign_in`. NuORDER is set up in two steps through this operation:
-        first the API application's `consumer_key` and `consumer_secret`, then the `verifier` NuORDER shows
-        after the request is approved; the reply's `nuorder` block says where the setup stands.
+        Walmart, Formstack, Calendly, Typeform or Faire sign-in or a Shopify, HubSpot, Gorgias or Klaviyo
+        install instead of pasting credentials, use `start_data_source_sign_in`. NuORDER is set up in two steps
+        through this operation: first the API application's `consumer_key` and `consumer_secret`, then the
+        `verifier` NuORDER shows after the request is approved; the reply's `nuorder` block says where the setup
+        stands.
 
         PUT /clients/{client}/data-sources/{data_source}
         Who can use it: the client's admins.
@@ -2609,7 +2640,7 @@ class AdminClient(BaseClient):
         client: t.ClientId,
         data_source: t.Name,
         *,
-        type: Literal['google', 'shopify', 'meta', 'microsoft_ads', 'microsoft_365', 'salesforce', 'ringcentral', 'hubspot', 'mailchimp', 'gorgias', 'klaviyo', 'amazon_seller', 'walmart', 'amazon_ads', 'tiktok_ads', 'tiktok', 'x', 'vimeo', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'quickbooks', 'formstack', 'faire'] | NotGiven = NOT_GIVEN,
+        type: Literal['google', 'shopify', 'meta', 'microsoft_ads', 'microsoft_365', 'salesforce', 'ringcentral', 'hubspot', 'mailchimp', 'gorgias', 'klaviyo', 'amazon_seller', 'walmart', 'amazon_ads', 'tiktok_ads', 'tiktok', 'x', 'vimeo', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'x_ads', 'quickbooks', 'formstack', 'calendly', 'typeform', 'faire'] | NotGiven = NOT_GIVEN,
         label: str | NotGiven = NOT_GIVEN,
         description: str | NotGiven = NOT_GIVEN,
         uses: list[Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'adsense', 'datamanager', 'google_sheets', 'youtube', 'meta_ads', 'facebook', 'instagram', 'meta_business']] | NotGiven = NOT_GIVEN,
@@ -2617,6 +2648,7 @@ class AdminClient(BaseClient):
         write_uses: list[Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'adsense', 'datamanager', 'google_sheets', 'youtube']] | NotGiven = NOT_GIVEN,
         conversions: bool | NotGiven = NOT_GIVEN,
         drafts: bool | NotGiven = NOT_GIVEN,
+        audiences: bool | NotGiven = NOT_GIVEN,
         shop: str | NotGiven = NOT_GIVEN,
         domain: str | NotGiven = NOT_GIVEN,
         region: Literal['na', 'eu', 'fe'] | NotGiven = NOT_GIVEN,
@@ -2626,8 +2658,8 @@ class AdminClient(BaseClient):
         idempotency_key: str | None = None,
     ) -> t.StartDataSourceSignInResponse:
         """Start a Google, Facebook, Microsoft, Salesforce, RingCentral, Mailchimp, Amazon, Walmart, QuickBooks,
-        Formstack, Faire, TikTok, X, Vimeo, LinkedIn, Pinterest, Snapchat or Reddit sign-in, or a Shopify,
-        HubSpot, Gorgias or Klaviyo install, for a data source.
+        Formstack, Typeform, Faire, TikTok, X, Vimeo, LinkedIn, Pinterest, Snapchat or Reddit sign-in, or a
+        Shopify, HubSpot, Gorgias or Klaviyo install, for a data source.
 
         TikTok Ads (`tiktok_ads`): an ad account manager approves Metric Sensei for the ad accounts they pick.
         TikTok (`tiktok`): the owner of a TikTok business or creator account signs in. X (`x`) and Vimeo
@@ -2663,17 +2695,27 @@ class AdminClient(BaseClient):
         `pinterest_ads`, `snapchat_ads`, `reddit_ads`) open the platform's sign-in for our app; sign in with
         someone who can see the ad accounts, and one data source reaches every ad account they can. Add
         `conversions: true` to let it also send Offline Conversions, and `drafts: true` to let Ad Planner create
-        paused drafts there. A QuickBooks link (`type: quickbooks`) opens Intuit's sign-in for our app; an admin
-        of the QuickBooks Online company picks the company and approves, one data source is one company, and
-        Metric Sensei only reads it (Intuit offers no read-only permission) and refreshes the sign-in every 15
-        minutes. A Formstack link (`type: formstack`) opens Formstack's sign-in for our app (Formstack's V2
-        API), for accounts without Formstack's Forms API add-on (with it, paste a Personal Access Token in
-        `save_data_source` instead); its sign-ins don't expire and Metric Sensei only reads. A Faire link
-        (`type: faire`) opens Faire's sign-in for our app: the brand's owner approves reading orders, retailers,
-        products, inventory, shipments and reviews, and the three changes Faire tools offer (accept an order,
-        add a shipment, set on-hand stock; each still needs `allow_write` and `confirm`). Faire's sign-ins don't
-        expire. When you finish, the data source is created (or its credentials replaced). The link works once
-        and expires.
+        paused drafts there. On Pinterest, Snapchat and Reddit, `audiences: true` (Use for audiences, unticked
+        unless chosen) lets audience sync send customer lists there. An X Ads link (`type: x_ads`) opens X's
+        sign-in (OAuth 1.0a) for our app; sign in with someone who manages the ad accounts. With `conversions:
+        true` the person must be an Ad manager or Account administrator on at least one of them, which X
+        requires for sending conversions. A QuickBooks link (`type: quickbooks`) opens Intuit's sign-in for our
+        app; an admin of the QuickBooks Online company picks the company and approves, one data source is one
+        company, and Metric Sensei only reads it (Intuit offers no read-only permission) and refreshes the
+        sign-in every 15 minutes. A Formstack link (`type: formstack`) opens Formstack's sign-in for our app
+        (Formstack's V2 API), for accounts without Formstack's Forms API add-on (with it, paste a Personal
+        Access Token in `save_data_source` instead); its sign-ins don't expire and Metric Sensei only reads. A
+        Calendly link (`type: calendly`) opens Calendly's sign-in for our app; approve it as an owner or admin
+        of the Calendly organization to read every member's bookings (a member reads only their own). Metric
+        Sensei only reads bookings and adds its own webhook subscription. Calendly is offered only once it is
+        turned on for the platform. A Typeform link (`type: typeform`, only while the platform switch
+        `widget_sources` is on) opens Typeform's sign-in for our app, asking to read the account, forms and
+        responses and to read and add webhooks (plus `offline`); its access tokens last a week and Metric Sensei
+        renews them. A Faire link (`type: faire`) opens Faire's sign-in for our app: the brand's owner approves
+        reading orders, retailers, products, inventory, shipments and reviews, and the three changes Faire tools
+        offer (accept an order, add a shipment, set on-hand stock; each still needs `allow_write` and
+        `confirm`). Faire's sign-ins don't expire. When you finish, the data source is created (or its
+        credentials replaced). The link works once and expires.
 
         POST /clients/{client}/data-sources/{data_source}/sign-in
         Who can use it: the client's admins.
@@ -2696,6 +2738,10 @@ class AdminClient(BaseClient):
                 campaigns (LinkedIn rw_ads, Pinterest ads:write, Reddit adsedit; Snapchat's one permission
                 covers it), so a client admin can send an Ad Planner suggestion there as a paused draft.
                 Nothing is ever turned on.
+            audiences: Pinterest, Snapchat and Reddit Ads only: Use for audiences. Asks for the extra
+                permission audience sync needs (Pinterest ads:write and ads:read, Reddit adsedit; Snapchat's
+                one permission covers it) and is saved on the data source only when the platform granted it.
+                Without it, audience sync never sends customer lists to that connection.
             shop: Shopify only. The store, for example my-store.myshopify.com
             domain: Gorgias only. The account name, the acme in acme.gorgias.com (taken from an existing
                 source when left out).
@@ -2718,7 +2764,7 @@ class AdminClient(BaseClient):
             'POST',
             '/clients/{client}/data-sources/{data_source}/sign-in',
             path={'client': client, 'data_source': data_source},
-            body={'type': type, 'label': label, 'description': description, 'uses': uses, 'write': write, 'write_uses': write_uses, 'conversions': conversions, 'drafts': drafts, 'shop': shop, 'domain': domain, 'region': region, 'login': login, 'my_domain': my_domain, 'tracking': tracking}, has_body=True,
+            body={'type': type, 'label': label, 'description': description, 'uses': uses, 'write': write, 'write_uses': write_uses, 'conversions': conversions, 'drafts': drafts, 'audiences': audiences, 'shop': shop, 'domain': domain, 'region': region, 'login': login, 'my_domain': my_domain, 'tracking': tracking}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -4245,11 +4291,12 @@ class AdminClient(BaseClient):
     ) -> dict[str, Any]:
         """Add a scheduled import.
 
-        Send `target_source` (one of your Custom data sources) and either `dataset_id` (an existing dataset)
-        with `mapping` ({field key: column name}; fields left out read the column with their name), or
-        `new_dataset` ({`name`, optional `id`}) to make the dataset from the newest matching file's columns.
-        `mode` `replace` (the file is the whole dataset) or `append` (add its rows; rows with the same
-        `unique_by` values replace older ones). Up to 25 imports per source.
+        Send `target_source` (one of your Custom data sources, or an Offline media source, where `dataset_id` is
+        the spot log's layout from `list_offline_media_imports`' `presets` and `mapping` is {field: column}) and
+        either `dataset_id` (an existing dataset) with `mapping` ({field key: column name}; fields left out read
+        the column with their name), or `new_dataset` ({`name`, optional `id`}) to make the dataset from the
+        newest matching file's columns. `mode` `replace` (the file is the whole dataset) or `append` (add its
+        rows; rows with the same `unique_by` values replace older ones). Up to 25 imports per source.
 
         POST /clients/{client}/data-sources/{data_source}/imports
         Who can use it: the client's admins.
@@ -4432,6 +4479,418 @@ class AdminClient(BaseClient):
             'limit': limit,
         })
 
+    def list_offline_media_imports(
+        self,
+        client: t.ClientId,
+        data_source: t.Name,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """An Offline media source's imported spot logs.
+
+        The TV, radio, podcast and direct mail spot logs imported into this Offline media data source, newest
+        first: each import's `import_id`, `rows`, `first` and `last` day, `media`, `via` (`upload`, `download`,
+        `dropbox` or `email`), `created_at`, and `skipped` with `skipped_rows` (the first 50 row numbers that
+        had no readable date; never their contents). Also `rows` (stored here), `client_rows` (stored by all the
+        client's Offline media sources) against `max_client_rows`, `max_file_rows`, `max_upload_bytes`,
+        `keep_days`, the layouts (`presets`: `key`, `title`, `medium`, `as_run`), `media` names, the `fields` a
+        mapping can set and the scheduled `downloads` that fill this source with their last-run `status`.
+        Answers 404 while Offline media isn't available on the platform. MCP and the AI read the rows with
+        `offline_media_imports` and `offline_media_rows` on an `offline_media` connection.
+
+        GET /clients/{client}/data-sources/{data_source}/offline-media
+        Who can use it: the client's admins.
+
+        Args:
+            data_source: The data source's name.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/data-sources/{data_source}/offline-media',
+            path={'client': client, 'data_source': data_source},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_offline_media_imports(
+        self,
+        client: t.ClientId,
+        data_source: t.Name,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> Iterator[Any]:
+        """Every item of list_offline_media_imports, fetching page after page (An Offline media source's imported
+        spot logs).
+
+        GET /clients/{client}/data-sources/{data_source}/offline-media
+
+        Args:
+            data_source: The data source's name.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_offline_media_imports, None, {
+            'client': client,
+            'data_source': data_source,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    def podscribe_status(
+        self,
+        client: t.ClientId,
+        data_source: t.Name,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """A Podscribe source's health, import and campaigns.
+
+        What a Podscribe data source's page shows, in one answer: `health` (`status` of the last API key check:
+        `ok`, `expired` = paste a current key, `failing`, `unreachable` or empty before the first check; its
+        `message` and `checked_at`), `import` (the warehouse's daily import: `job` with its last and next run,
+        running, last error and pause; `stored` days; `owned` with `claims`, how many podcast campaigns this
+        source owns, and `dropped`, the Offline media spot-log rows left out because Podscribe reports the same
+        campaign: one owner per campaign), `campaigns` (the stored campaigns of the last `campaign_days` days:
+        spend, impressions, and Podscribe's own claimed `visits` and `conversions`, which are never added to
+        ours; a number Podscribe doesn't report is null, never 0), and `mapping_is_guess` (true until the field
+        mapping is checked against a real report). A part the warehouse can't answer just now is null with
+        `import_problem` or `campaigns_problem` saying why. Answers 404 while Podscribe isn't available on the
+        platform. MCP and the AI read the campaigns with `podscribe_campaign_totals` on a `podscribe`
+        connection.
+
+        GET /clients/{client}/data-sources/{data_source}/podscribe
+        Who can use it: the client's admins.
+
+        Args:
+            data_source: The data source's name.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/data-sources/{data_source}/podscribe',
+            path={'client': client, 'data_source': data_source},
+            query={'fields': fields},
+        ))
+
+    def preview_offline_media_file(
+        self,
+        client: t.ClientId,
+        data_source: t.Name,
+        *,
+        file_name: str,
+        file: str,
+        preset: Literal['tatari_linear', 'ispot_airings', 'tv_radio_log', 'podcast_io', 'mail_drop'] | NotGiven = NOT_GIVEN,
+        mapping: dict[str, str] | NotGiven = NOT_GIVEN,
+        options: t.PreviewOfflineMediaFileOptions | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Read a spot log file and show what would be imported.
+
+        Send the file as `file_name` and `file` (its bytes in base64, up to 1 MB; zip or gzip a bigger one, or
+        send it by scheduled download), the layout `preset` and `options`. Nothing is saved. Answers the file's
+        `columns`, its first 20 `rows`, `total_rows`, `sheets`, `truncated` (more rows than one file may have:
+        the import would be refused), `warnings`, `mapping` (the layout's guess with your own `mapping` over
+        it), `fields`, `sample` (the first 5 rows as they would be stored), `skipped` (rows without a readable
+        date) and `error` (why the import would be refused; empty when it wouldn't).
+
+        POST /clients/{client}/data-sources/{data_source}/offline-media/preview
+        Who can use it: the client's admins.
+
+        Args:
+            data_source: The data source's name.
+            file_name: The file's name; its extension picks the format (.csv, .tsv, .xlsx, .xls, .ods,
+                .json, .xml, also .gz or .zip).
+            file: The file's bytes in base64 (or a data: URL), up to 1 MB.
+            preset: The layout (default tv_radio_log): it guesses which column gives each field and the
+                default medium.
+            mapping: {field: column} where the guess is wrong; fields are medium, start, as_run, market,
+                outlet, campaign, creative, spend, impressions, code, vanity_url and spot_id.
+            options: How to read the file.
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/data-sources/{data_source}/offline-media/preview',
+            path={'client': client, 'data_source': data_source},
+            body={'file_name': file_name, 'file': file, 'preset': preset, 'mapping': mapping, 'options': options}, has_body=True,
+        ))
+
+    def import_offline_media_file(
+        self,
+        client: t.ClientId,
+        data_source: t.Name,
+        *,
+        file_name: str,
+        file: str,
+        preset: Literal['tatari_linear', 'ispot_airings', 'tv_radio_log', 'podcast_io', 'mail_drop'] | NotGiven = NOT_GIVEN,
+        mapping: dict[str, str] | NotGiven = NOT_GIVEN,
+        options: t.ImportOfflineMediaFileOptions | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Import a spot log file.
+
+        The preview's body with your `mapping`. The file is refused whole (400 with the reason) when it has more
+        than 100,000 rows, no readable dates, nothing from the last 25 months, too much text, or would take the
+        client past 2,000,000 stored rows; 409 while another file of the same source is being imported. An
+        import whose first to last day covers an older import's replaces it. Answers `import_id`, `rows`,
+        `replaced`, `first`, `last`, `expired` (rows older than 25 months, left out), `skipped` and `warnings`.
+
+        POST /clients/{client}/data-sources/{data_source}/offline-media/imports
+        Who can use it: the client's admins.
+
+        Args:
+            data_source: The data source's name.
+            file_name: The file's name; its extension picks the format (.csv, .tsv, .xlsx, .xls, .ods,
+                .json, .xml, also .gz or .zip).
+            file: The file's bytes in base64 (or a data: URL), up to 1 MB.
+            preset: The layout (default tv_radio_log): it guesses which column gives each field and the
+                default medium.
+            mapping: {field: column} where the guess is wrong; fields are medium, start, as_run, market,
+                outlet, campaign, creative, spend, impressions, code, vanity_url and spot_id.
+            options: How to read the file.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/data-sources/{data_source}/offline-media/imports',
+            path={'client': client, 'data_source': data_source},
+            body={'file_name': file_name, 'file': file, 'preset': preset, 'mapping': mapping, 'options': options}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def delete_offline_media_import(self, client: t.ClientId, data_source: t.Name, import_: str) -> None:
+        """Delete an imported spot log.
+
+        Deletes the import's rows now (they leave reports at the next daily import). 404 when there is none.
+
+        DELETE /clients/{client}/data-sources/{data_source}/offline-media/imports/{import}
+        Who can use it: the client's admins.
+
+        Args:
+            data_source: The data source's name.
+        """
+        return cast('None', self._call(
+            'DELETE',
+            '/clients/{client}/data-sources/{data_source}/offline-media/imports/{import}',
+            path={'client': client, 'data_source': data_source, 'import': import_},
+        ))
+
+    def list_mail_drops(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """The client's direct mail drops.
+
+        Each drop's `drop_id`, `name`, `data_source`, `in_home` day (and `estimated`), `status` (`uploading`,
+        `writing`, `ready`, `unconfirmed`, `deleting`), `recipients`, `skipped` counts by reason, `expires` and
+        `matches`, `matched_mailed` and `matched_holdout` (matched orders by group), `lift` (the holdout lift:
+        `offered`, `too_small`, `message`, `mailed_rate`, `holdout_rate`, `difference`, `low`, `high`,
+        `relative`, `clear`; a 90% interval, too small to tell under 500 recipients in either group) and
+        `last_matched`; also the `caps`, the customers-only `confirmation` text, `match_days`, `touches`
+        (`paused` true with a `message` while the client has automatic reads of connected data turned off:
+        matched counts still show, but mail touches don't reach Attribution) and `shopify_note`. Credited orders
+        and revenue by attribution model are in the Attribution report `mail_matchback`. Recipients are kept
+        only as keyed tokens, never addresses or emails. Answers 404 while direct mail matchback isn't available
+        on the platform.
+
+        GET /clients/{client}/mail-drops
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/mail-drops',
+            path={'client': client},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_mail_drops(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> Iterator[Any]:
+        """Every item of list_mail_drops, fetching page after page (The client's direct mail drops).
+
+        GET /clients/{client}/mail-drops
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_mail_drops, None, {'client': client, 'fields': fields, 'limit': limit})
+
+    def start_mail_drop(
+        self,
+        client: t.ClientId,
+        *,
+        body: dict[str, Any],
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Start a direct mail drop.
+
+        `data_source` (a Direct mail list source), `name`, `in_home` (YYYY-MM-DD), `estimated` (true when the
+        in-home day is a guess), `recipients` (the list's row count) and `confirm` true: the list holds only the
+        client's own past customers (no prospect, rented or co-op lists). Refused whole over a cap, without the
+        confirmation, for a client in health data mode, or while matchback is off. Then send the rows in parts
+        and finish.
+
+        POST /clients/{client}/mail-drops
+        Who can use it: the client's admins.
+
+        Args:
+            body: The request body.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/mail-drops',
+            path={'client': client},
+            body=body, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def get_mail_drop(self, client: t.ClientId, drop: str, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
+        """One direct mail drop.
+
+        The drop as the list shows it. 404 when there is none.
+
+        GET /clients/{client}/mail-drops/{drop}
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/mail-drops/{drop}',
+            path={'client': client, 'drop': drop},
+            query={'fields': fields},
+        ))
+
+    def delete_mail_drop(self, client: t.ClientId, drop: str) -> None:
+        """Delete a direct mail drop.
+
+        Deletes the drop's tokens, unfinished parts and matches in the background (its status is `deleting`
+        until done). Works even while matchback is off.
+
+        DELETE /clients/{client}/mail-drops/{drop}
+        Who can use it: the client's admins.
+        """
+        return cast('None', self._call(
+            'DELETE',
+            '/clients/{client}/mail-drops/{drop}',
+            path={'client': client, 'drop': drop},
+        ))
+
+    def upload_mail_rows(
+        self,
+        client: t.ClientId,
+        drop: str,
+        *,
+        body: dict[str, Any],
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Send one part of a mail drop's list.
+
+        `chunk` (from 0) and up to 2,000 `rows` of `street`, `unit`, `postal`, `country`, `email` and `group`
+        (`mailed` or `holdout`). Each row becomes keyed tokens at once; rows whose email is on the do-not-match
+        list, outside the US, or with neither a usable address nor email are skipped. The rows are never stored,
+        logged or echoed (an error names a row number). Answers `chunk`, `taken` and `skipped` by reason. A REST
+        call only: this is not an MCP tool, and a call from an AI app, MCP or the assistant is refused.
+
+        POST /clients/{client}/mail-drops/{drop}/rows
+        Who can use it: the client's admins.
+
+        Args:
+            body: The request body.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/mail-drops/{drop}/rows',
+            path={'client': client, 'drop': drop},
+            body=body, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def finish_mail_drop(
+        self,
+        client: t.ClientId,
+        drop: str,
+        *,
+        body: dict[str, Any],
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Finish uploading a mail drop.
+
+        `chunks` and `rows`: how many parts and rows were sent. The drop is used only when they add up; its
+        tokens are then written in the background. Live recipients are counted on the month's peak (usage meter
+        `platform/mail_recipients`, free today).
+
+        POST /clients/{client}/mail-drops/{drop}/finish
+        Who can use it: the client's admins.
+
+        Args:
+            body: The request body.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/mail-drops/{drop}/finish',
+            path={'client': client, 'drop': drop},
+            body=body, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def confirm_mail_drop(
+        self,
+        client: t.ClientId,
+        drop: str,
+        *,
+        body: dict[str, Any],
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Confirm a Lob campaign was mailed only to past customers.
+
+        `confirm` true. A campaign read from Lob isn't matched until this confirmation (the activity log keeps
+        who confirmed, when, and the text).
+
+        POST /clients/{client}/mail-drops/{drop}/confirm
+        Who can use it: the client's admins.
+
+        Args:
+            body: The request body.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/mail-drops/{drop}/confirm',
+            path={'client': client, 'drop': drop},
+            body=body, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
     def get_netsuite_setup(
         self,
         client: t.ClientId,
@@ -4533,9 +4992,12 @@ class AdminClient(BaseClient):
         orders, Business Profile reviews, Merchant Center product status changes, Google Ads lead form leads,
         MNTN verified visits, NetSuite customers, leads, orders and invoices (through our SuiteScript). Returns
         `supported`, `enabled`, `status` (`ok`, `partial`, `error`, `needs_setup`, `syncing`, `off`,
-        `unsupported`), `message`, the `topics` (each with `on`), `subscriptions` made at the platform, `manual`
-        setup steps (e.g. the URL and key to paste into a Google Ads lead form), `last_event_at` and
-        `event_count`. Live events are on by default for sources that support them.
+        `unsupported`), `message`, the `topics` (each with `on`), `subscriptions` made at the platform (for
+        WordPress, the plugin's subscription has `orders` when the Metric Sensei plugin 1.17.0+ sends
+        WooCommerce orders from the site's own server, with `order_stats`: `sent`, `failed`, `last_sent`,
+        `last_error`, `last_error_at`; WooCommerce webhooks are then not made for those topics), `manual` setup
+        steps (e.g. the URL and key to paste into a Google Ads lead form), `last_event_at` and `event_count`.
+        Live events are on by default for sources that support them.
 
         GET /clients/{client}/data-sources/{data_source}/live-events
         Who can use it: the client's admins.
@@ -6005,7 +6467,7 @@ class AdminClient(BaseClient):
     def save_connection(
         self,
         client: t.ClientId,
-        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
+        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'x_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'calendly', 'typeform', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
         connection: t.Name,
         *,
         data_source: str | NotGiven = NOT_GIVEN,
@@ -6041,7 +6503,7 @@ class AdminClient(BaseClient):
     def delete_connection(
         self,
         client: t.ClientId,
-        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
+        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'x_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'calendly', 'typeform', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
         connection: t.Name,
     ) -> None:
         """Delete a connection.
@@ -6060,7 +6522,7 @@ class AdminClient(BaseClient):
     def list_setting_choices(
         self,
         client: t.ClientId,
-        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
+        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'x_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'calendly', 'typeform', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
         connection: t.Name,
         setting: str,
         *,
@@ -6097,7 +6559,7 @@ class AdminClient(BaseClient):
     def iter_setting_choices(
         self,
         client: t.ClientId,
-        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
+        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'x_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'calendly', 'typeform', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
         connection: t.Name,
         setting: str,
         *,
@@ -6131,7 +6593,7 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         data_source: t.Name,
-        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
+        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'x_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'calendly', 'typeform', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
         *,
         fields: str | NotGiven = NOT_GIVEN,
         limit: int | NotGiven = NOT_GIVEN,
@@ -6168,7 +6630,7 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         data_source: t.Name,
-        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
+        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'x_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'calendly', 'typeform', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
         *,
         fields: str | NotGiven = NOT_GIVEN,
         limit: int | NotGiven = NOT_GIVEN,
@@ -6196,7 +6658,7 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         data_source: t.Name,
-        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
+        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'x_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'calendly', 'typeform', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
         setting: str,
         *,
         values: dict[str, str] | NotGiven = NOT_GIVEN,
@@ -6236,7 +6698,7 @@ class AdminClient(BaseClient):
         self,
         client: t.ClientId,
         data_source: t.Name,
-        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
+        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'x_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'calendly', 'typeform', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
         setting: str,
         *,
         values: dict[str, str] | NotGiven = NOT_GIVEN,
@@ -7202,6 +7664,86 @@ class AdminClient(BaseClient):
             body={'plan': plan}, has_body=True,
         ))
 
+    def set_agency_runaway_limit(self, agency: t.AgencyId, *, per_minute: int | None) -> t.RunawayLimit:
+        """Set the agency's AI requests a minute per client.
+
+        More than this many AI requests a minute to one service about one client looks like a script, not a
+        person: the caller is asked to wait a minute (HTTP 429) and nothing is ever capped. A whole number from
+        5 to 500; `null` or 0 goes back to the default (20). Agency admins and Metric Sensei admins only; a
+        value outside 5 to 500 gets 400. On a Free plan or a trial only a Metric Sensei admin may set more than
+        the default (20): an agency admin gets 403 `forbidden` (pricing round 8; lowering it is always allowed).
+        Each change is in the agency's activity log. The agency's current value is `runaway_per_minute` on
+        `get_agency` and `get_agency_billing`, and `runaway_raise_allowed` says whether it may go above 20.
+
+        PUT /agencies/{agency}/runaway-limit
+        Who can use it: the agency's admins.
+
+        Args:
+            per_minute: Requests a minute per client (5 to 500); null or 0 for the default (20).
+        """
+        return cast('t.RunawayLimit', self._call(
+            'PUT',
+            '/agencies/{agency}/runaway-limit',
+            path={'agency': agency},
+            body={'per_minute': per_minute}, has_body=True,
+        ))
+
+    def set_agency_ai_new_clients(self, agency: t.AgencyId, *, on: bool) -> t.SetAgencyAiNewClientsResponse:
+        """Choose whether new clients start with AI Services on.
+
+        "AI Services for new clients": while on (the default), every client the agency creates (in the admin
+        page, through this API or MCP, or by an app install) starts with AI Services on. New clients only:
+        existing clients keep their own switch (`set_client_service`). Example clients never get it. Agency
+        admins of the agency and Metric Sensei admins only. The value in force is `ai_new_clients` on
+        `get_agency` and `get_agency_ai_usage`. The answer is written by AI at the caller's request and can
+        contain mistakes: check anything important before relying on it. Metric Sensei isn't responsible for
+        decisions based on AI-written content.
+
+        PUT /agencies/{agency}/ai-new-clients
+        Who can use it: the agency's admins.
+
+        Args:
+            on: True for new clients to start with AI Services on.
+        """
+        return cast('t.SetAgencyAiNewClientsResponse', self._call(
+            'PUT',
+            '/agencies/{agency}/ai-new-clients',
+            path={'agency': agency},
+            body={'on': on}, has_body=True,
+        ))
+
+    def get_agency_ai_usage(self, agency: t.AgencyId, *, fields: str | NotGiven = NOT_GIVEN) -> t.AgencyAiUsage:
+        """See this month's AI Services usage across the agency's clients.
+
+        This month's AI Services usage of each client, at the agency's prices, against what the plan includes:
+        on a standard plan each client with AI Services on includes $3 of AI usage a month, pooled across the
+        agency's clients, at the plan's discount (`discount_pct`); `estimated_overage` projects the month so far
+        to its end. On the Free plan AI Services is free (`plan_kind: free`); on cost plus it is billed from the
+        first use (`estimated_bill`); in a trial `trial` holds the trial's AI meter. The invoice remains what is
+        charged.
+
+        Also the agency's AI settings (`ai_new_clients`, the requests a minute per client), the usage alerts of
+        the last 30 days (`alerts`: clients whose AI spend on a day was over 3 times their 7-day average and
+        over $10; nothing was blocked) and, for a few weeks after AI Services was turned on for every client,
+        the information line (`notice`). On Free and trials `stop_pct` is each client's share of the month's AI
+        before it stops. The answer is written by AI at the caller's request and can contain mistakes: check
+        anything important before relying on it. Metric Sensei isn't responsible for decisions based on
+        AI-written content.
+
+        GET /agencies/{agency}/ai-usage
+        Who can use it: the agency's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.AgencyAiUsage', self._call(
+            'GET',
+            '/agencies/{agency}/ai-usage',
+            path={'agency': agency},
+            query={'fields': fields},
+        ))
+
     def upgrade_agency(self, agency: t.AgencyId, *, idempotency_key: str | None = None) -> t.Agency:
         """Upgrade a single-customer account to an agency account.
 
@@ -7385,7 +7927,10 @@ class AdminClient(BaseClient):
         SEO project whose checks run as this person), `name`, `client` and `service`. `recipients` lists where
         their email address is on a list that sends email or texts in those clients (`id`, `kind`, `name`,
         `list`, `client`, `service`). The agency's own dashboards and reports (the ones that span its clients)
-        are listed too, with `agency` set and `client` empty.
+        are listed too, with `agency` set and `client` empty. `tasks` lists the open agency tasks assigned to
+        them (Dashboards; `id`, `title`, `due`, `task_client`, `task_client_name`, `agency`): removing them asks
+        about these too, and the same choice gives them to the new owner (where that person can open the task's
+        client) or, with `items=delete`, leaves them with nobody. A task is never deleted by a removal.
 
         GET /agencies/{agency}/users/{username}/items
         Who can use it: the agency's admins.
@@ -7527,6 +8072,56 @@ class AdminClient(BaseClient):
             '/clients/{client}/labels',
             path={'client': client},
             body={'labels': labels, 'assignees': assignees}, has_body=True,
+        ))
+
+    def get_client_benchmarks(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
+        """The client's industry and whether it is in the industry benchmarks.
+
+        Industry benchmarks compare a client's websites with anonymised figures from many clients in the same
+        industry (25th percentile, median and 75th percentile; a figure is published only when at least 10
+        clients from at least 4 agencies stand behind it, and never equals one client's own number). This
+        answers the client's `industry` (one of `industries`), whether it is `included` (on unless an admin left
+        it out), `counted_industry` (the industry this month's numbers count in: a change counts after one full
+        month, from `counts_from`), `left_out` (why the client is left out whatever it chooses: `health_data`,
+        `internal`, `example` or `automatic_access_off`; empty otherwise) and `available` (benchmarks are
+        switched on for the platform).
+
+        GET /clients/{client}/benchmarks
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/benchmarks',
+            path={'client': client},
+            query={'fields': fields},
+        ))
+
+    def set_client_benchmarks(
+        self,
+        client: t.ClientId,
+        *,
+        industry: str | NotGiven = NOT_GIVEN,
+        included: bool | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Set the client's industry, or leave it out of the industry benchmarks.
+
+        Send `industry` (a code from `industries` in the answer of the GET, or an empty string for none) and/or
+        `included`. Leaving the client out (`included: false`) deletes its numbers that aren't published yet at
+        once; months already published stay, as they are figures about many clients. Including a client again
+        needs a client or agency admin in person on the admin page: through the API it answers 403.
+
+        PUT /clients/{client}/benchmarks
+        Who can use it: the client's admins.
+        """
+        return cast('dict[str, Any]', self._call(
+            'PUT',
+            '/clients/{client}/benchmarks',
+            path={'client': client},
+            body={'industry': industry, 'included': included}, has_body=True,
         ))
 
     def request_client_service(
@@ -8163,9 +8758,12 @@ class AdminClient(BaseClient):
         100. `{"mode": "off"}` records nothing. `"mask_text": true` with any choice hides the page's text in
         recordings; it is shown by default (form fields are always hidden). `replay_auto_sample` in a website's
         settings is the percent Auto uses now, 0 until the first one is worked out; it is read-only and ignored
-        when sent), and `heatmap_sample` (how many visits' click positions are kept for heatmaps. `"auto"` or
-        leaving it unset, the default, is Auto: about 5,000 visits a month per website, worked out from its last
-        28 days once a day, 1 to 100%. A number from 1 to 100 is that fixed percent, and 0 is off. `{"mode":
+        when sent. For an iOS or Android app (while session replay for apps is offered), only a fixed percent
+        records: `{}`, Auto and `{"mode": "off"}` record nothing; `mask_text` is true unless sent as false (an
+        app's text is hidden by default), and the app must also ask each person's consent through its SDK), and
+        `heatmap_sample` (how many visits' click positions are kept for heatmaps. `"auto"` or leaving it unset,
+        the default, is Auto: about 5,000 visits a month per website, worked out from its last 28 days once a
+        day, 1 to 100%. A number from 1 to 100 is that fixed percent, and 0 is off. `{"mode":
         "auto"|"fixed"|"off", "sample": 25}` is accepted too. `heatmap_auto_sample` is the percent Auto uses
         now; it is read-only and ignored when sent. Rage and dead clicks are always counted). The reports
         themselves are API/MCP Gateway tools (`analytics_*`); with GA4 linked, `analytics_report`,
@@ -8223,6 +8821,38 @@ class AdminClient(BaseClient):
             path={'client': client, 'website': website},
         ))
 
+    def get_browser_health(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.GetBrowserHealthResponse:
+        """How well each browser and version is measured on a website.
+
+        Browser health, while the platform switch `browser_health` is on (`on` false and nothing else before).
+        For each browser family (iOS browsers apart: they all run on WebKit) and each of its major versions,
+        from the tracking tag's daily totals: visits and form conversions in the last 7 days, the conversion
+        rate against all other browsers on the website and against its own previous 28 days, and `ids_kept`, the
+        share of returning visits that came back with our cookie. A browser is `review` when it converts under
+        60% of the other browsers' rate, or 30% or more below its own past, or its IDs kept fell 30% or more;
+        under 300 visits a week it is `not_enough`, never flagged. `reasons` say why in words. Counts only:
+        nothing about a visitor.
+
+        GET /clients/{client}/tracked-sites/{website}/browsers
+        Who can use it: the client's admins, member.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.GetBrowserHealthResponse', self._call(
+            'GET',
+            '/clients/{client}/tracked-sites/{website}/browsers',
+            path={'client': client, 'website': website},
+            query={'fields': fields},
+        ))
+
     def get_tracked_site_setup(
         self,
         client: t.ClientId,
@@ -8259,6 +8889,49 @@ class AdminClient(BaseClient):
         return cast('t.GetTrackedSiteSetupResponse', self._call(
             'GET',
             '/clients/{client}/tracked-sites/{website}/setup',
+            path={'client': client, 'website': website},
+            query={'fields': fields},
+        ))
+
+    def get_match_accuracy(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.GetMatchAccuracyResponse:
+        """How accurately the website recognises returning visitors by their device signals.
+
+        When a browser comes back without its cookie, the tag can still recognise it by its device signals.
+        Accuracy is measured, not assumed: on one in `sample_every` sessions whose browser is known by its
+        cookie, the match is also run as if the cookie were gone, and counted as `right`, `wrong` or `none`
+        (found nothing). Over the last `window_days` days, `accuracy` is right / (right + wrong) (null with no
+        checks), and `enough_data` says there are 50 or more such checks. `groups` has one row per tier (`full`:
+        the browser's own signals; `server`: only what the server sees, for browsers that blur their signals
+        such as Safari 26+, Brave and Firefox's privacy mode) and browser family, with its `state`: `measuring`
+        (fewer than `min_checks` checks), `on`, `paused` (accuracy under `min_accuracy`) or `off` (the website's
+        setting), and `merging` (whether such a match is used now). `setting` is the website's `device_matching`
+        (change it with update_tracked_site, `settings.attribution.device_matching`); `gate_on` says the
+        platform pauses matching by measured accuracy; `server_measure_only` true means the `server` tier is
+        measured only and joins no visits, whatever its figure (its state then reads `measuring`) until a second
+        check that catches look-alike devices on one connection is in place. `matches` counts visits recognised
+        by kind in the same days (`exact`, `fuzzy`: the browser's own signals; `recent`: server signals;
+        `would`: a server-signal match only measured, not used), `matches_by_family` the same per browser
+        family, and `off` the sessions where matching didn't run (`consent`: no consent, an opt-out or health
+        data mode; `setting`: the website's setting; `gate`: paused). Counts only, never a visitor. `partial` is
+        true when a part couldn't be read; `updated_at` is when the checks were last added up ("" before the
+        first).
+
+        GET /clients/{client}/tracked-sites/{website}/match-accuracy
+        Who can use it: the client's admins, member.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.GetMatchAccuracyResponse', self._call(
+            'GET',
+            '/clients/{client}/tracked-sites/{website}/match-accuracy',
             path={'client': client, 'website': website},
             query={'fields': fields},
         ))
@@ -8322,6 +8995,46 @@ class AdminClient(BaseClient):
             'fields': fields,
             'limit': limit,
         })
+
+    def get_tracking_strength(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.GetTrackingStrengthResponse:
+        """How much of a website's visitors, ad clicks and orders tracking can still see.
+
+        A score from 0 to 100 (`score`; null before anything could be judged) and a `level` (strong from 80,
+        fair from 50, weak, or unknown) over five signals, each from what the platform already sees:
+        `first_party` (the tag talks to the website's own domain: a live tracking domain, the first-party proxy
+        or a Shopify store's app proxy), `consent` (a consent banner whose answers reach Metric Sensei, and
+        Google Consent Mode where Google tags run), `ad_tags` (Website Optimizer found no linked ads without UTM
+        tags or campaign IDs), `server_sends` (Offline Conversions' sends the ad platforms accepted in the last
+        7 days) and `store_orders` (the share of the linked store's orders the tag saw in the last 28 days).
+        Each signal is `good` (full weight), `partial` (half), `gap` (none), `unknown` (couldn't be read: left
+        out of the score and `partial` is true) or `not_needed` (doesn't apply: left out). A signal that falls
+        short says `why` it matters, `opens` names the website page tab that fixes it, and `guide` and `do` are
+        the questions to ask Sensei ("guide me" or "do it for me"). Other services are read as the caller, so
+        their access rules apply. `ad_tags` is also half while switch `ad_link_ids` is on and some ads' links
+        lack their ad group, ad and click IDs. `extras` are lines shown beside the score and never part of it:
+        `no_session` (while switch `untagged_orders` is on) is the estimate of the linked store's online orders
+        the tag saw no visit for; `browsers` (while switch `browser_health` is on) names the browsers that need
+        review on the website.
+
+        GET /clients/{client}/tracked-sites/{website}/strength
+        Who can use it: the client's admins, member.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.GetTrackingStrengthResponse', self._call(
+            'GET',
+            '/clients/{client}/tracked-sites/{website}/strength',
+            path={'client': client, 'website': website},
+            query={'fields': fields},
+        ))
 
     def scan_website_page(
         self,
@@ -8410,6 +9123,91 @@ class AdminClient(BaseClient):
             path={'client': client, 'website': website},
             query={'fields': fields},
         ))
+
+    def get_cross_device_status(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.GetCrossDeviceStatusResponse:
+        """Whether the website's touch paths join a buyer's other devices, and why not.
+
+        Cross-device touch paths: Attribution's nightly paths also hold the visits a buyer made from their other
+        browsers, where a login, email or phone links them (never a fingerprint guess, shared device or
+        household, never strict-region visits before an explicit yes, never anyone who said no, never in health
+        data mode). Turn it on or off with update_tracked_site, `settings.attribution.cross_device` (on by
+        default). After a visitor says no, their joined paths are removed within about 25 hours (longer if our
+        primary Region is down). Another person who used the same browser also loses their other-device touches.
+        Touch paths are built by Analytics, so the client needs Analytics on.
+
+        GET /clients/{client}/tracked-sites/{website}/cross-device
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.GetCrossDeviceStatusResponse', self._call(
+            'GET',
+            '/clients/{client}/tracked-sites/{website}/cross-device',
+            path={'client': client, 'website': website},
+            query={'fields': fields},
+        ))
+
+    def list_cross_device_status(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> t.ListCrossDeviceStatusResponse:
+        """Every website of the client with its cross-device paths setting and status.
+
+        One row per website, the same fields as get_cross_device_status, for agencies whose clients have many
+        websites. Past 100 websites, rows carry only the setting (`more` is true): open a website for its
+        status.
+
+        GET /clients/{client}/cross-device
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('t.ListCrossDeviceStatusResponse', self._call(
+            'GET',
+            '/clients/{client}/cross-device',
+            path={'client': client},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_cross_device_status(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> Iterator[t.ListCrossDeviceStatusItem]:
+        """Every item of list_cross_device_status, fetching page after page (Every website of the client with its
+        cross-device paths setting and status).
+
+        GET /clients/{client}/cross-device
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_cross_device_status, 'websites', {
+            'client': client,
+            'fields': fields,
+            'limit': limit,
+        })
 
     def get_tracking_domain(
         self,
@@ -8557,6 +9355,50 @@ class AdminClient(BaseClient):
             '/clients/{client}/attribution/settings',
             path={'client': client},
             body={'id_scope': id_scope, 'retention_months': retention_months, 'link_sources': link_sources, 'google_call_matching': google_call_matching}, has_body=True,
+        ))
+
+    def get_offline_media_markets(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
+        """The client's TV and radio markets.
+
+        A market is a set of US states or cities you name (there is no DMA table), with aliases: the words spot
+        logs use for it ("CHI", "Chicago DMA"). A spot whose market text matches no market counts as national in
+        the TV and radio response report. Answers `markets` (`name`, `states`, `cities`, `aliases` and `spots`,
+        the stored spots it matches), `unmapped` (market texts of stored spots that match no market, `text` and
+        `spots`, the 50 with most spots first; national words such as "National" are left out),
+        `unmapped_spots`, `national_spots`, `spots`, `complete` (false when the client has too many spots to
+        count in one answer: the counts are then partial) and `max_markets`. Answers 404 while Offline media
+        isn't available on the platform.
+
+        GET /clients/{client}/offline-media/markets
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/offline-media/markets',
+            path={'client': client},
+            query={'fields': fields},
+        ))
+
+    def set_offline_media_markets(self, client: t.ClientId, *, markets: list[t.OfflineMarket]) -> dict[str, Any]:
+        """Replace the client's TV and radio markets.
+
+        Send the whole list as `markets`; an empty list removes them all. Each market needs a `name` (unique)
+        and at least one of `states` (two-letter codes) or `cities`; `aliases` are other words spot logs use for
+        it. At most 100 markets. A bad list is refused whole with a 400 that says why. Answers like the GET,
+        with the counts worked out again for the new list.
+
+        PUT /clients/{client}/offline-media/markets
+        Who can use it: the client's admins.
+        """
+        return cast('dict[str, Any]', self._call(
+            'PUT',
+            '/clients/{client}/offline-media/markets',
+            path={'client': client},
+            body={'markets': markets}, has_body=True,
         ))
 
     def get_marketing_stream(
@@ -8730,9 +9572,10 @@ class AdminClient(BaseClient):
         """Log a visitor's request to see, delete, correct or stop using their data.
 
         `identifiers` are what the visitor gave: email, phone, the browser ID shown by `msa('privacy')` on your
-        site, or another tool's ID. They are kept only as hashes or IDs. IP addresses are refused (many people
-        share one). The due date is 30 days after `received_at` (default now). `send_link_to` (one of the
-        identifiers, an email) emails the visitor a one-time link that confirms the request is theirs.
+        site, the visitor ID your app shows them (the app SDKs' visitor ID), or another tool's ID. They are kept
+        only as hashes or IDs. IP addresses are refused (many people share one). The due date is 30 days after
+        `received_at` (default now). `send_link_to` (one of the identifiers, an email) emails the visitor a
+        one-time link that confirms the request is theirs.
 
         POST /clients/{client}/privacy-requests
         Who can use it: the client's admins.
@@ -8812,9 +9655,9 @@ class AdminClient(BaseClient):
     ) -> t.PrivacyRequest:
         """Record how you checked who is asking, without the email link.
 
-        `browser_id`: the visitor gave you the browser ID that `msa('privacy')` showed them on your site (only
-        that browser's data is reachable). `attested`: you checked by your own means (a signed-in customer,
-        say); say how.
+        `browser_id`: the visitor gave you the browser ID that `msa('privacy')` showed them on your site, or the
+        visitor ID your app's privacy screen showed them (only that browser's or that app install's data is
+        reachable). `attested`: you checked by your own means (a signed-in customer, say); say how.
 
         POST /clients/{client}/privacy-requests/{privacy_request}/attest
         Who can use it: the client's admins.
@@ -9409,6 +10252,10 @@ class AdminClient(BaseClient):
         lowercase: bool | NotGiven = NOT_GIVEN,
         standard: bool | NotGiven = NOT_GIVEN,
         default_channels: bool | NotGiven = NOT_GIVEN,
+        channel_windows: t.UpdateTagRulesChannelWindows | None | NotGiven = NOT_GIVEN,
+        codes: list[t.UpdateTagRulesCodesItem] | None | NotGiven = NOT_GIVEN,
+        landing_channels: list[t.UpdateTagRulesLandingChannelsItem] | None | NotGiven = NOT_GIVEN,
+        code_mode: Literal['touch', 'override'] | None | NotGiven = NOT_GIVEN,
         values: list[t.UpdateTagRulesValuesItem] | NotGiven = NOT_GIVEN,
         channels: list[t.UpdateTagRulesChannelsItem] | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
@@ -9418,8 +10265,12 @@ class AdminClient(BaseClient):
         source, medium and campaign; "www." and domain endings off sources; fb, ig, Meta Ads, ppc, e-mail joined
         to facebook, instagram, meta, cpc, email), `lowercase`, `values` (field, match
         exact|contains|starts|regex, value with | between alternatives, to), `channels` (name, when: conditions
-        on mapped values, all must hold) and `default_channels` (GA4-style groups for anything unmatched). Saved
-        versions are kept.
+        on mapped values, all must hold) and `default_channels` (GA4-style groups for anything unmatched) and
+        `channel_windows` (days of credit per channel for `channel_windows=1`; left out keeps the saved one,
+        null clears it). `codes` (discount code, creator, vanity URL and QR code rules), `landing_channels`
+        (landing page rules for visits with no source) and `code_mode` (touch or override) need the Discount
+        code and creator credit switch to change reports; each, left out, keeps the saved one, and null clears
+        it. Saved versions are kept.
 
         PUT /clients/{client}/attribution/tag-rules
         Who can use it: the client's admins.
@@ -9429,12 +10280,98 @@ class AdminClient(BaseClient):
                 campaign spaces, "-" and "_" are the same; sources lose "www." and their domain ending; fb,
                 ig, Meta Ads, ppc and e-mail become facebook, instagram, meta, cpc and email. Your rules are
                 tried on the cleaned value and the original.
+            channel_windows: Lookback per channel (when the Lookback per channel switch is on): the days
+                of credit each channel gets when a report asks for `channel_windows=1`. A section left out
+                of the body keeps its saved value; null clears it.
+            codes: Discount code rules (Discount code and creator credit switch): an order whose
+                discount code matches `value` is credited to `channel` with `source` and `campaign`; first
+                match wins, one per order. Left out keeps the saved ones; null clears them.
+            landing_channels: Landing page rules: a visit with no source whose landing page path matches
+                `value` is credited to `channel` (vanity URLs, untagged QR codes). Left out keeps the saved
+                ones; null clears them.
+            code_mode: touch (default): a matched code joins the order's path as one more touch, just
+                before the visit that bought. override: the code's channel gets the whole order under every
+                model.
         """
         return cast('dict[str, Any]', self._call(
             'PUT',
             '/clients/{client}/attribution/tag-rules',
             path={'client': client},
-            body={'lowercase': lowercase, 'standard': standard, 'default_channels': default_channels, 'values': values, 'channels': channels}, has_body=True,
+            body={'lowercase': lowercase, 'standard': standard, 'default_channels': default_channels, 'channel_windows': channel_windows, 'codes': codes, 'landing_channels': landing_channels, 'code_mode': code_mode, 'values': values, 'channels': channels}, has_body=True,
+        ))
+
+    def test_tag_code(
+        self,
+        client: t.ClientId,
+        *,
+        code: str,
+        rules: t.TagRules | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Test which code rule a discount code meets.
+
+        Which of the client's code rules (`codes`) a discount code would meet, first match wins, and the
+        channel, source and campaign an order with it would be credited to. Send `rules` to test rules not saved
+        yet. Nothing is saved.
+
+        POST /clients/{client}/attribution/tag-rules/test-code
+        Who can use it: the client's admins.
+
+        Args:
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/attribution/tag-rules/test-code',
+            path={'client': client},
+            body={'code': code, 'rules': rules}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def get_entered_costs(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
+        """Entered marketing costs.
+
+        Costs no ad account reports (a creator's fee, a podcast read, printed flyers), each with a name,
+        channel, optional source, first and last day, amount and currency. Attribution shows them beside the
+        channel as "entered cost", spread over their days; they are never added to ad spend, MER, ROAS or CAC,
+        and never shown on public links. Confidential.
+
+        GET /clients/{client}/attribution/entered-costs
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/attribution/entered-costs',
+            path={'client': client},
+            query={'fields': fields},
+        ))
+
+    def update_entered_costs(
+        self,
+        client: t.ClientId,
+        *,
+        add: dict[str, Any] | NotGiven = NOT_GIVEN,
+        costs: list[t.UpdateEnteredCostsCostsItem] | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Replace the entered marketing costs.
+
+        `costs` replaces the whole list (at most 200; an empty list clears it). `add` adds one entry.
+
+        PUT /clients/{client}/attribution/entered-costs
+        Who can use it: the client's admins.
+
+        Args:
+            add: One more entry, added after costs (or after the saved ones when costs is left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'PUT',
+            '/clients/{client}/attribution/entered-costs',
+            path={'client': client},
+            body={'add': add, 'costs': costs}, has_body=True,
         ))
 
     def restore_tag_rules(
@@ -9694,24 +10631,29 @@ class AdminClient(BaseClient):
         content: str | NotGiven = NOT_GIVEN,
         save: bool | NotGiven = NOT_GIVEN,
         name: str | NotGiven = NOT_GIVEN,
+        vanity_path: str | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> dict[str, Any]:
         """Build a campaign (UTM) link with clean tags.
 
         The tags are cleaned by the client's tag rules first, so new links arrive standardized. `save: true`
-        keeps the link (with `name`) in the client's saved links.
+        keeps the link (with `name`) in the client's saved links. The answer always has `qr_svg`, the link as a
+        QR code (SVG, made by us, no outside service), and with `vanity_path` also `vanity_url` and a suggested
+        `landing_rule`.
 
         POST /clients/{client}/attribution/links/build
         Who can use it: the client's admins.
 
         Args:
+            vanity_path: A short path on the website (like /podcast) to show as the link's vanity URL;
+                the answer suggests a landing page rule for it.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('dict[str, Any]', self._call(
             'POST',
             '/clients/{client}/attribution/links/build',
             path={'client': client},
-            body={'url': url, 'source': source, 'medium': medium, 'campaign': campaign, 'term': term, 'content': content, 'save': save, 'name': name}, has_body=True,
+            body={'url': url, 'source': source, 'medium': medium, 'campaign': campaign, 'term': term, 'content': content, 'save': save, 'name': name, 'vanity_path': vanity_path}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -9776,6 +10718,38 @@ class AdminClient(BaseClient):
             path={'client': client, 'link': link},
         ))
 
+    def get_site_shopify_match(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """A Shopify store's signed-in customer matching and cart token.
+
+        For a website hosted on a Shopify store. `available` is false for other websites. `shop` is the store,
+        `switch_on` whether the platform has turned these on yet, and `health` whether the client's health data
+        mode stops them. `shopify_customer_match` and `shopify_cart_token` each give the stored `value` (null
+        means on by default), a `state` (on_default, on, off, waiting, health, unavailable) and the `label` the
+        admin page shows. Change them with update_tracked_site (`settings.attribution.shopify_customer_match`
+        and `shopify_cart_token`). AI apps and MCP may only set them to false. `policy_line` is the line the
+        merchant adds to the store's privacy policy while either setting is on (the same text the Shopify app
+        and the Install tab show).
+
+        GET /clients/{client}/tracked-sites/{website}/shopify-match
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/tracked-sites/{website}/shopify-match',
+            path={'client': client, 'website': website},
+            query={'fields': fields},
+        ))
+
     def get_site_proxy(
         self,
         client: t.ClientId,
@@ -9789,7 +10763,11 @@ class AdminClient(BaseClient):
         browser ID cookie is set by the site's own servers and Safari keeps it for 400 days. The tag, its code
         files and analytics events stay on the tag's host: the website's custom tracking domain once live (ad
         blockers can't tell it from the site), else the CDN. Proxies installed earlier that also serve
-        `<path>/t.js`, `<path>/m/<file>` and `<path>/a` keep working.
+        `<path>/t.js`, `<path>/m/<file>` and `<path>/a` keep working. `ad_cookies_on` says whether the platform
+        already keeps ad platforms' cookies on websites' own servers (the website setting `ad_cookies` chooses
+        which). `check_state` and `checked_at` are the last check's answer, and `safari_days` is 400 once a
+        check saw the proxy working (else 7). `relays` lists the drop-in relay files that answer on the path
+        (without the files, which carry the key).
 
         GET /clients/{client}/tracked-sites/{website}/proxy
         Who can use it: the client's admins.
@@ -9811,6 +10789,7 @@ class AdminClient(BaseClient):
         website: str,
         *,
         path: str | NotGiven = NOT_GIVEN,
+        relay: Literal['php', 'node', 'python', 'aspnet', 'java', 'ruby', 'go', 'perl'] | NotGiven = NOT_GIVEN,
     ) -> t.EnableSiteProxyResponse:
         """Turn on first-party mode, or make a new proxy key.
 
@@ -9818,17 +10797,25 @@ class AdminClient(BaseClient):
         code and the steps and function for your own CloudFront distribution (they forward `<path>/i` only),
         `full` (the same setups that also serve the tag's code files and forward analytics, with `full.tag` as
         the page's snippet) and `tag`, the page's new <head> snippet: the usual tag with a first-party hint in
-        front of it. Only the key's hash is kept; a new key stops the old one. WordPress sites with the Metric
-        Sensei plugin turn this on by themselves.
+        front of it. `relays` has drop-in relay files, one per language, for websites that can't add a CDN or
+        server rule: save one in the web root (PHP, ASP.NET, Perl CGI) or mount it in the site's app (Node,
+        Python, Java, Ruby, Go). Set `relay` to the language you'll install: PHP, ASP.NET and Perl files answer
+        under their own name, so the path gets the file's extension (`/_s.php`). A newly chosen path can't be a
+        name websites or other tools already use (`/gtm`, `/wp-admin`, ...), and `path_warning` says when a page
+        already answers there. Only the key's hash is kept; a new key stops the old one and forgets the last
+        check. WordPress sites with the Metric Sensei plugin turn this on by themselves.
 
         PUT /clients/{client}/tracked-sites/{website}/proxy
         Who can use it: the client's admins.
+
+        Args:
+            relay: The drop-in relay file's language, when the website installs one.
         """
         return cast('t.EnableSiteProxyResponse', self._call(
             'PUT',
             '/clients/{client}/tracked-sites/{website}/proxy',
             path={'client': client, 'website': website},
-            body={'path': path}, has_body=True,
+            body={'path': path, 'relay': relay}, has_body=True,
         ))
 
     def disable_site_proxy(self, client: t.ClientId, website: str) -> None:
@@ -9853,7 +10840,8 @@ class AdminClient(BaseClient):
         followed). `state` is `working` (the call reached Metric Sensei with the right key), `wrong_key` (it
         reached us with an old, wrong or missing key), `not_reached` (the address didn't forward it; `message`
         says what it answered), `off` (first-party mode is off) or `not_verified` (no proved host to call).
-        `results` has one entry per host tried.
+        `results` has one entry per host tried. The answer is kept for the Install tab's status
+        (`get_site_proxy` `check_state`).
 
         POST /clients/{client}/tracked-sites/{website}/proxy/check
         Who can use it: the client's admins.
@@ -11032,8 +12020,10 @@ class AdminClient(BaseClient):
         """List a client's dashboard alerts.
 
         The dashboard alerts you can see (your own; every alert for admins), with each one's definition, state
-        (`ok`, `firing`, `failed` or `unknown`), last value, when it was last checked and fired, and whether it
-        is paused. Send `dashboard_id` for one dashboard's.
+        (`ok`, `firing`, `failed` or `unknown`; `unusual` alerts also `learning`, `settled` (a new level) and
+        `no_data` (no data for `no_data_days` days; `no_data_days` with another state means yesterday has no
+        data yet), with their usual range in `usual`), last value, when it was last checked and fired, and
+        whether it is paused. Send `dashboard_id` for one dashboard's.
 
         GET /clients/{client}/alerts
         Who can use it: anyone signed in.
@@ -11096,16 +12086,22 @@ class AdminClient(BaseClient):
         extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> dict[str, Any]:
-        """Create a dashboard alert.
+        """Create a dashboard alert (number, chart or ad budget pacing tile).
 
-        Watches one number, gauge, bullet or chart tile of a dashboard you can see (chart tiles by their latest
-        point) and tells people once when the condition starts to hold and once when it is back to normal.
-        Checked every 15 minutes, every hour or once a day with your access, in both Regions without double
-        checks; quiet hours skip checks. `condition.op` is `above`, `below`, `rises_by` or `falls_by` (a
-        percentage against the previous period, number tiles only) or `missing`. `notify.users` are usernames in
-        the client; `notify.destinations` (client admins only) are Slack or Teams data sources (`{"type":
-        "chat", "data_source_id"}`) or a signed HTTPS webhook through an HTTPS File import data source
-        (`{"type": "https", "data_source_id", "url"}`). After 6 failed checks in a row it pauses and emails you.
+        Watches one number, gauge, bullet or chart tile (chart tiles by their latest point), or an ad budget
+        pacing tile with `off_pace`, of a dashboard you can see and tells people once when the condition starts
+        to hold and once when it is back to normal. Checked every 15 minutes, every hour or once a day with your
+        access, in both Regions without double checks; quiet hours skip checks. `condition.op` is `above`,
+        `below`, `rises_by` or `falls_by` (a percentage against the previous period, number tiles only),
+        `missing`, `off_pace` (an ad budget pacing tile's total, or the row `series` names, ahead, behind or
+        over budget; pacing tiles only, no value; changes only when checks on two different data days agree;
+        available while the platform offers it), or `unusual` (the last full day outside the usual range learned
+        from the same weekday in the 8 weeks before; daily only; charts by day, Analytics totals and stored data
+        added up; answers `would_have_fired` for the last 8 weeks when saved; available while the platform
+        offers it). `notify.users` are usernames in the client; `notify.destinations` (client admins only) are
+        Slack or Teams data sources (`{"type": "chat", "data_source_id"}`) or a signed HTTPS webhook through an
+        HTTPS File import data source (`{"type": "https", "data_source_id", "url"}`). After 6 failed checks in a
+        row it pauses and emails you.
 
         POST /clients/{client}/alerts
         Who can use it: anyone signed in.
@@ -11114,8 +12110,11 @@ class AdminClient(BaseClient):
             name: Up to 120 characters.
             dashboard_id: The dashboard holding the tile.
             tile_id: The tile to watch.
-            series: For a chart tile with several lines: the line's name.
-            condition: {"op": above|below|rises_by|falls_by|missing, "value": number}.
+            series: For a chart tile with several lines: the line's name. For an off_pace alert: the
+                pacing row's campaign ID or ad account ID (or its name; empty for the total).
+            condition: {"op": above|below|rises_by|falls_by|missing|unusual|off_pace, "value": number};
+                unusual takes sensitivity (low|medium|high), direction (either|up|down) and min_value
+                instead of value; off_pace (ad budget pacing tiles only) takes no value.
             every: 15m, hourly (default) or daily.
             time: HH:MM for daily alerts (default 08:00).
             timezone: IANA time zone for time and quiet hours.
@@ -11187,7 +12186,9 @@ class AdminClient(BaseClient):
             name: Up to 120 characters.
             dashboard_id: The dashboard holding the tile.
             tile_id: The tile to watch.
-            condition: {"op": above|below|rises_by|falls_by|missing, "value": number}.
+            condition: {"op": above|below|rises_by|falls_by|missing|unusual|off_pace, "value": number};
+                unusual takes sensitivity (low|medium|high), direction (either|up|down) and min_value
+                instead of value; off_pace (ad budget pacing tiles only) takes no value.
             notify: {"users": [usernames], "destinations": [...]}.
             version: The version you read.
             extra: Further fields for the body.
@@ -12147,6 +13148,288 @@ class AdminClient(BaseClient):
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
+    def list_report_comments(
+        self,
+        client: t.ClientId,
+        report: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """List a report's comments.
+
+        The comments on a report you can open, oldest first: who wrote each (\\"A former member\\" once they
+        left), the section it is about, replies, and whether it is resolved. Comments are plain text written by
+        people; they never go into the report's files, emails or public links. Needs comments and sign-off
+        turned on for the platform.
+
+        GET /clients/{client}/reports/{report}/comments
+        Who can use it: anyone signed in.
+
+        Args:
+            report: The report's ID, from List reports.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/reports/{report}/comments',
+            path={'client': client, 'report': report},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_report_comments(
+        self,
+        client: t.ClientId,
+        report: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> Iterator[Any]:
+        """Every item of list_report_comments, fetching page after page (List a report's comments).
+
+        GET /clients/{client}/reports/{report}/comments
+
+        Args:
+            report: The report's ID, from List reports.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_report_comments, None, {
+            'client': client,
+            'report': report,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    def add_report_comment(
+        self,
+        client: t.ClientId,
+        report: str,
+        *,
+        text: str | NotGiven = NOT_GIVEN,
+        section: str | NotGiven = NOT_GIVEN,
+        reply_to: str | NotGiven = NOT_GIVEN,
+        extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Comment on a report.
+
+        Adds a comment (at most 2,000 characters of plain text) to a report you can open, on the whole report or
+        one `section`, or a reply (`reply_to` a top comment). The report's owner and earlier commenters get an
+        email that names the report, never the text.
+
+        POST /clients/{client}/reports/{report}/comments
+        Who can use it: anyone signed in.
+
+        Args:
+            report: The report's ID, from List reports.
+            section: A section ID of the report, or leave out.
+            reply_to: A top comment's ID to reply to.
+            extra: Further fields for the body.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/reports/{report}/comments',
+            path={'client': client, 'report': report},
+            body={'text': text, 'section': section, 'reply_to': reply_to}, has_body=True,
+            extra=extra,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def change_report_comment(
+        self,
+        client: t.ClientId,
+        report: str,
+        comment: str,
+        *,
+        text: str | NotGiven = NOT_GIVEN,
+        resolved: bool | NotGiven = NOT_GIVEN,
+        extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Edit or resolve a report comment.
+
+        `text` edits your own comment (no older text is kept). `resolved` true or false resolves or reopens it:
+        its author, the report's owner or an admin who can edit the report.
+
+        PUT /clients/{client}/reports/{report}/comments/{comment}
+        Who can use it: anyone signed in.
+
+        Args:
+            report: The report's ID, from List reports.
+            comment: The comment's ID, from List a report's comments.
+            extra: Further fields for the body.
+        """
+        return cast('dict[str, Any]', self._call(
+            'PUT',
+            '/clients/{client}/reports/{report}/comments/{comment}',
+            path={'client': client, 'report': report, 'comment': comment},
+            body={'text': text, 'resolved': resolved}, has_body=True,
+            extra=extra,
+        ))
+
+    def delete_report_comment(self, client: t.ClientId, report: str, comment: str) -> None:
+        """Delete a report comment.
+
+        Deletes a comment and its replies for good: its author, the report's owner or an admin who can edit the
+        report.
+
+        DELETE /clients/{client}/reports/{report}/comments/{comment}
+        Who can use it: anyone signed in.
+
+        Args:
+            report: The report's ID, from List reports.
+            comment: The comment's ID, from List a report's comments.
+        """
+        return cast('None', self._call(
+            'DELETE',
+            '/clients/{client}/reports/{report}/comments/{comment}',
+            path={'client': client, 'report': report, 'comment': comment},
+        ))
+
+    def get_report_signoff(
+        self,
+        client: t.ClientId,
+        report: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Get a report's sign-off request.
+
+        The open sign-off request of a report you can open (`signoff` null when there is none): its state
+        (`waiting`, `signed_off`, `changes_requested`), the reviewers and their answers, and which file was
+        signed (name, size, SHA-256; `file_gone` once the file is past its 30-day keep time, after which answers
+        and the file link say 410). `earlier`: the last requests before it, with how each ended, the answers and
+        the file's SHA-256. Those who may ask also get `reviewers`: the members the report is shared with. A due
+        date is at most 28 days ahead.
+
+        GET /clients/{client}/reports/{report}/signoff
+        Who can use it: anyone signed in.
+
+        Args:
+            report: The report's ID, from List reports.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/reports/{report}/signoff',
+            path={'client': client, 'report': report},
+            query={'fields': fields},
+        ))
+
+    def ask_report_signoff(
+        self,
+        client: t.ClientId,
+        report: str,
+        *,
+        reviewers: list[str] | NotGiven = NOT_GIVEN,
+        due: str | NotGiven = NOT_GIVEN,
+        rule: Literal['all', 'any'] | NotGiven = NOT_GIVEN,
+        message: str | NotGiven = NOT_GIVEN,
+        extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Ask for sign-off on a report.
+
+        For the report's owner or an admin who can edit it: makes the report's file now the way a scheduled run
+        does (personal values masked) and asks `reviewers` (members the report is shared with) to sign it off by
+        `due`. `rule` `all` (default) needs every reviewer, `any` one. Asking again replaces the open request.
+
+        POST /clients/{client}/reports/{report}/signoff
+        Who can use it: anyone signed in.
+
+        Args:
+            report: The report's ID, from List reports.
+            reviewers: Usernames, at most 20.
+            extra: Further fields for the body.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/reports/{report}/signoff',
+            path={'client': client, 'report': report},
+            body={'reviewers': reviewers, 'due': due, 'rule': rule, 'message': message}, has_body=True,
+            extra=extra,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def cancel_report_signoff(self, client: t.ClientId, report: str) -> None:
+        """Cancel a report's sign-off request.
+
+        Closes the open sign-off request without an answer (the report's owner or an admin who can edit it).
+
+        DELETE /clients/{client}/reports/{report}/signoff
+        Who can use it: anyone signed in.
+
+        Args:
+            report: The report's ID, from List reports.
+        """
+        return cast('None', self._call(
+            'DELETE',
+            '/clients/{client}/reports/{report}/signoff',
+            path={'client': client, 'report': report},
+        ))
+
+    def answer_report_signoff(
+        self,
+        client: t.ClientId,
+        report: str,
+        *,
+        id: str | NotGiven = NOT_GIVEN,
+        choice: Literal['sign_off', 'changes'] | NotGiven = NOT_GIVEN,
+        comment: str | NotGiven = NOT_GIVEN,
+        extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Sign off a report or ask for changes.
+
+        For a reviewer of the open request `id`: `choice` `sign_off`, or `changes` with a `comment` (it is added
+        to the report's comments). One answer per reviewer. Only a person answers: never an AI app or the
+        assistant.
+
+        POST /clients/{client}/reports/{report}/signoff/answer
+        Who can use it: anyone signed in.
+
+        Args:
+            report: The report's ID, from List reports.
+            id: The open request's ID, from Get a report's sign-off request.
+            extra: Further fields for the body.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/reports/{report}/signoff/answer',
+            path={'client': client, 'report': report},
+            body={'id': id, 'choice': choice, 'comment': comment}, has_body=True,
+            extra=extra,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def get_report_signoff_file(self, client: t.ClientId, report: str) -> dict[str, Any]:
+        """Download the file waiting for sign-off.
+
+        A 5-minute link to the exact file the open sign-off request is about: for its reviewers and the report's
+        editors.
+
+        POST /clients/{client}/reports/{report}/signoff/file
+        Who can use it: anyone signed in.
+
+        Args:
+            report: The report's ID, from List reports.
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/reports/{report}/signoff/file',
+            path={'client': client, 'report': report},
+        ))
+
     def draft_report_commentary(
         self,
         client: t.ClientId,
@@ -12576,6 +13859,8 @@ class AdminClient(BaseClient):
         parts: str | NotGiven = NOT_GIVEN,
         model: str | NotGiven = NOT_GIVEN,
         window: int | NotGiven = NOT_GIVEN,
+        channel_windows: str | NotGiven = NOT_GIVEN,
+        lifetime: str | NotGiven = NOT_GIVEN,
         raw: str | NotGiven = NOT_GIVEN,
         range: str | NotGiven = NOT_GIVEN,
         start: str | NotGiven = NOT_GIVEN,
@@ -12610,6 +13895,10 @@ class AdminClient(BaseClient):
             parts: summary (stored data, the default) or details (raw events).
             model: How credit is shared: last, last_non_direct, first, linear, position or time_decay.
             window: Days of credit: 1, 7, 14, 30, 60 or 90.
+            channel_windows: Send 1 to give each channel its own lookback (the tag rules'
+                channel_windows) instead of window; needs the Lookback per channel switch.
+            lifetime: Send 1 to add each buyer's lifetime first marketing touch before the 90-day path
+                (purchases only) instead of window; needs the Lifetime first marketing touch switch.
             raw: Send 1 for the source and medium as they arrived, before the client's tag rules.
             range: The date range: today, yesterday, this_week, last_week, last_7_days, last_14_days,
                 last_28_days (default), last_30_days, last_90_days, this_month, last_month, this_quarter,
@@ -12636,7 +13925,7 @@ class AdminClient(BaseClient):
             'GET',
             '/clients/{client}/tracked-sites/{website}/analytics/drill',
             path={'client': client, 'website': website},
-            query={'dim': dim, 'value': value, 'within': within, 'by': by, 'parts': parts, 'model': model, 'window': window, 'raw': raw, 'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'data': data, 'fields': fields},
+            query={'dim': dim, 'value': value, 'within': within, 'by': by, 'parts': parts, 'model': model, 'window': window, 'channel_windows': channel_windows, 'lifetime': lifetime, 'raw': raw, 'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'data': data, 'fields': fields},
         ))
 
     def get_analytics_change_drivers(
@@ -13139,6 +14428,7 @@ class AdminClient(BaseClient):
         channel: str | NotGiven = NOT_GIVEN,
         experiment: str | NotGiven = NOT_GIVEN,
         variant: str | NotGiven = NOT_GIVEN,
+        outcome: Literal['converted', 'not_converted'] | NotGiven = NOT_GIVEN,
         fields: str | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """Get a page's click or move heatmap.
@@ -13166,6 +14456,8 @@ class AdminClient(BaseClient):
             channel: Only visits from this channel, for example Organic Search.
             experiment: With variant: only visits in one A/B test's variant (the test's key).
             variant: With experiment: the variant's name.
+            outcome: Only visits that converted (converted) or didn't (not_converted) in the dates, by
+                the website's own goals.
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
         """
@@ -13173,7 +14465,7 @@ class AdminClient(BaseClient):
             'GET',
             '/clients/{client}/tracked-sites/{website}/analytics/heatmap',
             path={'client': client, 'website': website},
-            query={'range': range, 'start': start, 'end': end, 'page': page, 'kind': kind, 'device': device, 'channel': channel, 'experiment': experiment, 'variant': variant, 'fields': fields},
+            query={'range': range, 'start': start, 'end': end, 'page': page, 'kind': kind, 'device': device, 'channel': channel, 'experiment': experiment, 'variant': variant, 'outcome': outcome, 'fields': fields},
         ))
 
     def get_analytics_attention(
@@ -13270,6 +14562,7 @@ class AdminClient(BaseClient):
         channel: str | NotGiven = NOT_GIVEN,
         experiment: str | NotGiven = NOT_GIVEN,
         variant: str | NotGiven = NOT_GIVEN,
+        outcome: Literal['converted', 'not_converted'] | NotGiven = NOT_GIVEN,
         fields: str | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """Get a page's scroll depth.
@@ -13296,6 +14589,8 @@ class AdminClient(BaseClient):
             channel: Only visits from this channel, for example Organic Search.
             experiment: With variant: only visits in one A/B test's variant (the test's key).
             variant: With experiment: the variant's name.
+            outcome: Only visits that converted (converted) or didn't (not_converted) in the dates, by
+                the website's own goals.
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
         """
@@ -13303,7 +14598,7 @@ class AdminClient(BaseClient):
             'GET',
             '/clients/{client}/tracked-sites/{website}/analytics/scroll',
             path={'client': client, 'website': website},
-            query={'range': range, 'start': start, 'end': end, 'page': page, 'device': device, 'channel': channel, 'experiment': experiment, 'variant': variant, 'fields': fields},
+            query={'range': range, 'start': start, 'end': end, 'page': page, 'device': device, 'channel': channel, 'experiment': experiment, 'variant': variant, 'outcome': outcome, 'fields': fields},
         ))
 
     def get_analytics_zones(
@@ -13319,6 +14614,7 @@ class AdminClient(BaseClient):
         channel: str | NotGiven = NOT_GIVEN,
         experiment: str | NotGiven = NOT_GIVEN,
         variant: str | NotGiven = NOT_GIVEN,
+        outcome: Literal['converted', 'not_converted'] | NotGiven = NOT_GIVEN,
         fields: str | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """See what clicking each element on a page is worth.
@@ -13347,6 +14643,8 @@ class AdminClient(BaseClient):
             channel: Only visits from this channel, for example Organic Search.
             experiment: With variant: only visits in one A/B test's variant (the test's key).
             variant: With experiment: the variant's name.
+            outcome: Only visits that converted (converted) or didn't (not_converted) in the dates, by
+                the website's own goals.
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
         """
@@ -13354,7 +14652,7 @@ class AdminClient(BaseClient):
             'GET',
             '/clients/{client}/tracked-sites/{website}/analytics/zones',
             path={'client': client, 'website': website},
-            query={'range': range, 'start': start, 'end': end, 'page': page, 'device': device, 'channel': channel, 'experiment': experiment, 'variant': variant, 'fields': fields},
+            query={'range': range, 'start': start, 'end': end, 'page': page, 'device': device, 'channel': channel, 'experiment': experiment, 'variant': variant, 'outcome': outcome, 'fields': fields},
         ))
 
     def create_analytics_heatmap_link(
@@ -13370,6 +14668,7 @@ class AdminClient(BaseClient):
         channel: str | NotGiven = NOT_GIVEN,
         experiment: str | NotGiven = NOT_GIVEN,
         variant: str | NotGiven = NOT_GIVEN,
+        outcome: Literal['converted', 'not_converted'] | NotGiven = NOT_GIVEN,
         compare: dict[str, Any] | NotGiven = NOT_GIVEN,
         extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
@@ -13393,8 +14692,9 @@ class AdminClient(BaseClient):
             channel: Only visits from this channel.
             experiment: With variant: an A/B test's key.
             variant: With experiment: the variant's name.
+            outcome: Only visits that converted or didn't, by the website's own goals.
             compare: Optional second side (B): any of range, start, end, device, channel, experiment,
-                variant; the rest are A's.
+                variant, outcome; the rest are A's.
             extra: Further fields for the body.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
@@ -13402,7 +14702,7 @@ class AdminClient(BaseClient):
             'POST',
             '/clients/{client}/tracked-sites/{website}/analytics/heatmap-link',
             path={'client': client, 'website': website},
-            body={'page': page, 'range': range, 'start': start, 'end': end, 'device': device, 'channel': channel, 'experiment': experiment, 'variant': variant, 'compare': compare}, has_body=True,
+            body={'page': page, 'range': range, 'start': start, 'end': end, 'device': device, 'channel': channel, 'experiment': experiment, 'variant': variant, 'outcome': outcome, 'compare': compare}, has_body=True,
             extra=extra,
             takes_key=True, idempotency_key=idempotency_key,
         ))
@@ -13999,6 +15299,194 @@ class AdminClient(BaseClient):
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
+    def get_analytics_replay_friction(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """List the problems session recordings show again and again.
+
+        The website's friction list, made each night from the last 7 days of session recordings (Session replay
+        add-on): rage and dead clicks on the same element, the same script error, the same form given up on,
+        each on one page and seen by at least 5 different visitors. Each row has `id`, `kind`, `what`, `page`,
+        `label`, `visits`, `visitors`, `converted`, `est_conversions_lost`, `est_revenue_at_risk` (an estimate
+        in the website's currency, not attribution), `trend` and `samples` (recordings to watch). Empty until
+        the first nightly run.
+
+        GET /clients/{client}/tracked-sites/{website}/analytics/replays/friction
+        Who can use it: anyone signed in.
+
+        Args:
+            website: The website's ID (MS-XXXXXXXX), from List a client's websites with Analytics on.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/tracked-sites/{website}/analytics/replays/friction',
+            path={'client': client, 'website': website},
+            query={'fields': fields},
+        ))
+
+    def explain_analytics_replay_friction(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        cluster: str,
+        refresh: bool | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Explain one recording problem with AI.
+
+        Claude reads one problem from the friction list and the timelines of up to 5 recordings that hit it, and
+        says what visitors were trying to do, where it breaks, the likely cause and fixes. Script error texts,
+        visitor IDs, addresses and typed text are never sent. Uses AI Services; the answer is kept a week. The
+        answer is written by AI at the caller's request and can contain mistakes: check anything important
+        before relying on it. Metric Sensei isn't responsible for decisions based on AI-written content.
+
+        POST /clients/{client}/tracked-sites/{website}/analytics/replays/friction/explain
+        Who can use it: anyone signed in.
+
+        Args:
+            website: The website's ID (MS-XXXXXXXX), from List a client's websites with Analytics on.
+            cluster: The problem's id from the friction list.
+            refresh: Ask again instead of returning the saved answer.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/tracked-sites/{website}/analytics/replays/friction/explain',
+            path={'client': client, 'website': website},
+            body={'cluster': cluster, 'refresh': refresh}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def list_analytics_replay_playlists(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """List a website's replay playlists.
+
+        Saved, named sets of recording filters. Open one by listing replays with its `filters`: new recordings
+        show up on their own.
+
+        GET /clients/{client}/tracked-sites/{website}/analytics/replays/playlists
+        Who can use it: anyone signed in.
+
+        Args:
+            website: The website's ID (MS-XXXXXXXX), from List a client's websites with Analytics on.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/tracked-sites/{website}/analytics/replays/playlists',
+            path={'client': client, 'website': website},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_analytics_replay_playlists(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> Iterator[Any]:
+        """Every item of list_analytics_replay_playlists, fetching page after page (List a website's replay
+        playlists).
+
+        GET /clients/{client}/tracked-sites/{website}/analytics/replays/playlists
+
+        Args:
+            website: The website's ID (MS-XXXXXXXX), from List a client's websites with Analytics on.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_analytics_replay_playlists, None, {
+            'client': client,
+            'website': website,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    def save_analytics_replay_playlist(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        name: str,
+        filters: dict[str, Any],
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Save recording filters as a playlist.
+
+        Keeps the filters under a name (at most 50 a website). Only the replay list's own filters are kept
+        (range, start, end, page, entry_page, device, browser, country, channel, goal, new_visitor, min_seconds,
+        max_seconds, signal, sort, error, element); visitor and drill-down filters can't be kept.
+
+        POST /clients/{client}/tracked-sites/{website}/analytics/replays/playlists
+        Who can use it: anyone signed in.
+
+        Args:
+            website: The website's ID (MS-XXXXXXXX), from List a client's websites with Analytics on.
+            name: The playlist's name (up to 80 characters).
+            filters: The filters, as the replay list takes them.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/tracked-sites/{website}/analytics/replays/playlists',
+            path={'client': client, 'website': website},
+            body={'name': name, 'filters': filters}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def change_analytics_replay_playlist(
+        self,
+        client: t.ClientId,
+        website: str,
+        playlist: str,
+        *,
+        action: Literal['rename', 'delete'],
+        name: str | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Rename or delete a replay playlist.
+
+        With action rename and a name, renames it; with action delete, deletes it. Its maker or a client or
+        agency admin may.
+
+        POST /clients/{client}/tracked-sites/{website}/analytics/replays/playlists/{playlist}
+        Who can use it: anyone signed in.
+
+        Args:
+            website: The website's ID (MS-XXXXXXXX), from List a client's websites with Analytics on.
+            playlist: The playlist's id, from the list.
+            action: rename or delete.
+            name: With rename: the new name.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/tracked-sites/{website}/analytics/replays/playlists/{playlist}',
+            path={'client': client, 'website': website, 'playlist': playlist},
+            body={'action': action, 'name': name}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
     def list_analytics_experiments(
         self,
         client: t.ClientId,
@@ -14382,6 +15870,35 @@ class AdminClient(BaseClient):
             query={'fields': fields},
         ))
 
+    def get_click_quality_status(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Whether a website's paid click quality is being counted.
+
+        The status row of a website's Install tab. `counting` is `on`, `off` (switched off for the platform),
+        `no_attribution` (the website doesn't run Attribution's tag) or `older_tag` (its tag, `tag_version`, is
+        older than `min_tag_version`). `last_counted` is the newest UTC hour in the last 48 hours with a likely
+        invalid paid click, or null. `help` is the help article's ID. The counts themselves are the Analytics
+        report `paid_click_quality`.
+
+        GET /clients/{client}/tracked-sites/{website}/click-quality
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/tracked-sites/{website}/click-quality',
+            path={'client': client, 'website': website},
+            query={'fields': fields},
+        ))
+
     def save_smart_event(
         self,
         client: t.ClientId,
@@ -14518,6 +16035,219 @@ class AdminClient(BaseClient):
             '/clients/{client}/tracked-sites/{website}/analytics/media-mix/run',
             path={'client': client, 'website': website},
             takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def list_analytics_lift_tests(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> t.ListAnalyticsLiftTestsResponse:
+        """List a website's lift tests.
+
+        The website's geo lift tests (newest first) with each one's result so far: what the held-back ads
+        brought, the lift, iROAS or cost per extra conversion with 80% ranges, the p-value from comparison sets,
+        the verdict once final and the nightly checks. Also the latest test designs and whether a design run is
+        going (`status`), the linked ad networks, the channels to pick, the lengths and carryovers allowed and
+        the limits. Metric Sensei only plans and measures: switching ads off and on again is done in the ad
+        platform. `state` is ready, switched_off or example (made-up tests, read-only). Client admins only.
+
+        GET /clients/{client}/tracked-sites/{website}/analytics/lift-tests
+        Who can use it: anyone signed in.
+
+        Args:
+            website: The website's ID (MS-XXXXXXXX), from List a client's websites with Analytics on.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('t.ListAnalyticsLiftTestsResponse', self._call(
+            'GET',
+            '/clients/{client}/tracked-sites/{website}/analytics/lift-tests',
+            path={'client': client, 'website': website},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_analytics_lift_tests(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> Iterator[Any]:
+        """Every item of list_analytics_lift_tests, fetching page after page (List a website's lift tests).
+
+        GET /clients/{client}/tracked-sites/{website}/analytics/lift-tests
+
+        Args:
+            website: The website's ID (MS-XXXXXXXX), from List a client's websites with Analytics on.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_analytics_lift_tests, None, {
+            'client': client,
+            'website': website,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    def save_analytics_lift_test(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        design_id: str,
+        index: int,
+        name: str,
+        start: str,
+        days: int,
+        carryover: int | NotGiven = NOT_GIVEN,
+        network: str | NotGiven = NOT_GIVEN,
+        spend_held: float | NotGiven = NOT_GIVEN,
+        notes: str | NotGiven = NOT_GIVEN,
+        use_in_media_mix: bool | NotGiven = NOT_GIVEN,
+        accept_low_confidence: bool | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Save a lift test from a design.
+
+        Saves one design (`design_id` and `index` from List a website's lift tests) as a test: the held regions,
+        comparison regions and weights are copied from the stored design, never taken from the request. The
+        first day is tomorrow or later and within 28 days of the design; the length is 21 to 42 days in whole
+        weeks. Refuses a test whose regions and days overlap another one, more than 3 running or 30 kept tests,
+        and a length with too few expected results to judge. A low-confidence choice (the design, or at the
+        length saved a replayed false-alarm rate over 15% or a smallest lift found above the lift expected)
+        needs `accept_low_confidence`; its result is shown but never used in Media Mix. Without `spend_held` the
+        iROAS uses an estimate and the test is never used in Media Mix. Client admins only.
+
+        POST /clients/{client}/tracked-sites/{website}/analytics/lift-tests
+        Who can use it: anyone signed in.
+
+        Args:
+            website: The website's ID (MS-XXXXXXXX), from List a client's websites with Analytics on.
+            design_id: The design run's ID.
+            index: Which design of the run (from 0).
+            name: The test's name (up to 80 characters).
+            start: The first day the ads are off, yyyy-mm-dd, in the website's time zone.
+            days: The length: 21, 28, 35 or 42 days.
+            carryover: Days after the test still counted: 0, 7 or 14 (default 7).
+            network: The linked ad network whose ads are paused (its key), for the iROAS.
+            spend_held: What would have been spent in the held regions, in the website's currency.
+            notes: Notes (up to 300 characters).
+            use_in_media_mix: Use the final result in Media Mix (default true).
+            accept_low_confidence: Needed to save a low-confidence choice (see above).
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/tracked-sites/{website}/analytics/lift-tests',
+            path={'client': client, 'website': website},
+            body={'design_id': design_id, 'index': index, 'name': name, 'start': start, 'days': days, 'carryover': carryover, 'network': network, 'spend_held': spend_held, 'notes': notes, 'use_in_media_mix': use_in_media_mix, 'accept_low_confidence': accept_low_confidence}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def design_analytics_lift_test(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        channel: str,
+        expected_lift: float | NotGiven = NOT_GIVEN,
+        pins: list[str] | NotGiven = NOT_GIVEN,
+        excluded: list[str] | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> t.DesignAnalyticsLiftTestResponse:
+        """Design a lift test.
+
+        Starts designing lift tests in the background (a minute or two): from half a year of regional results,
+        up to three sets of regions to hold out for the channel, each with the smallest lift it finds and its
+        false-alarm rate at each length, and the likely cost of the test. Read List a website's lift tests until
+        `status` is no longer running. At most 5 a day per website, one at a time. Client admins only.
+
+        POST /clients/{client}/tracked-sites/{website}/analytics/lift-tests/design
+        Who can use it: anyone signed in.
+
+        Args:
+            website: The website's ID (MS-XXXXXXXX), from List a client's websites with Analytics on.
+            channel: The paid channel whose ads will be switched off (one of `channels`).
+            expected_lift: The share of results you think the channel's ads bring, 0.05 to 0.30 (default
+                0.10).
+            pins: Region codes (such as US-TX) that must be held, up to 20.
+            excluded: Region codes to leave out, up to 20.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('t.DesignAnalyticsLiftTestResponse', self._call(
+            'POST',
+            '/clients/{client}/tracked-sites/{website}/analytics/lift-tests/design',
+            path={'client': client, 'website': website},
+            body={'channel': channel, 'expected_lift': expected_lift, 'pins': pins, 'excluded': excluded}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def update_analytics_lift_test(
+        self,
+        client: t.ClientId,
+        website: str,
+        test: str,
+        *,
+        name: str | NotGiven = NOT_GIVEN,
+        start: str | NotGiven = NOT_GIVEN,
+        days: int | NotGiven = NOT_GIVEN,
+        carryover: int | NotGiven = NOT_GIVEN,
+        network: str | NotGiven = NOT_GIVEN,
+        spend_held: float | NotGiven = NOT_GIVEN,
+        notes: str | NotGiven = NOT_GIVEN,
+        use_in_media_mix: bool | NotGiven = NOT_GIVEN,
+        accept_low_confidence: bool | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Change a lift test.
+
+        Changes a test's name, notes, typed spend held back and Media Mix use at any time, also once it is final
+        (a spend typed then redoes the iROAS; the measured result never changes); the network until it is final;
+        the first day and carryover only before it starts; the length in whole weeks until it is final, every
+        change recorded, and a change after the start marks the result low confidence (shown, never used in
+        Media Mix). Client admins only.
+
+        PUT /clients/{client}/tracked-sites/{website}/analytics/lift-tests/{test}
+        Who can use it: anyone signed in.
+
+        Args:
+            website: The website's ID (MS-XXXXXXXX), from List a client's websites with Analytics on.
+            test: The lift test's ID, from List a website's lift tests.
+            accept_low_confidence: Needed when a new length is low confidence (judged like a save); a
+                length with too few results is refused.
+        """
+        return cast('dict[str, Any]', self._call(
+            'PUT',
+            '/clients/{client}/tracked-sites/{website}/analytics/lift-tests/{test}',
+            path={'client': client, 'website': website, 'test': test},
+            body={'name': name, 'start': start, 'days': days, 'carryover': carryover, 'network': network, 'spend_held': spend_held, 'notes': notes, 'use_in_media_mix': use_in_media_mix, 'accept_low_confidence': accept_low_confidence}, has_body=True,
+        ))
+
+    def delete_analytics_lift_test(self, client: t.ClientId, website: str, test: str) -> None:
+        """Delete a lift test.
+
+        Deletes the test and its stored results; Media Mix stops using it at its next estimate. Client admins
+        only.
+
+        DELETE /clients/{client}/tracked-sites/{website}/analytics/lift-tests/{test}
+        Who can use it: anyone signed in.
+
+        Args:
+            website: The website's ID (MS-XXXXXXXX), from List a client's websites with Analytics on.
+            test: The lift test's ID, from List a website's lift tests.
+        """
+        return cast('None', self._call(
+            'DELETE',
+            '/clients/{client}/tracked-sites/{website}/analytics/lift-tests/{test}',
+            path={'client': client, 'website': website, 'test': test},
         ))
 
     def list_analytics_smart_events(
@@ -15514,9 +17244,15 @@ class AdminClient(BaseClient):
         event: str | NotGiven = NOT_GIVEN,
         model: str | NotGiven = NOT_GIVEN,
         window: int | NotGiven = NOT_GIVEN,
+        channel_windows: str | NotGiven = NOT_GIVEN,
+        lifetime: str | NotGiven = NOT_GIVEN,
         accounting: str | NotGiven = NOT_GIVEN,
         conversion: str | NotGiven = NOT_GIVEN,
         models: str | NotGiven = NOT_GIVEN,
+        network: str | NotGiven = NOT_GIVEN,
+        export: Literal['full', 'google_claim'] | NotGiven = NOT_GIVEN,
+        calibrate: str | NotGiven = NOT_GIVEN,
+        claimed: str | NotGiven = NOT_GIVEN,
         fields: str | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """Get a standard Analytics report.
@@ -15559,31 +17295,54 @@ class AdminClient(BaseClient):
         last touch and whether it was a first-time buyer), `ad_performance` (ad spend from every linked ad
         network (Google, Meta, Microsoft, TikTok, LinkedIn, Pinterest, Snapchat, Reddit, Amazon, Walmart, MNTN)
         against the credit our own model gives each campaign: ROAS, cost per conversion and CAC; `by` is
-        campaign (default) or platform; spend is read with your own access) and `business_overview` (revenue,
-        orders, average order, first-time and returning buyers, and with ad spend MER and CAC; one row per day),
-        `attribution_channels` (Attribution's channel table: each channel with its campaigns and each campaign's
-        ads in `children`; credited conversions, revenue, first-time and returning buyers, first-time share,
-        average order and, where ad accounts are linked, spend, ROAS, CAC and cost per conversion; spend no
-        visit's campaign carried is listed under "<network> (no visits matched)"; spend that couldn't be read is
-        null, never 0, and `spend_known` says so), `attribution_overview` (the shared Overview answer: `tiles`,
-        `trend` of the top channels, `attention` for the channels that moved most, `next_steps`, plus `quadrant`
-        (CAC against ROAS per channel with spend) and `movers`; it compares with the period before unless
-        `compare` says otherwise) and `attribution_coverage` (per conversion segment how many conversions came
-        with a visit before them, and with a linked Shopify store how many of its orders the tag saw, listing up
-        to 50 it didn't in `store.untracked`; a share is null when there is nothing to count). `orders` rows
-        also carry `segment` and `match` (strong, soft or unknown). `model_comparison` takes `models`: up to
-        three models, comma separated, to show only those. They take `model` (last, last_non_direct (default),
-        first, linear, position, time_decay), `window` (1, 7, 14, 30 (default), 60 or 90 days), `accounting`
-        (cash (default): on the conversion's day; accrual: on the day of the visit that earned the credit) and
-        `conversion` (an event name; a segment: purchase, forms, chats, calls or crm; all, every conversion
-        except CRM leads; or auto (default): purchases when the dates hold any, else all; a website with no
-        event goal of its own counts its form submits, chat leads and generate_lead as conversions). Calls and
-        CRM leads are the client's linked calls and leads (CallRail, RingCentral, Salesforce, HubSpot, Neos,
-        Meta and Google lead forms), each crediting only its visitor's first and last visit, and Call Tracking's
-        calls, crediting the visit that showed the number. Every answer's `conversion` is what was counted (for
-        auto: purchase or all), not the value sent, and Credit by source's rows and totals carry `segments`, the
-        credited conversions per segment (purchase, forms, chats, calls, crm, other). A visitor who refused
-        cookies is counted for one day only, so their route holds that day's visits.
+        campaign (default), platform, or ad_group or ad (Google ad groups and Meta ad sets and ads, from the IDs
+        the visits' links carried, with `campaign` and `totals.unmatched`); spend is read with your own access)
+        and `business_overview` (revenue, orders, average order, first-time and returning buyers, and with ad
+        spend MER and CAC; one row per day), `attribution_channels` (Attribution's channel table: each channel
+        with its campaigns and each campaign's ads in `children`; credited conversions, revenue, first-time and
+        returning buyers, first-time share, average order and, where ad accounts are linked, spend, ROAS, CAC
+        and cost per conversion; spend no visit's campaign carried is listed under "<network> (no visits
+        matched)"; spend that couldn't be read is null, never 0, and `spend_known` says so),
+        `attribution_overview` (the shared Overview answer: `tiles`, `trend` of the top channels, `attention`
+        for the channels that moved most, `next_steps`, plus `quadrant` (CAC against ROAS per channel with
+        spend) and `movers`; it compares with the period before unless `compare` says otherwise) and
+        `attribution_coverage` (per conversion segment how many conversions came with a visit before them, and
+        with a linked Shopify store how many of its orders the tag saw, listing up to 50 it didn't in
+        `store.untracked`; a share is null when there is nothing to count; while switch `untagged_orders` is on,
+        `store.no_session` is the "Orders with no tag session" estimate: online store orders only,
+        `without_session` of `orders`, `weeks` oldest first, `left_out` other orders, `said_no` cookieless
+        visits and conversions beside it, never added to totals). `email_sms` (when switched on) lists email and
+        SMS platforms with their campaigns and flows in `children`: credited conversions and revenue under the
+        model, `touched`, `first_touch`, `new_share`, and `claimed_revenue`, the platform's own number (Klaviyo
+        only; null with `claimed_status` when unknown, never 0, and unknown for a channel with any failed read),
+        plus `by_kind` totals, `claimed_unmatched` and `claimed_reason` (no_person, not_linked, skipped, failed,
+        partial, or empty when read in full; with partial the failed channels and `totals.claimed_revenue` are
+        null); `claimed=false` skips the platform's reads. `orders` rows also carry `segment` and `match`
+        (strong, soft or unknown). `model_comparison` takes `models`: up to three models, comma separated, to
+        show only those (default: the six click models). They take `model` (last, last_non_direct (default),
+        first, linear, position, time_decay; where the platform has them on: data_driven (attribution reports
+        and ad_performance): credit by each source's removal effect over the converting paths, like linear below
+        100 conversions and then `data_driven_fallback`; clicks_views (attribution_models, model_comparison,
+        attribution_channels): last non-direct plus, by channel, the networks' view-through conversions moved
+        from Direct and Organic, shared by their claims and at most half, with `views` and `modeled`),
+        `calibrate` (attribution_models by channel, last_non_direct, 30 days, purchases: each channel where only
+        one network's clicks land, that network measured, scaled by the website's Media Mix estimate when it is
+        ready and not low confidence, factor capped at 3, totals included, with `calibrated`), `window` (1, 7,
+        14, 30 (default), 60 or 90 days; `channel_windows=1` instead gives each channel its own days from the
+        tag rules' lookback per channel, when that switch is on, and answers window "custom"; `lifetime=1` adds
+        each buyer's lifetime first marketing touch before the path, purchases only and cash accounting only,
+        when that switch is on, and answers window "lifetime" with `lifetime` coverage; `orders` marks that
+        touch `lifetime_first`), `accounting` (cash (default): on the conversion's day; accrual: on the day of
+        the visit that earned the credit) and `conversion` (an event name; a segment: purchase, forms, chats,
+        calls or crm; all, every conversion except CRM leads; or auto (default): purchases when the dates hold
+        any, else all; a website with no event goal of its own counts its form submits, chat leads and
+        generate_lead as conversions). Calls and CRM leads are the client's linked calls and leads (CallRail,
+        RingCentral, Salesforce, HubSpot, Neos, Meta and Google lead forms), each crediting only its visitor's
+        first and last visit, and Call Tracking's calls, crediting the visit that showed the number. Every
+        answer's `conversion` is what was counted (for auto: purchase or all), not the value sent, and Credit by
+        source's rows and totals carry `segments`, the credited conversions per segment (purchase, forms, chats,
+        calls, crm, other). A visitor who refused cookies is counted for one day only, so their route holds that
+        day's visits.
 
         Store, ad and CRM reports, read from the stored data of the sources linked to the website (its Analytics
         setting `sources`) with your own access, so they need a person's token. Each answers `totals`, `rows`,
@@ -15594,9 +17353,13 @@ class AdminClient(BaseClient):
         `ltv_12m`, an estimate while `ltv_12m_is_estimate` is true; with item costs also `gm_ltv_90`,
         `gm_ltv_365` and `gm_ltv_to_date`, the same in gross margin), `repurchase_rate`, `product_ltv`,
         `time_between_orders`, `product_journeys` (what people buy next), `bought_together`, `rfm_groups`
-        (customers grouped by how recently, how often and how much they buy), `stock_cover` (days of stock left
-        at the current sales rate), `subscriptions` (the store's subscription orders only: subscribers, new,
-        lost and churn by month), `profitability` (by day: net sales, cost of goods from real item costs, gross
+        (customers grouped by how recently, how often and how much they buy), `predicted_value` (customers in
+        bands of estimated spend in the next 12 months, BG/NBD and Gamma-Gamma or a rough cohort estimate, named
+        in `model` and `model_label` with `model_reason` for the fallback; `state` is ready, no_customers,
+        not_enough_data, too_large or too_slow, with `reason` when it isn't ready; bands and totals only; 404
+        `not_available` until the platform switch `audience_sync` is on), `stock_cover` (days of stock left at
+        the current sales rate), `subscriptions` (the store's subscription orders only: subscribers, new, lost
+        and churn by month), `profitability` (by day: net sales, cost of goods from real item costs, gross
         margin and its rate, CM1 (`margin`: after shipping, payment fees, handling and other costs), CM2
         (`contribution_margin`: after ad spend, when an ad account is linked), net profit after monthly
         expenses, and `cost_coverage`, the share of units sold that had a real cost; the rest use the
@@ -15684,17 +17447,25 @@ class AdminClient(BaseClient):
         spend, CPC, the network's own visits, conversions, value and view-through with its window, next to our
         tag's visits, key events, revenue and ROAS; for MNTN also verified visits, visits after a seen ad and
         households; a number a network doesn't report is null and named in `not_offered`), `claimed_vs_real`
-        (what each network claims against what our tag credits, and MNTN's claimed orders, clicked or viewed,
-        matched to the store's real orders), `new_vs_returning` (purchases by the last ad network touch, new
-        against returning customers, cost per new customer; `window`), `halo_lift` (daily spend against direct
-        and organic visits with the correlation at lags of 0 to 7 days), `frequency_reach` (MNTN impressions,
-        households, frequency and visit rate by `by`: campaign, publisher or creative; Meta's average daily
-        reach), `time_to_convert` (days and visits from first touch to conversion by the last touch's `by`, in
-        buckets; `window`, `conversion`), `profit_roas` (ROAS after the cost of goods),
-        `cost_per_qualified_lead` (Lead Progression's leads, qualified and won by first visit campaign or
-        channel, with costs), `creative_fatigue` (campaigns whose weekly click-through rate fell),
-        `tagging_audit` (spend with no visits, campaign spellings, untagged paid visits) and `change_marks`
-        (campaign starts, stops and spend jumps as chart markers in `marks`).
+        (what each network claims against what our tag credits, and with `model` (and `window`) also what that
+        multi-touch model credits each network, and MNTN's claimed orders, clicked or viewed, matched to the
+        store's real orders), `new_vs_returning` (purchases by the last ad network touch, new against returning
+        customers, cost per new customer; `window`), `halo_lift` (daily spend against direct and organic visits
+        with the correlation at lags of 0 to 7 days), `frequency_reach` (MNTN impressions, households, frequency
+        and visit rate by `by`: campaign, publisher or creative; Meta's average daily reach), `time_to_convert`
+        (days and visits from first touch to conversion by the last touch's `by`, in buckets; `window`,
+        `conversion`), `profit_roas` (ROAS after the cost of goods), `cost_per_qualified_lead` (Lead
+        Progression's leads, qualified and won by first visit campaign or channel, with costs),
+        `creative_fatigue` (campaigns whose weekly click-through rate fell), `tagging_audit` (spend with no
+        visits, campaign spellings, untagged paid visits) and `change_marks` (campaign starts, stops and spend
+        jumps as chart markers in `marks`), and `paid_click_quality` (likely invalid paid clicks per network and
+        campaign, unverified and in UTC days: the network's ad clicks (null when no ad account is connected or
+        the network doesn't report them, never 0), clicks counted as bots by reason (`ua` bot user agent, `dc`
+        cloud network, `crawler` known crawler), automated browsers (`wd`), no-interaction visits and `share`
+        likely invalid; "(other)" is its own row and the per-reason columns leave it out; `state` is ok,
+        no_paid_clicks, older_tag or no_attribution; `partial` true when part couldn't be read; `network` keeps
+        one network, `export` full or google_claim adds `export` with the CSV (Google rows one per campaign and
+        UTC day); answers 404 `not_available` while the platform switch is off).
 
         `ad_lift` (Ad-driven lift): the direct visits, organic-search visits and branded searches the client's
         ads brought, by ad channel (Google Ads YouTube, Display/Demand Gen/PMax, Search; Meta; MNTN TV) and by
@@ -15721,8 +17492,8 @@ class AdminClient(BaseClient):
                 user_acquisition, landing_pages, tech, purchase_journey, checkout_journey, items, coupons,
                 promotions, transactions, site_search, address_parameters, captured_events, time_of_day,
                 hourly, attribution_overview, attribution_channels, attribution_coverage,
-                attribution_models, model_comparison, conversion_paths, orders, ad_performance or
-                business_overview.
+                attribution_models, model_comparison, conversion_paths, orders, ad_performance,
+                business_overview or email_sms.
             filter: Only visits with these source values, as JSON such as [["channel", "Paid Search"]].
                 Traffic acquisition only, by a source field, on our own numbers.
             range: The date range: today, yesterday, this_week, last_week, last_7_days, last_14_days,
@@ -15754,11 +17525,25 @@ class AdminClient(BaseClient):
             q: Only rows containing this text. time_of_day and hourly: the one group (with `by`) to
                 answer for.
             event: hourly: only this event's count per hour.
-            model: Multi-touch reports: last, last_non_direct, first, linear, position or time_decay.
+            model: Multi-touch reports: last, last_non_direct, first, linear, position or time_decay;
+                data_driven and clicks_views where the platform has them on and the report credits them.
             window: Multi-touch reports: 1, 7, 14, 30, 60 or 90 days.
+            channel_windows: Multi-touch reports: send 1 to give each channel its own lookback (the tag
+                rules' channel_windows) instead of window; needs the Lookback per channel switch.
+            lifetime: Multi-touch reports: send 1 to add each buyer's lifetime first marketing touch
+                (purchases only; organic, referral and direct first visits are never kept) before the 90-day
+                path, instead of window; cash accounting only; needs the Lifetime first marketing touch
+                switch. Answers window "lifetime" and `lifetime` {purchases, found, share, note}.
             accounting: Multi-touch reports: cash or accrual.
             conversion: Multi-touch reports: the conversion event to credit, or all.
             models: model_comparison: up to three models, comma separated, to show only those.
+            network: paid_click_quality: only this ad network (google, microsoft, meta, tiktok,
+                linkedin, x, snapchat, pinterest or reddit).
+            export: paid_click_quality: full or google_claim, to add the CSV (unverified, UTC days) as
+                `export`.
+            calibrate: attribution_models by channel: send 1 to scale each channel one ad network's
+                clicks land in by the stored Media Mix estimate (Last Non-Direct, 30 days, purchases only).
+            claimed: email_sms: false skips reading the platform's own claimed revenue.
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
         """
@@ -15766,7 +17551,7 @@ class AdminClient(BaseClient):
             'GET',
             '/clients/{client}/tracked-sites/{website}/analytics/reports/{report_name}',
             path={'client': client, 'website': website, 'report_name': report_name},
-            query={'filter': filter, 'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'data': data, 'by': by, 'device': device, 'test': test, 'platform': platform, 'sort': sort, 'raw': raw, 'limit': limit, 'q': q, 'event': event, 'model': model, 'window': window, 'accounting': accounting, 'conversion': conversion, 'models': models, 'fields': fields},
+            query={'filter': filter, 'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'data': data, 'by': by, 'device': device, 'test': test, 'platform': platform, 'sort': sort, 'raw': raw, 'limit': limit, 'q': q, 'event': event, 'model': model, 'window': window, 'channel_windows': channel_windows, 'lifetime': lifetime, 'accounting': accounting, 'conversion': conversion, 'models': models, 'network': network, 'export': export, 'calibrate': calibrate, 'claimed': claimed, 'fields': fields},
         ))
 
     def get_agency_optimizer_summary(
@@ -15949,6 +17734,398 @@ class AdminClient(BaseClient):
             path={'agency': agency, 'client': client},
             takes_key=True, idempotency_key=idempotency_key,
         ))
+
+    def list_agency_tasks(
+        self,
+        agency: t.AgencyId,
+        *,
+        status: Literal['open', 'todo', 'doing', 'done', 'all'] | NotGiven = NOT_GIVEN,
+        assignee: str | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """List an agency's tasks.
+
+        The agency's tasks you may see, by due date: tasks with no client and those of clients you can open,
+        with the clients and people for filters. Open tasks only unless `status` is `done` or `all`; a page at a
+        time (`limit`, `cursor`). Agency members only (its admins and users); a task with a client only for
+        those who can open that client. 404 while agency tasks are off.
+
+        GET /agencies/{agency}/dashboards/tasks
+        Who can use it: anyone signed in.
+
+        Args:
+            assignee: `me`, `none` or a username.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/agencies/{agency}/dashboards/tasks',
+            path={'agency': agency},
+            query={'status': status, 'assignee': assignee, 'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_agency_tasks(
+        self,
+        agency: t.AgencyId,
+        *,
+        status: Literal['open', 'todo', 'doing', 'done', 'all'] | NotGiven = NOT_GIVEN,
+        assignee: str | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> Iterator[Any]:
+        """Every item of list_agency_tasks, fetching page after page (List an agency's tasks).
+
+        GET /agencies/{agency}/dashboards/tasks
+
+        Args:
+            assignee: `me`, `none` or a username.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_agency_tasks, None, {
+            'agency': agency,
+            'status': status,
+            'assignee': assignee,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    def create_agency_task(
+        self,
+        agency: t.AgencyId,
+        *,
+        title: str | NotGiven = NOT_GIVEN,
+        notes: str | NotGiven = NOT_GIVEN,
+        assignee: str | NotGiven = NOT_GIVEN,
+        due: str | NotGiven = NOT_GIVEN,
+        status: Literal['todo', 'doing', 'done'] | NotGiven = NOT_GIVEN,
+        repeat: Literal['none', 'weekly', 'monthly'] | NotGiven = NOT_GIVEN,
+        link: t.CreateAgencyTaskLink | NotGiven = NOT_GIVEN,
+        version: int | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Add an agency task with no client.
+
+        A to-do for the agency's people. For a task about one client use the client's address below; a client is
+        never taken from the body. Agency members only (its admins and users); a task with a client only for
+        those who can open that client. 404 while agency tasks are off.
+
+        POST /agencies/{agency}/dashboards/tasks
+        Who can use it: anyone signed in.
+
+        Args:
+            title: One line.
+            notes: Plain text.
+            assignee: A username of an agency member who can open the task's client, or empty for
+                nobody.
+            due: YYYY-MM-DD, or empty.
+            repeat: Marking a repeating task done makes the next one; needs a due date.
+            link: A report or dashboard by ID (never an address).
+            version: The version you read: refused if someone saved since.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/agencies/{agency}/dashboards/tasks',
+            path={'agency': agency},
+            body={'title': title, 'notes': notes, 'assignee': assignee, 'due': due, 'status': status, 'repeat': repeat, 'link': link, 'version': version}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def get_agency_task(self, agency: t.AgencyId, task: str, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
+        """Get one agency task.
+
+        Agency members only (its admins and users); a task with a client only for those who can open that
+        client. 404 while agency tasks are off.
+
+        GET /agencies/{agency}/dashboards/tasks/{task}
+        Who can use it: anyone signed in.
+
+        Args:
+            task: The task's ID.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/agencies/{agency}/dashboards/tasks/{task}',
+            path={'agency': agency, 'task': task},
+            query={'fields': fields},
+        ))
+
+    def update_agency_task(
+        self,
+        agency: t.AgencyId,
+        task: str,
+        *,
+        title: str | NotGiven = NOT_GIVEN,
+        notes: str | NotGiven = NOT_GIVEN,
+        assignee: str | NotGiven = NOT_GIVEN,
+        due: str | NotGiven = NOT_GIVEN,
+        status: Literal['todo', 'doing', 'done'] | NotGiven = NOT_GIVEN,
+        repeat: Literal['none', 'weekly', 'monthly'] | NotGiven = NOT_GIVEN,
+        link: t.UpdateAgencyTaskLink | NotGiven = NOT_GIVEN,
+        no_client: bool | NotGiven = NOT_GIVEN,
+        version: int | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Change an agency task.
+
+        Only the fields you send change. `no_client: true` makes it a task with no client. Marking a repeating
+        task done makes the next one. Agency members only (its admins and users); a task with a client only for
+        those who can open that client. 404 while agency tasks are off.
+
+        PUT /agencies/{agency}/dashboards/tasks/{task}
+        Who can use it: anyone signed in.
+
+        Args:
+            task: The task's ID.
+            title: One line.
+            notes: Plain text.
+            assignee: A username of an agency member who can open the task's client, or empty for
+                nobody.
+            due: YYYY-MM-DD, or empty.
+            repeat: Marking a repeating task done makes the next one; needs a due date.
+            link: A report or dashboard by ID (never an address).
+            no_client: Make it a task with no client.
+            version: The version you read: refused if someone saved since.
+        """
+        return cast('dict[str, Any]', self._call(
+            'PUT',
+            '/agencies/{agency}/dashboards/tasks/{task}',
+            path={'agency': agency, 'task': task},
+            body={'title': title, 'notes': notes, 'assignee': assignee, 'due': due, 'status': status, 'repeat': repeat, 'link': link, 'no_client': no_client, 'version': version}, has_body=True,
+        ))
+
+    def delete_agency_task(self, agency: t.AgencyId, task: str) -> None:
+        """Delete an agency task.
+
+        Deletes it for real. Its maker or an agency admin; a task Metric Sensei made, an agency admin.
+
+        DELETE /agencies/{agency}/dashboards/tasks/{task}
+        Who can use it: anyone signed in.
+
+        Args:
+            task: The task's ID.
+        """
+        return cast('None', self._call(
+            'DELETE',
+            '/agencies/{agency}/dashboards/tasks/{task}',
+            path={'agency': agency, 'task': task},
+        ))
+
+    def list_agency_client_tasks(
+        self,
+        agency: t.AgencyId,
+        client: t.ClientId,
+        *,
+        status: Literal['open', 'todo', 'doing', 'done', 'all'] | NotGiven = NOT_GIVEN,
+        assignee: str | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """List one client's agency tasks.
+
+        The agency's tasks about this client, open ones unless `status` is `done` or `all`, a page at a time
+        (`limit`, `cursor`). 404 when you can't open the client. Agency members only (its admins and users); a
+        task with a client only for those who can open that client. 404 while agency tasks are off.
+
+        GET /agencies/{agency}/dashboards/clients/{client}/tasks
+        Who can use it: anyone signed in.
+
+        Args:
+            assignee: `me`, `none` or a username.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/agencies/{agency}/dashboards/clients/{client}/tasks',
+            path={'agency': agency, 'client': client},
+            query={'status': status, 'assignee': assignee, 'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_agency_client_tasks(
+        self,
+        agency: t.AgencyId,
+        client: t.ClientId,
+        *,
+        status: Literal['open', 'todo', 'doing', 'done', 'all'] | NotGiven = NOT_GIVEN,
+        assignee: str | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> Iterator[Any]:
+        """Every item of list_agency_client_tasks, fetching page after page (List one client's agency tasks).
+
+        GET /agencies/{agency}/dashboards/clients/{client}/tasks
+
+        Args:
+            assignee: `me`, `none` or a username.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_agency_client_tasks, None, {
+            'agency': agency,
+            'client': client,
+            'status': status,
+            'assignee': assignee,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    def create_agency_client_task(
+        self,
+        agency: t.AgencyId,
+        client: t.ClientId,
+        *,
+        title: str | NotGiven = NOT_GIVEN,
+        notes: str | NotGiven = NOT_GIVEN,
+        assignee: str | NotGiven = NOT_GIVEN,
+        due: str | NotGiven = NOT_GIVEN,
+        status: Literal['todo', 'doing', 'done'] | NotGiven = NOT_GIVEN,
+        repeat: Literal['none', 'weekly', 'monthly'] | NotGiven = NOT_GIVEN,
+        link: t.CreateAgencyClientTaskLink | NotGiven = NOT_GIVEN,
+        version: int | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Add an agency task about one client.
+
+        The client comes from the address only. Agency members only (its admins and users); a task with a client
+        only for those who can open that client. 404 while agency tasks are off.
+
+        POST /agencies/{agency}/dashboards/clients/{client}/tasks
+        Who can use it: anyone signed in.
+
+        Args:
+            title: One line.
+            notes: Plain text.
+            assignee: A username of an agency member who can open the task's client, or empty for
+                nobody.
+            due: YYYY-MM-DD, or empty.
+            repeat: Marking a repeating task done makes the next one; needs a due date.
+            link: A report or dashboard by ID (never an address).
+            version: The version you read: refused if someone saved since.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/agencies/{agency}/dashboards/clients/{client}/tasks',
+            path={'agency': agency, 'client': client},
+            body={'title': title, 'notes': notes, 'assignee': assignee, 'due': due, 'status': status, 'repeat': repeat, 'link': link, 'version': version}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def move_agency_task_to_client(
+        self,
+        agency: t.AgencyId,
+        client: t.ClientId,
+        task: str,
+        *,
+        title: str | NotGiven = NOT_GIVEN,
+        notes: str | NotGiven = NOT_GIVEN,
+        assignee: str | NotGiven = NOT_GIVEN,
+        due: str | NotGiven = NOT_GIVEN,
+        status: Literal['todo', 'doing', 'done'] | NotGiven = NOT_GIVEN,
+        repeat: Literal['none', 'weekly', 'monthly'] | NotGiven = NOT_GIVEN,
+        link: t.MoveAgencyTaskToClientLink | NotGiven = NOT_GIVEN,
+        version: int | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Change an agency task and move it to this client.
+
+        As changing a task, and the task becomes this client's (you must be able to open it; the person assigned
+        is checked again). Agency members only (its admins and users); a task with a client only for those who
+        can open that client. 404 while agency tasks are off.
+
+        PUT /agencies/{agency}/dashboards/clients/{client}/tasks/{task}
+        Who can use it: anyone signed in.
+
+        Args:
+            task: The task's ID.
+            title: One line.
+            notes: Plain text.
+            assignee: A username of an agency member who can open the task's client, or empty for
+                nobody.
+            due: YYYY-MM-DD, or empty.
+            repeat: Marking a repeating task done makes the next one; needs a due date.
+            link: A report or dashboard by ID (never an address).
+            version: The version you read: refused if someone saved since.
+        """
+        return cast('dict[str, Any]', self._call(
+            'PUT',
+            '/agencies/{agency}/dashboards/clients/{client}/tasks/{task}',
+            path={'agency': agency, 'client': client, 'task': task},
+            body={'title': title, 'notes': notes, 'assignee': assignee, 'due': due, 'status': status, 'repeat': repeat, 'link': link, 'version': version}, has_body=True,
+        ))
+
+    def get_agency_client_portal(self, agency: t.AgencyId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
+        """See the agency's client portal address and email sender.
+
+        The agency's own address for its clients' shared links, report pages and sign-in (`host`), and its own
+        email sender (`sender`). Each has a `state` (`pending`, `live`, `failed`, `removing`, `stopped`,
+        `elsewhere` and, for the sender, `lapsed`), the DNS records to add (`host.cname`, `host.validation`,
+        `sender.records`) and a `note` in words when something needs the agency's attention. `sender.paused`
+        names why sending stopped (`bounces` or `complaints`); `sender.health` gives the last 7 days' sends and
+        rates against the limits. For the agency's own admins. Not found while the client portal isn't available
+        yet.
+
+        GET /agencies/{agency}/client-portal
+        Who can use it: the agency's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/agencies/{agency}/client-portal',
+            path={'agency': agency},
+            query={'fields': fields},
+        ))
+
+    def set_agency_client_portal(
+        self,
+        agency: t.AgencyId,
+        *,
+        host: str | NotGiven = NOT_GIVEN,
+        sender: t.SetAgencyClientPortalSender | None | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Set the agency's client portal address or email sender.
+
+        `host` is an address on the agency's own domain (for example `reports.agency.com`; "" removes it).
+        `sender` is `{name, local, domain}` (mail goes from `"name" <local@domain>`; null removes it). Leave
+        either out to keep it. Answers the same as the GET, with the DNS records to add. Custom addresses are
+        free.
+
+        PUT /agencies/{agency}/client-portal
+        Who can use it: the agency's admins.
+        """
+        return cast('dict[str, Any]', self._call(
+            'PUT',
+            '/agencies/{agency}/client-portal',
+            path={'agency': agency},
+            body={'host': host, 'sender': sender}, has_body=True,
+        ))
+
+    def remove_agency_client_portal(self, agency: t.AgencyId) -> None:
+        """Stop using the agency's own address and email sender.
+
+        Links and mail go back to Metric Sensei's address and sender (mail stays held while sending is paused).
+
+        DELETE /agencies/{agency}/client-portal
+        Who can use it: the agency's admins.
+        """
+        return cast('None', self._call('DELETE', '/agencies/{agency}/client-portal', path={'agency': agency}))
 
     def get_optimizer_access(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
         """See what you may do in a client's Website Optimizer.
@@ -17849,6 +20026,9 @@ class AdminClient(BaseClient):
         schedule: dict[str, Any] | NotGiven = NOT_GIVEN,
         kind: Literal['overview', 'routine'] | NotGiven = NOT_GIVEN,
         prompt: str | NotGiven = NOT_GIVEN,
+        preset: Literal['', 'spend_leaks', 'creative_fatigue', 'tracking_gaps', 'budget_pacing'] | NotGiven = NOT_GIVEN,
+        only_findings: bool | NotGiven = NOT_GIVEN,
+        budget: float | NotGiven = NOT_GIVEN,
         run_now: bool | NotGiven = NOT_GIVEN,
         extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
@@ -17856,9 +20036,11 @@ class AdminClient(BaseClient):
         """Create a Business overview.
 
         Makes a private overview for you and schedules its first run. Send `name`, `goal` and `schedule`;
-        `run_now: true` also writes the first report now. AI Services must be on for the client. The answer is
-        written by AI at the caller's request and can contain mistakes: check anything important before relying
-        on it. Metric Sensei isn't responsible for decisions based on AI-written content.
+        `run_now: true` also writes the first report now. AI Services must be on for the client. A routine is
+        `kind: routine` with a `prompt`, or a scheduled AI audit with a `preset` (one client's routines only,
+        not an agency's). The answer is written by AI at the caller's request and can contain mistakes: check
+        anything important before relying on it. Metric Sensei isn't responsible for decisions based on
+        AI-written content.
 
         POST /clients/{client}/overviews
         Who can use it: anyone signed in.
@@ -17877,7 +20059,21 @@ class AdminClient(BaseClient):
                 (0-23, local), timezone (e.g. America/New_York), paused?}.
             kind: overview (the default) or routine: a saved request that runs on the schedule and keeps
                 its answers.
-            prompt: A routine's request (what to ask each run), up to 2,000 characters.
+            prompt: A routine's request (what to ask each run), up to 2,000 characters. Optional with a
+                `preset` (the preset's own request is used).
+            preset: A routine only: start it from a scheduled AI audit (only while audits are available:
+                Get the choices for a new Business overview has `choices.audits.on` and the presets).
+                spend_leaks (ad spend with no conversions or far too dear), creative_fatigue (falling
+                click-through with rising frequency), tracking_gaps (goals, revenue or conversions that
+                stopped while visits held), budget_pacing (spend this month against `budget`). The run saves
+                findings instead of a report. "" turns a saved audit back into a plain routine. Every audit
+                run uses the client's AI Services tokens, including runs that find nothing and runs that
+                fail, with a lower cap a run than a Business overview's (`choices.audits.run_cap_usd`).
+            only_findings: An audit only (default true): send no email and no Slack or Teams post when a
+                run finds nothing (it is still kept, as "Nothing found"). A run that couldn't check because
+                data isn't connected ("Needs data") is always sent.
+            budget: budget_pacing only, and required for it: the monthly ad budget in the client's
+                currency, above 0.
             run_now: Write the first report now too.
             extra: Further fields for the body.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
@@ -17886,7 +20082,7 @@ class AdminClient(BaseClient):
             'POST',
             '/clients/{client}/overviews',
             path={'client': client},
-            body={'name': name, 'goal': goal, 'schedule': schedule, 'kind': kind, 'prompt': prompt, 'run_now': run_now}, has_body=True,
+            body={'name': name, 'goal': goal, 'schedule': schedule, 'kind': kind, 'prompt': prompt, 'preset': preset, 'only_findings': only_findings, 'budget': budget, 'run_now': run_now}, has_body=True,
             extra=extra,
             takes_key=True, idempotency_key=idempotency_key,
         ))
@@ -17901,6 +20097,10 @@ class AdminClient(BaseClient):
 
         The goals, readers, areas, frequencies and weekdays setup offers, and `prefill`: suggested answers taken
         from Website Optimizer's goals when the client has a website there with goals set (else null).
+        `choices.audits` says whether scheduled AI audits are available (`on`) and, when they are, lists the
+        `presets` (value, title, description, the request saved as the routine's prompt, the default frequency,
+        and whether it needs a `budget`), the cap one audit run may use in dollars (`run_cap_usd`), the most one
+        audit can use a month for each frequency (`estimates`), and how audits are billed (`billing`).
 
         GET /clients/{client}/overviews/setup
         Who can use it: anyone signed in.
@@ -17926,7 +20126,12 @@ class AdminClient(BaseClient):
         """Get a Business overview.
 
         The overview, its latest report (the full report and `html`) and its earlier reports (newest first), and
-        whether a run is being written now.
+        whether a run is being written now. A scheduled AI audit (while audits are available) also has `preset`,
+        `preset_title`, `only_findings`, `budget` and the findings marked `done` and `ignored` that still count
+        ({key, text, until} each). Its report's `body` has `outcome` (findings, needs_data or nothing_found),
+        `summary`, `could_not_check` (data it needed that isn't connected) and `findings`: {key, severity (high,
+        medium or low), what, evidence, next_step, page, path (the Metric Sensei page to look into it)} each. A
+        failed audit run says whether it used, and so billed, AI tokens.
 
         GET /clients/{client}/overviews/{overview}
         Who can use it: anyone signed in.
@@ -17952,6 +20157,9 @@ class AdminClient(BaseClient):
         goal: dict[str, Any] | NotGiven = NOT_GIVEN,
         schedule: dict[str, Any] | NotGiven = NOT_GIVEN,
         prompt: str | NotGiven = NOT_GIVEN,
+        preset: Literal['', 'spend_leaks', 'creative_fatigue', 'tracking_gaps', 'budget_pacing'] | NotGiven = NOT_GIVEN,
+        only_findings: bool | NotGiven = NOT_GIVEN,
+        budget: float | NotGiven = NOT_GIVEN,
         version: int | NotGiven = NOT_GIVEN,
         extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
@@ -17976,7 +20184,22 @@ class AdminClient(BaseClient):
                 notes?}. Get the choices for a new Business overview lists them with their labels.
             schedule: {frequency (daily, weekly or monthly), weekday (weekly), day (1-28, monthly), hour
                 (0-23, local), timezone (e.g. America/New_York), paused?}.
-            prompt: A routine's request, up to 2,000 characters.
+            prompt: A routine's request, up to 2,000 characters. Changing `preset` alone replaces the
+                old preset's own request with the new one's (a typed request is kept) and clears the old
+                preset's done and ignored findings.
+            preset: A routine only: start it from a scheduled AI audit (only while audits are available:
+                Get the choices for a new Business overview has `choices.audits.on` and the presets).
+                spend_leaks (ad spend with no conversions or far too dear), creative_fatigue (falling
+                click-through with rising frequency), tracking_gaps (goals, revenue or conversions that
+                stopped while visits held), budget_pacing (spend this month against `budget`). The run saves
+                findings instead of a report. "" turns a saved audit back into a plain routine. Every audit
+                run uses the client's AI Services tokens, including runs that find nothing and runs that
+                fail, with a lower cap a run than a Business overview's (`choices.audits.run_cap_usd`).
+            only_findings: An audit only (default true): send no email and no Slack or Teams post when a
+                run finds nothing (it is still kept, as "Nothing found"). A run that couldn't check because
+                data isn't connected ("Needs data") is always sent.
+            budget: budget_pacing only, and required for it: the monthly ad budget in the client's
+                currency, above 0.
             version: The version you read.
             extra: Further fields for the body.
         """
@@ -17984,7 +20207,7 @@ class AdminClient(BaseClient):
             'PATCH',
             '/clients/{client}/overviews/{overview}',
             path={'client': client, 'overview': overview},
-            body={'name': name, 'goal': goal, 'schedule': schedule, 'prompt': prompt, 'version': version}, has_body=True,
+            body={'name': name, 'goal': goal, 'schedule': schedule, 'prompt': prompt, 'preset': preset, 'only_findings': only_findings, 'budget': budget, 'version': version}, has_body=True,
             extra=extra,
         ))
 
@@ -18260,6 +20483,44 @@ class AdminClient(BaseClient):
             'POST',
             '/clients/{client}/overviews/{overview}/take-over',
             path={'client': client, 'overview': overview},
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def mark_business_overview_finding(
+        self,
+        client: t.ClientId,
+        overview: str,
+        *,
+        key: str,
+        action: Literal['done', 'ignore', 'undo'],
+        report_id: str | NotGiven = NOT_GIVEN,
+        extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Mark a scheduled AI audit's finding as done or ignored.
+
+        A routine started from an audit preset, while audits are available; its owner or a client admin who can
+        see it. `done` keeps a finding out of the audit's next runs for 90 days, `ignore` for 30 days, `undo`
+        brings it back. The finding is named by its `key` in the latest report (or `report_id`); the text kept
+        with the mark comes from that report. Answers with the routine, including its `done` and `ignored`
+        lists.
+
+        POST /clients/{client}/overviews/{overview}/findings
+        Who can use it: anyone signed in.
+
+        Args:
+            overview: A Business overview's ID, from List a client's Business overviews.
+            key: The finding's key, from the audit's report (Get a Business overview).
+            report_id: The report the finding is in (default: the latest).
+            extra: Further fields for the body.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/overviews/{overview}/findings',
+            path={'client': client, 'overview': overview},
+            body={'key': key, 'action': action, 'report_id': report_id}, has_body=True,
+            extra=extra,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -19865,11 +22126,12 @@ class AdminClient(BaseClient):
         with Get a question's answer, by the `ask` this answers (also its `id`). Calls recorded in the days
         without a transcript are counted in `skipped_count`. Every transcript read is written to the change
         history first. Phone and other long numbers are replaced with [number]. The answer is kept a day, for
-        the person who asked only. A client may start 25 questions a UTC day (a question that couldn't be
-        answered doesn't count); `asks` says how many were started today, and one more answers 429 `ask_limit`.
-        AI tokens are billed to AI Services. AI can make mistakes: check anything important. The answer is
-        written by AI at the caller's request and can contain mistakes: check anything important before relying
-        on it. Metric Sensei isn't responsible for decisions based on AI-written content.
+        the person who asked only. There is no daily limit on questions: the same question asked again within 10
+        minutes returns the first answer with `repeat: true` (not billed again), and more requests a minute
+        about one client than the agency's requests-a-minute setting answers 429 `busy` (wait a minute and try
+        again). AI tokens are billed to AI Services. AI can make mistakes: check anything important. The answer
+        is written by AI at the caller's request and can contain mistakes: check anything important before
+        relying on it. Metric Sensei isn't responsible for decisions based on AI-written content.
 
         POST /clients/{client}/calls/ask
         Who can use it: anyone signed in.
@@ -22119,6 +24381,32 @@ class AdminClient(BaseClient):
             query={'fields': fields},
         ))
 
+    def get_conversions_profit(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
+        """Get a client's profit sending status.
+
+        Read-only. Why a profit rule (value mode `profit`) sends or skips: `available` (whether sending profit
+        is switched on for the platform), `share_margins` ({on, by, at}: the client's "Share profit margins with
+        ad platforms" setting, who changed it and when), `can_share_margins` (whether you may turn it on: only a
+        client admin in person on the admin page), `wording` (the text that setting shows), `rules` (the profit
+        rules: [{id, name, status, test}]), `stores` (each Shopify store's cost book: [{source, label, website,
+        linked, cogs_percent, state, built_at, variants}], `state` none, ready or stale), `max_age_days` (how
+        old a cost book may be before it is stale) and `sees_margins` (whether margin figures are shown to you:
+        admins on the admin page or this API; never AI apps). No margin figures are in this answer.
+
+        GET /clients/{client}/conversions/profit
+        Who can use it: anyone signed in.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/conversions/profit',
+            path={'client': client},
+            query={'fields': fields},
+        ))
+
     def list_conversion_rules(
         self,
         client: t.ClientId,
@@ -22179,11 +24467,19 @@ class AdminClient(BaseClient):
 
         Admins only. Saves a draft: nothing is sent until the rule is turned on. Send `rule`: {name,
         description?, trigger: {events, sources?}, conditions?: {match: all|any, items: [{field, op, value}]},
-        value?: {mode, amount, min, max, currency}, hold_hours?, corrections? (send corrections: true unless
-        false; a change that leaves it out keeps it), limits?: {daily_sends, daily_value}, destinations:
-        [{platform, connection, account_id, action}]}. With corrections on, a sent conversion is taken back or
-        restated when its record is cancelled, refunded, lost or changes amount (Google Ads, Microsoft Ads, GA4
-        refunds; other platforms are logged as not supported). Get conversions catalog lists the choices.
+        value?: {mode, amount, min, max, currency, after_fees?, min_coverage?}, hold_hours?, corrections? (send
+        corrections: true unless false; a change that leaves it out keeps it), retract_cancelled? (Calendly:
+        take a sent booking back when it is cancelled, never when rescheduled; true unless false, needs
+        corrections on; a change that leaves it out keeps it), limits?: {daily_sends, daily_value},
+        destinations: [{platform, connection, account_id, action}]}. Value `mode` record, fixed, multiply, lead
+        or none; `profit` (the order's revenue less its cost from the store's cost book) only while sending
+        profit is switched on for the platform (Get conversions profit: `available`) and only for Shopify order
+        events, with `after_fees` (also take off payment and shipping fees, default false) and `min_coverage`
+        (0-100, default 50: the least share of the order's revenue whose cost is known, else the send is
+        skipped). Condition field `new_customer` (the older name `first_order` is saved as `new_customer`). With
+        corrections on, a sent conversion is taken back or restated when its record is cancelled, refunded, lost
+        or changes amount (Google Ads, Microsoft Ads, GA4 refunds; other platforms are logged as not supported).
+        Get conversions catalog lists the choices.
 
         POST /clients/{client}/conversions/rules
         Who can use it: anyone signed in.
@@ -22241,7 +24537,8 @@ class AdminClient(BaseClient):
         """Change a conversion rule.
 
         Admins only. Send the whole `rule` and the `version` you read, so two people editing at once don't
-        overwrite each other. An active rule stays on.
+        overwrite each other. An active rule stays on. The rule's fields, value modes (including `profit`,
+        `after_fees`, `min_coverage`) and the `new_customer` condition are as in Create a conversion rule.
 
         PUT /clients/{client}/conversions/rules/{conversion_rule}
         Who can use it: anyone signed in.
@@ -22292,7 +24589,9 @@ class AdminClient(BaseClient):
 
         Admins only. `status`: active (turns it on: matching events are sent from now on; check its preview
         first), paused or draft. Turning a rule on works only from the admin page or this API, never from AI
-        apps.
+        apps. A profit rule (value mode `profit`) answers 409 `profit_off` while sending profit is switched off
+        for the platform, and 409 `margins_not_shared` until the client's "Share profit margins with ad
+        platforms" setting is on.
 
         POST /clients/{client}/conversions/rules/{conversion_rule}/status
         Who can use it: anyone signed in.
@@ -22386,6 +24685,9 @@ class AdminClient(BaseClient):
         client admin in person on the admin page can take a rule live. A mapping (ID starting with m-) has no
         test mode. `test` answers 409 `test_mode_not_ready` until the platform release carrying test mode has
         finished in every Region; nothing changes and the rule works as it did, so try again after the release.
+        A profit rule (value mode `profit`) answers 409 `profit_off` while sending profit is switched off for
+        the platform, and 409 `margins_not_shared` until the client's "Share profit margins with ad platforms"
+        setting is on.
 
         POST /clients/{client}/conversions/rules/{conversion_rule}/mode
         Who can use it: anyone signed in.
@@ -22477,7 +24779,12 @@ class AdminClient(BaseClient):
         test sends and corrections (`correction: true`: a sent conversion taken back or given a new value after
         a cancel, refund or deal change, with `corrects` naming the original entry). An entry with `test: true`
         comes from a rule in test mode: nothing was sent, status `tested` means it would have been, and
-        `would_send` shows the platform body with its identifiers replaced. No contact details.
+        `would_send` shows the platform body with its identifiers replaced. A profit send (value mode `profit`)
+        has `value_basis` {mode: profit, revenue, cost, fees, coverage, book, value, reason}: margin figures,
+        shown only to admins on the admin page or this API; anyone else gets `value_basis` {mode: profit,
+        hidden: true}, `value` (and `previous_value`) null, no `would_send` and `margins_hidden: true`. An entry
+        whose rule tests `new_customer` has `new_customer` and `customer_check` (how that was found out). No
+        contact details.
 
         GET /clients/{client}/conversions/log
         Who can use it: anyone signed in.
@@ -22683,7 +24990,10 @@ class AdminClient(BaseClient):
         Whether sending is paused for the client, whether only visitors who said yes to ads are sent, whether a
         Meta test code is saved, and the instant lead notices (`lead_notices`). For admins,
         `lead_notice_addresses` says where each other address stands: pending (its owner hasn't confirmed yet,
-        so it gets nothing), confirmed or unsubscribed.
+        so it gets nothing), confirmed or unsubscribed. Profit sending: `share_margins` ({on, by, at}: whether
+        the client shares profit margins with ad platforms, who changed it and when), `profit_available`
+        (whether sending profit is switched on for the platform), `can_share_margins` (whether you may turn
+        sharing on) and `share_margins_wording` (the text the setting shows).
 
         GET /clients/{client}/conversions/settings
         Who can use it: anyone signed in.
@@ -22706,18 +25016,23 @@ class AdminClient(BaseClient):
         paused: bool | NotGiven = NOT_GIVEN,
         require_consent: bool | NotGiven = NOT_GIVEN,
         test_event_code: str | NotGiven = NOT_GIVEN,
+        share_margins: bool | NotGiven = NOT_GIVEN,
         lead_notices: t.UpdateConversionsSettingsLeadNotices | NotGiven = NOT_GIVEN,
         extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """Change offline conversions settings.
 
-        Admins only. Send only what changes: paused, require_consent, test_event_code, lead_notices. Lead
-        notices email the chosen people (sign-in names of people in the client) and addresses the moment a
-        website form sends a new lead (which form, page, where the visitor came from and when; never contact
-        details; spam sends nothing). At most 30 leads an hour and 200 a day are emailed one by one; then one
-        email says notices are paused. An address in `emails` is first sent a confirmation email and gets lead
-        notices only after its owner said yes; every notice to it has a link to stop them. Switching notices on
-        or adding an address needs REST, not an AI app on /mcp.
+        Admins only. Send only what changes: paused, require_consent, test_event_code, lead_notices,
+        share_margins. `share_margins` true (share profit margins with ad platforms, for profit rules) is
+        refused here with 403 `client_admin_in_person`: only one of the client's own admins, signed in on the
+        admin page, can turn it on; it answers 409 `profit_off` while sending profit is switched off for the
+        platform. Any admin may send false, which stops profit sends at once. Lead notices email the chosen
+        people (sign-in names of people in the client) and addresses the moment a website form sends a new lead
+        (which form, page, where the visitor came from and when; never contact details; spam sends nothing). At
+        most 30 leads an hour and 200 a day are emailed one by one; then one email says notices are paused. An
+        address in `emails` is first sent a confirmation email and gets lead notices only after its owner said
+        yes; every notice to it has a link to stop them. Switching notices on or adding an address needs REST,
+        not an AI app on /mcp.
 
         PATCH /clients/{client}/conversions/settings
         Who can use it: anyone signed in.
@@ -22726,6 +25041,8 @@ class AdminClient(BaseClient):
             paused: Pause all sending.
             require_consent: Only send visitors who said yes to ads.
             test_event_code: Meta Events Manager test code.
+            share_margins: Share profit margins with ad platforms. false turns it off; true is refused
+                through this API (403 client_admin_in_person).
             lead_notices: Instant lead notices. Replaces the saved setting.
             extra: Further fields for the body.
         """
@@ -22733,7 +25050,7 @@ class AdminClient(BaseClient):
             'PATCH',
             '/clients/{client}/conversions/settings',
             path={'client': client},
-            body={'paused': paused, 'require_consent': require_consent, 'test_event_code': test_event_code, 'lead_notices': lead_notices}, has_body=True,
+            body={'paused': paused, 'require_consent': require_consent, 'test_event_code': test_event_code, 'share_margins': share_margins, 'lead_notices': lead_notices}, has_body=True,
             extra=extra,
         ))
 
@@ -23283,7 +25600,7 @@ class AdminClient(BaseClient):
         Args:
             days: Days back (1-90, default 30).
             platform: Only this platform (google_ads, meta, microsoft_ads, tiktok, linkedin, pinterest,
-                snapchat, reddit, ga4).
+                snapchat, reddit, x, ga4).
             rule: Only this rule's ID.
             quality: false leaves out the platforms' own views (faster; no call to the platforms).
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
@@ -23444,6 +25761,327 @@ class AdminClient(BaseClient):
             '/clients/{client}/conversions/progression/events',
             path={'client': client},
             query={'limit': limit, 'fields': fields},
+        ))
+
+    def list_conversion_audiences(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """List a client's audiences.
+
+        Audience sync: the client's audiences (counts only: under 100 people a count reads fewer than 100; each
+        list's sync history, people sent and the platform's match rate or size), totals, the ad accounts its own
+        connections may use (Google Ads through Data Manager, Meta ad accounts with whether each accepted Meta's
+        Custom Audience terms, Microsoft Advertising accounts inside its data source's selection), each
+        platform's minimum list size, whether each platform is `available` (Microsoft Advertising isn't yet: it
+        shows a note and takes no audience until its upload format is verified) and whether audience sync is
+        open.
+
+        GET /clients/{client}/conversions/audiences
+        Who can use it: anyone signed in.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/conversions/audiences',
+            path={'client': client},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_conversion_audiences(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> Iterator[Any]:
+        """Every item of list_conversion_audiences, fetching page after page (List a client's audiences).
+
+        GET /clients/{client}/conversions/audiences
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_conversion_audiences, None, {
+            'client': client,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    def create_conversion_audience(
+        self,
+        client: t.ClientId,
+        *,
+        audience: dict[str, Any] | NotGiven = NOT_GIVEN,
+        extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Create an audience (a draft).
+
+        Admins only. A draft never sends anything. Preview it, then turn it on.
+
+        POST /clients/{client}/conversions/audiences
+        Who can use it: anyone signed in.
+
+        Args:
+            audience: name, site_id (one of the client's websites), group (ms_core.audiences: rfm,
+                value_tier, repeat, one_time, lapsed, recent or bought), marketing_only, not_sensitive
+                (bought groups) destinations ([{platform: google_ads, meta, microsoft_ads, pinterest or
+                snapchat, connection, account_id}], only the client's own accounts; adding a platform or an
+                account is for a person, never AI apps) and meta_value (Meta only: a value-based audience
+                that sends each person's predicted 12-month value; fixed once Meta holds the list).
+                not_sensitive and turning meta_value on are for a person, never AI apps. A change that
+                widens an audience that is on (another website or group, marketing_only turned off,
+                meta_value turned on) pauses it (`paused_reason` changed) until a person turns it on again
+                after a new preview. pinterest and snapchat are also accepted (a Snapchat list keeps people
+                180 days; a Pinterest list is made at the first sync, from its first people, and Pinterest
+                needs 2 to 3 days to match it). A Microsoft Advertising, reddit, linkedin or tiktok
+                destination is refused with 409 not_available for now (LinkedIn and TikTok are waiting for
+                the platform to approve our app).
+            extra: Further fields for the body.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/conversions/audiences',
+            path={'client': client},
+            body={'audience': audience}, has_body=True,
+            extra=extra,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def get_conversion_audience(
+        self,
+        client: t.ClientId,
+        conversion_audience: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Get an audience.
+
+        One audience: settings, state, last sync and preview counts (no person's data).
+
+        GET /clients/{client}/conversions/audiences/{conversion_audience}
+        Who can use it: anyone signed in.
+
+        Args:
+            conversion_audience: An audience's ID, from List a client's audiences.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/clients/{client}/conversions/audiences/{conversion_audience}',
+            path={'client': client, 'conversion_audience': conversion_audience},
+            query={'fields': fields},
+        ))
+
+    def update_conversion_audience(
+        self,
+        client: t.ClientId,
+        conversion_audience: str,
+        *,
+        audience: dict[str, Any] | NotGiven = NOT_GIVEN,
+        version: int | NotGiven = NOT_GIVEN,
+        extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Change an audience.
+
+        Admins only. Send the `audience` fields to change and the `version` you read. A new ad account pauses an
+        audience that is on until a person confirms it.
+
+        PUT /clients/{client}/conversions/audiences/{conversion_audience}
+        Who can use it: anyone signed in.
+
+        Args:
+            conversion_audience: An audience's ID, from List a client's audiences.
+            audience: name, site_id (one of the client's websites), group (ms_core.audiences: rfm,
+                value_tier, repeat, one_time, lapsed, recent or bought), marketing_only, not_sensitive
+                (bought groups) destinations ([{platform: google_ads, meta, microsoft_ads, pinterest or
+                snapchat, connection, account_id}], only the client's own accounts; adding a platform or an
+                account is for a person, never AI apps) and meta_value (Meta only: a value-based audience
+                that sends each person's predicted 12-month value; fixed once Meta holds the list).
+                not_sensitive and turning meta_value on are for a person, never AI apps. A change that
+                widens an audience that is on (another website or group, marketing_only turned off,
+                meta_value turned on) pauses it (`paused_reason` changed) until a person turns it on again
+                after a new preview. pinterest and snapchat are also accepted (a Snapchat list keeps people
+                180 days; a Pinterest list is made at the first sync, from its first people, and Pinterest
+                needs 2 to 3 days to match it). A Microsoft Advertising, reddit, linkedin or tiktok
+                destination is refused with 409 not_available for now (LinkedIn and TikTok are waiting for
+                the platform to approve our app).
+            version: The version you read.
+            extra: Further fields for the body.
+        """
+        return cast('dict[str, Any]', self._call(
+            'PUT',
+            '/clients/{client}/conversions/audiences/{conversion_audience}',
+            path={'client': client, 'conversion_audience': conversion_audience},
+            body={'audience': audience, 'version': version}, has_body=True,
+            extra=extra,
+        ))
+
+    def delete_conversion_audience(self, client: t.ClientId, conversion_audience: str) -> None:
+        """Delete an audience.
+
+        Admins only. Its lists are removed from the platforms first (Google Ads lists emptied, Meta custom
+        audiences and Microsoft Advertising customer lists deleted; the audience shows deleting until they are,
+        retried daily), then it is deleted.
+
+        DELETE /clients/{client}/conversions/audiences/{conversion_audience}
+        Who can use it: anyone signed in.
+
+        Args:
+            conversion_audience: An audience's ID, from List a client's audiences.
+        """
+        return cast('None', self._call(
+            'DELETE',
+            '/clients/{client}/conversions/audiences/{conversion_audience}',
+            path={'client': client, 'conversion_audience': conversion_audience},
+        ))
+
+    def preview_conversion_audience(
+        self,
+        client: t.ClientId,
+        conversion_audience: str,
+        *,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Preview an audience.
+
+        Admins only. Counts who would go, read in the background (202); get the audience for its preview: people
+        (or fewer than 100), how many have an explicit yes, how many need the client's confirmation, held back
+        and the expected Analytics data calls a month (billed as Analytics data calls). Nothing is sent.
+
+        POST /clients/{client}/conversions/audiences/{conversion_audience}/preview
+        Who can use it: anyone signed in.
+
+        Args:
+            conversion_audience: An audience's ID, from List a client's audiences.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/conversions/audiences/{conversion_audience}/preview',
+            path={'client': client, 'conversion_audience': conversion_audience},
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def set_conversion_audience_status(
+        self,
+        client: t.ClientId,
+        conversion_audience: str,
+        *,
+        status: str | NotGiven = NOT_GIVEN,
+        version: int | NotGiven = NOT_GIVEN,
+        confirm: bool | NotGiven = NOT_GIVEN,
+        list_use: bool | NotGiven = NOT_GIVEN,
+        microsoft_terms: bool | NotGiven = NOT_GIVEN,
+        platform_terms: bool | NotGiven = NOT_GIVEN,
+        extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Turn an audience on or pause it.
+
+        Admins only. `status`: on or paused. Turning on works only for a person on the admin page or this API,
+        never AI apps, and needs a preview under 7 days old of at least each platform's minimum (100 people;
+        Microsoft Advertising 300), each platform's terms (Google's Customer Match terms on the data source,
+        Meta's Custom Audience terms read from the ad account, Microsoft's Customer Match terms confirmed by the
+        person with `microsoft_terms`, Pinterest's and Snapchat's audience terms confirmed by the person with
+        `platform_terms`; those two also need the data source reconnected with Use for audiences, else 409
+        reconnect), and for a bought group not_sensitive. A destination without its own list consent needs at
+        least 100 people who said yes to lists (409 too_few_yes); Microsoft Advertising, Reddit, LinkedIn and
+        TikTok aren't available yet (409 not_available). An ad account never used before must be confirmed on
+        the admin page itself.
+
+        POST /clients/{client}/conversions/audiences/{conversion_audience}/status
+        Who can use it: anyone signed in.
+
+        Args:
+            conversion_audience: An audience's ID, from List a client's audiences.
+            status: on or paused.
+            version: The version you read.
+            confirm: Admin page only: confirms new ad accounts.
+            list_use: Admin page only: the client may use its customer list for ads without each
+                person's explicit yes.
+            microsoft_terms: A person only: the client accepts Microsoft's Customer Match terms for its
+                Microsoft Advertising accounts (Microsoft offers no way to read this).
+            platform_terms: A person only: the client accepts the audience terms of each Pinterest and
+                Snapchat destination (the platforms offer no way to read this). The terms version is saved
+                on the audience.
+            extra: Further fields for the body.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/conversions/audiences/{conversion_audience}/status',
+            path={'client': client, 'conversion_audience': conversion_audience},
+            body={'status': status, 'version': version, 'confirm': confirm, 'list_use': list_use, 'microsoft_terms': microsoft_terms, 'platform_terms': platform_terms}, has_body=True,
+            extra=extra,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def sync_conversion_audience(
+        self,
+        client: t.ClientId,
+        conversion_audience: str,
+        *,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Sync an audience now.
+
+        Admins only. Starts a sync of an audience that is on (202). It also runs every day by itself. A paused
+        audience (removals only) can be synced by a person on the admin page or this API, never AI apps.
+
+        POST /clients/{client}/conversions/audiences/{conversion_audience}/sync
+        Who can use it: anyone signed in.
+
+        Args:
+            conversion_audience: An audience's ID, from List a client's audiences.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/conversions/audiences/{conversion_audience}/sync',
+            path={'client': client, 'conversion_audience': conversion_audience},
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def confirm_conversion_audience_removals(
+        self,
+        client: t.ClientId,
+        conversion_audience: str,
+        *,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Confirm a large removal.
+
+        Admins only, a person. More than 20 % of an audience of 200 or more left the group in one day: those
+        removals wait for this. Unconfirmed after 3 days the audience pauses.
+
+        POST /clients/{client}/conversions/audiences/{conversion_audience}/confirm-removals
+        Who can use it: anyone signed in.
+
+        Args:
+            conversion_audience: An audience's ID, from List a client's audiences.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/clients/{client}/conversions/audiences/{conversion_audience}/confirm-removals',
+            path={'client': client, 'conversion_audience': conversion_audience},
+            takes_key=True, idempotency_key=idempotency_key,
         ))
 
     def get_agency_branding(self, agency: t.AgencyId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
@@ -34678,6 +37316,87 @@ class AdminClient(BaseClient):
             '/clients/{client}/nms/extscan-watch-settings',
             path={'client': client},
             query={'args': args, 'fields': fields},
+        ))
+
+    def nms_extscan_rule_list(
+        self,
+        client: t.ClientId,
+        *,
+        args: dict[str, Any] | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.NmsExtscanRuleListResponse:
+        """Network Monitoring: extscan rule list.
+
+        Reads the Network Monitoring setup operation `extscan_rule_list` with the same arguments the Network
+        screen sends.
+
+        GET /clients/{client}/nms/extscan-rule-list
+        Who can use it: anyone signed in.
+
+        Args:
+            args: The operation's arguments, each as a query parameter.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.NmsExtscanRuleListResponse', self._call(
+            'GET',
+            '/clients/{client}/nms/extscan-rule-list',
+            path={'client': client},
+            query={'args': args, 'fields': fields},
+        ))
+
+    def nms_extscan_rule_save(
+        self,
+        client: t.ClientId,
+        *,
+        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> t.NmsExtscanRuleSaveResponse:
+        """Network Monitoring: extscan rule save.
+
+        Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
+        `extscan_rule_save` with the same arguments the Network screen sends.
+
+        POST /clients/{client}/nms/extscan-rule-save
+        Who can use it: anyone signed in.
+
+        Args:
+            body: The request body.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('t.NmsExtscanRuleSaveResponse', self._call(
+            'POST',
+            '/clients/{client}/nms/extscan-rule-save',
+            path={'client': client},
+            body=body, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def nms_extscan_rule_delete(
+        self,
+        client: t.ClientId,
+        *,
+        body: dict[str, Any] | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> t.NmsExtscanRuleDeleteResponse:
+        """Network Monitoring: extscan rule delete.
+
+        Client admins, unless it is your own alert contact. Runs the Network Monitoring setup operation
+        `extscan_rule_delete` with the same arguments the Network screen sends.
+
+        POST /clients/{client}/nms/extscan-rule-delete
+        Who can use it: anyone signed in.
+
+        Args:
+            body: The request body.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('t.NmsExtscanRuleDeleteResponse', self._call(
+            'POST',
+            '/clients/{client}/nms/extscan-rule-delete',
+            path={'client': client},
+            body=body, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
         ))
 
     def nms_save_status_page(
