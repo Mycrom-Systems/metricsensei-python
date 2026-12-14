@@ -3000,6 +3000,44 @@ class AdminClient(BaseClient):
             query={'fields': fields},
         ))
 
+    def get_shopify_proxy_status(
+        self,
+        client: t.ClientId,
+        data_source: t.Name,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.GetShopifyProxyStatusResponse:
+        """Whether a Shopify store sends its tracking through the store's own address.
+
+        With all tracking through the store's own address on for the platform, a Shopify store's tag sends its
+        Analytics batches through the store's own address (Shopify's app proxy) as well as its visitor ID call.
+        `in_use` is true when batches came through it in the last 7 days. `counts` gives the batches served, the
+        batches refused by status over the same 7 days (`errors`: 400 broken body, 403 another store's website,
+        404 unknown website, 413 too large, 429 too many a second, 503 hand-over refused; each refused batch
+        went to the tracking address once instead, so nothing was lost) and `last_served_at`. `state` is
+        `in_use` or the first reason it isn't: `switch_off` (not switched on for the platform yet), `custom_app`
+        (the store uses its own custom app), `no_website`, `not_store_host` (the store isn't one of its
+        website's hosts), `own_proxy` (the website uses its own first-party proxy), `analytics_off`,
+        `embed_not_active` (nothing came through in 7 days: check the theme app embed) or `unknown` (the counts
+        couldn't be read). `reasons` lists every reason that applies with its message; `health` there means
+        health data mode stops the customer match and cart token while batches still go. Shopify isn't called
+        and nothing changes.
+
+        GET /clients/{client}/data-sources/{data_source}/shopify-tracking/proxy-status
+        Who can use it: the client's admins.
+
+        Args:
+            data_source: The data source's name.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.GetShopifyProxyStatusResponse', self._call(
+            'GET',
+            '/clients/{client}/data-sources/{data_source}/shopify-tracking/proxy-status',
+            path={'client': client, 'data_source': data_source},
+            query={'fields': fields},
+        ))
+
     def get_blazeo_webhook(
         self,
         client: t.ClientId,
@@ -4995,9 +5033,11 @@ class AdminClient(BaseClient):
         `unsupported`), `message`, the `topics` (each with `on`), `subscriptions` made at the platform (for
         WordPress, the plugin's subscription has `orders` when the Metric Sensei plugin 1.17.0+ sends
         WooCommerce orders from the site's own server, with `order_stats`: `sent`, `failed`, `last_sent`,
-        `last_error`, `last_error_at`; WooCommerce webhooks are then not made for those topics), `manual` setup
-        steps (e.g. the URL and key to paste into a Google Ads lead form), `last_event_at` and `event_count`.
-        Live events are on by default for sources that support them.
+        `last_error`, `last_error_at`; WooCommerce webhooks are then not made for those topics; when that plugin
+        is later turned off or removed, the WooCommerce order subscriptions (`kind` `woo`) have `plugin_off:
+        true` and `message` says to activate it and check again; `update_plugin: true` there means the plugin is
+        too old for orders), `manual` setup steps (e.g. the URL and key to paste into a Google Ads lead form),
+        `last_event_at` and `event_count`. Live events are on by default for sources that support them.
 
         GET /clients/{client}/data-sources/{data_source}/live-events
         Who can use it: the client's admins.
@@ -7724,8 +7764,10 @@ class AdminClient(BaseClient):
 
         Also the agency's AI settings (`ai_new_clients`, the requests a minute per client), the usage alerts of
         the last 30 days (`alerts`: clients whose AI spend on a day was over 3 times their 7-day average and
-        over $10; nothing was blocked) and, for a few weeks after AI Services was turned on for every client,
-        the information line (`notice`). On Free and trials `stop_pct` is each client's share of the month's AI
+        over $10; nothing was blocked), this month's requests asked to wait a minute (`waits`: client, AI
+        feature, day, how many and the last time; recorded only while `waits_recorded` is true, `waits_error`
+        when they couldn't be read) and, for a few weeks after AI Services was turned on for every client, the
+        information line (`notice`). On Free and trials `stop_pct` is each client's share of the month's AI
         before it stops. The answer is written by AI at the caller's request and can contain mistakes: check
         anything important before relying on it. Metric Sensei isn't responsible for decisions based on
         AI-written content.
@@ -8905,22 +8947,31 @@ class AdminClient(BaseClient):
         When a browser comes back without its cookie, the tag can still recognise it by its device signals.
         Accuracy is measured, not assumed: on one in `sample_every` sessions whose browser is known by its
         cookie, the match is also run as if the cookie were gone, and counted as `right`, `wrong` or `none`
-        (found nothing). Over the last `window_days` days, `accuracy` is right / (right + wrong) (null with no
-        checks), and `enough_data` says there are 50 or more such checks. `groups` has one row per tier (`full`:
-        the browser's own signals; `server`: only what the server sees, for browsers that blur their signals
-        such as Safari 26+, Brave and Firefox's privacy mode) and browser family, with its `state`: `measuring`
-        (fewer than `min_checks` checks), `on`, `paused` (accuracy under `min_accuracy`) or `off` (the website's
-        setting), and `merging` (whether such a match is used now). `setting` is the website's `device_matching`
-        (change it with update_tracked_site, `settings.attribution.device_matching`); `gate_on` says the
-        platform pauses matching by measured accuracy; `server_measure_only` true means the `server` tier is
-        measured only and joins no visits, whatever its figure (its state then reads `measuring`) until a second
-        check that catches look-alike devices on one connection is in place. `matches` counts visits recognised
-        by kind in the same days (`exact`, `fuzzy`: the browser's own signals; `recent`: server signals;
-        `would`: a server-signal match only measured, not used), `matches_by_family` the same per browser
-        family, and `off` the sessions where matching didn't run (`consent`: no consent, an opt-out or health
-        data mode; `setting`: the website's setting; `gate`: paused). Counts only, never a visitor. `partial` is
-        true when a part couldn't be read; `updated_at` is when the checks were last added up ("" before the
-        first).
+        (found nothing). Over the last `window_days` days, `accuracy` is right / (right + wrong) as the gate
+        counts them (null with none), and `enough_data` says there are 50 or more. The gate counts the sample
+        checks plus the confirmed outcomes of the wrong-merge check (`merge_check_on`, platform switch
+        `fp_server_merge`): every device-signal match is followed for `outcome_days` days and counted as `wrong`
+        (the matched browser came back from its own device, or the visitor identified as another known person),
+        `right` (the new device itself identified as the person already identified on the matched browser at
+        match time; after an exact match the two devices' signals are the same, so a sign-in can't show which
+        device it came from and those matches always end `silent`) or `silent` (no evidence). `merges` (overall
+        and per group) shows all three; silent ones are never counted as right (`silent_counts_as_right` false).
+        Once the `server` tier merges, one in `hold_back_every` of its matches stays measured only, so its gate
+        keeps seeing wrong merges. `groups` has one row per tier (`full`: the browser's own signals; `server`:
+        only what the server sees, for browsers that blur their signals such as Safari 26+, Brave and Firefox's
+        privacy mode) and browser family, with its `state`: `measuring` (fewer than `min_checks` checks), `on`,
+        `paused` (accuracy under `min_accuracy`) or `off` (the website's setting), and `merging` (whether such a
+        match is used now). `setting` is the website's `device_matching` (change it with update_tracked_site,
+        `settings.attribution.device_matching`); `gate_on` says the platform pauses matching by measured
+        accuracy; `server_measure_only` true means the `server` tier is measured only and joins no visits,
+        whatever its figure (its state then reads `measuring`), until both `gate_on` and `merge_check_on` are
+        true. Each group's `gate_right` and `gate_wrong` are the figures its state is decided on. `matches`
+        counts visits recognised by kind in the same days (`exact`, `fuzzy`: the browser's own signals;
+        `recent`: server signals; `would`: a server-signal match only measured, not used), `matches_by_family`
+        the same per browser family, and `off` the sessions where matching didn't run (`consent`: no consent, an
+        opt-out or health data mode; `setting`: the website's setting; `gate`: paused). Counts only, never a
+        visitor. `partial` is true when a part couldn't be read; `updated_at` is when the checks were last added
+        up ("" before the first).
 
         GET /clients/{client}/tracked-sites/{website}/match-accuracy
         Who can use it: the client's admins, member.
@@ -9151,6 +9202,38 @@ class AdminClient(BaseClient):
         return cast('t.GetCrossDeviceStatusResponse', self._call(
             'GET',
             '/clients/{client}/tracked-sites/{website}/cross-device',
+            path={'client': client, 'website': website},
+            query={'fields': fields},
+        ))
+
+    def get_lifetime_touch_status(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.GetLifetimeTouchStatusResponse:
+        """Whether the website's purchases get their lifetime first marketing touch, and how far back it reaches.
+
+        Lifetime first marketing touch: once the platform has it on, Attribution's nightly build looks up each
+        purchase's first marketing touch ever seen by the tracking tag (an ad, email or campaign link) and the
+        attribution reports offer the Lifetime (First Marketing Touch) window (`lifetime=true`). Read over the
+        last 30 built days. There is nothing to set per client or website: a first touch is never older than the
+        client's visitor-record retention (`retention_months` in update_attribution_settings), and it is skipped
+        for anonymous purchases and for browsers that said no to ads (or, in strict privacy regions, never said
+        yes). Organic search, referral and direct first visits are never kept. Days built before it was turned
+        on have none. Touch paths are built by Analytics, so the client needs Analytics on.
+
+        GET /clients/{client}/tracked-sites/{website}/lifetime-touch
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.GetLifetimeTouchStatusResponse', self._call(
+            'GET',
+            '/clients/{client}/tracked-sites/{website}/lifetime-touch',
             path={'client': client, 'website': website},
             query={'fields': fields},
         ))
@@ -10769,6 +10852,26 @@ class AdminClient(BaseClient):
         check saw the proxy working (else 7). `relays` lists the drop-in relay files that answer on the path
         (without the files, which carry the key).
 
+        The own-domain install (the page loads the tag from the website itself): `recommended` is `own_domain`
+        while the platform recommends it (`switch_on`), else `id_only`. `tag_file` is the tag's file name under
+        the path (default `t.js`) and `tag_file_served` the one the snippet uses (a new name only once a check
+        fetched it through the installed proxy; `t.js` keeps working). `loader` is `file` (an external script
+        tag) or `inline` (a small loader pasted into the page); `own_tag` is the page's snippet for the chosen
+        loader, and `inline` the loader's `code`, `bytes` (at most `max_bytes`, 1,500), its CSP source `sha256`
+        (computed from those exact bytes: it changes when the path, file name or custom domain changes) and
+        `snippet`/`nonce_snippet`. `tag_state` (served, not_found, other) and `csp_state` (none, allows, nonce,
+        hash: what the page's Content-Security-Policy does to the inline loader) are the last check's view. A
+        check that gets no answer from the website (timeout, DNS, connection error, the check running out of
+        time, or the site's server failing with 5xx or 429) keeps the last good `check_state`, `tag_state` and
+        `csp_state` and records the failure with its time as `unknown_at`, `tag_unknown_at` or `csp_unknown_at`
+        ("unknown / couldn't check"). A definite answer that isn't the proxy's (a redirect, 404, another 4xx, a
+        200 page without the check's probe) is an answer: `check_state` becomes `not_reached`, so a removed
+        proxy shows as broken. `paths` lists every address the proxy answers on the website. `routes` counts the
+        last 7 days' sessions by how their ID call reached Metric Sensei (`proxy` the website's own domain,
+        `shop` a Shopify app proxy, `domain` the custom tracking domain, `cdn` our CDN; both Regions added up),
+        or is null when the counts can't be read. Saved settings are listed whether or not the platform
+        recommends the own-domain install.
+
         GET /clients/{client}/tracked-sites/{website}/proxy
         Who can use it: the client's admins.
 
@@ -10789,7 +10892,9 @@ class AdminClient(BaseClient):
         website: str,
         *,
         path: str | NotGiven = NOT_GIVEN,
-        relay: Literal['php', 'node', 'python', 'aspnet', 'java', 'ruby', 'go', 'perl'] | NotGiven = NOT_GIVEN,
+        relay: Literal['php', 'node', 'python', 'aspnet', 'java', 'ruby', 'go', 'perl', 'netlify', 'vercel'] | NotGiven = NOT_GIVEN,
+        tag_file: str | NotGiven = NOT_GIVEN,
+        loader: Literal['file', 'inline'] | NotGiven = NOT_GIVEN,
     ) -> t.EnableSiteProxyResponse:
         """Turn on first-party mode, or make a new proxy key.
 
@@ -10805,17 +10910,57 @@ class AdminClient(BaseClient):
         already answers there. Only the key's hash is kept; a new key stops the old one and forgets the last
         check. WordPress sites with the Metric Sensei plugin turn this on by themselves.
 
+        Own-domain install: `full` holds the setups that also serve the tag (under `t.js` and `tag_file`), its
+        code files and the analytics collector, with `full.tag` as the page's snippet. Set `relay` to `netlify`
+        or `vercel` for a function that serves only the tag and the ID call (code files and analytics stay on
+        the tag's host, since each forwarded call is a paid function call there): `full` then has that function.
+        `tag_file` (letters, digits, `_` or `-`, ending `.js`; never `i.js`, `a.js`, `m.js` or another tool's or
+        library's file name) and `loader` (`file` or `inline`) are kept with a new key when left out;
+        `tag_file_warning` says when something already answers at the new name. After changing `tag_file`,
+        install the new code, then run `check_site_proxy`: the snippet switches to the new name once the check
+        fetched the tag there. `inline` is the inline loader with its CSP hash, as in `get_site_proxy`.
+
         PUT /clients/{client}/tracked-sites/{website}/proxy
         Who can use it: the client's admins.
 
         Args:
-            relay: The drop-in relay file's language, when the website installs one.
+            relay: The drop-in relay file's language, when the website installs one, or
+                `netlify`/`vercel` for a function that serves the tag and the ID call only.
+            tag_file: The tag's file name under the path. Kept when left out.
+            loader: How the page loads the tag: an external script tag (`file`) or the inline loader.
+                Kept when left out.
         """
         return cast('t.EnableSiteProxyResponse', self._call(
             'PUT',
             '/clients/{client}/tracked-sites/{website}/proxy',
             path={'client': client, 'website': website},
-            body={'path': path, 'relay': relay}, has_body=True,
+            body={'path': path, 'relay': relay, 'tag_file': tag_file, 'loader': loader}, has_body=True,
+        ))
+
+    def set_site_proxy_loader(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        loader: Literal['file', 'inline'],
+    ) -> dict[str, Any]:
+        """Choose how the page loads the tag from the website's own domain.
+
+        `loader` is `file` (an external script tag at `<path>/<tag_file>`) or `inline` (a loader of at most
+        1,500 bytes pasted into the page, which loads the tag from the website's own path, then the custom
+        tracking domain, then the CDN, whichever answers first). No new key is made and the installed code
+        stays. The answer is the same as `get_site_proxy`: `own_tag` is the new snippet, and `inline.sha256` the
+        CSP source to add to `script-src` when the page's policy blocks inline scripts (or put
+        `inline.nonce_snippet` in the page with the site's own nonce). 404 while first-party mode is off.
+
+        PATCH /clients/{client}/tracked-sites/{website}/proxy
+        Who can use it: the client's admins.
+        """
+        return cast('dict[str, Any]', self._call(
+            'PATCH',
+            '/clients/{client}/tracked-sites/{website}/proxy',
+            path={'client': client, 'website': website},
+            body={'loader': loader}, has_body=True,
         ))
 
     def disable_site_proxy(self, client: t.ClientId, website: str) -> None:
@@ -10840,8 +10985,13 @@ class AdminClient(BaseClient):
         followed). `state` is `working` (the call reached Metric Sensei with the right key), `wrong_key` (it
         reached us with an old, wrong or missing key), `not_reached` (the address didn't forward it; `message`
         says what it answered), `off` (first-party mode is off) or `not_verified` (no proved host to call).
-        `results` has one entry per host tried. The answer is kept for the Install tab's status
-        (`get_site_proxy` `check_state`).
+        `results` has one entry per host tried, each with `reached` (whether that host answered at all). The
+        answer is kept for the Install tab's status (`get_site_proxy` `check_state`); a `not_reached` that no
+        host answered (timeout, DNS, connection error, 5xx or 429) keeps the last good state and sets
+        `unknown_at` instead. Then, on the best host, one GET of `<path>/<tag_file>` (`tag_state`: `served` when
+        it answers this website's tag, `not_found`, or `other`) and one GET of the home page for its
+        Content-Security-Policy header (`csp_state`: `none`, `allows`, `nonce` or `hash`, what it does to the
+        inline loader), with the same limits; "" when not reached in time.
 
         POST /clients/{client}/tracked-sites/{website}/proxy/check
         Who can use it: the client's admins.
@@ -11361,6 +11511,72 @@ class AdminClient(BaseClient):
             path={'client': client},
             body={'tile': tile, 'date_range': date_range, 'refresh': refresh}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def refine_dashboard(
+        self,
+        client: t.ClientId,
+        *,
+        spec: dict[str, Any],
+        request: str,
+        history: list[str] | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> t.RefineDashboardResponse:
+        """Change a dashboard with AI.
+
+        Send a dashboard (spec v1, saved or not) and what to change in plain words; Claude proposes a changed
+        copy, checked like a save, with the tiles it adds, changes, moves and removes. Nothing is saved: save
+        the copy with save_dashboard or create_dashboard. Refresh, time zone and branding stay as sent. Client
+        dashboards only; needs the dashboard_refine platform switch. Runs as a job: read the answer with
+        get_dashboard_change (`proposed`, `message`, `spec`, `changes`). Each call is one AI answer billed as AI
+        Services tokens, also when the answer is cut off or doesn't check out (called from an AI assistant, in
+        addition to the chat's own tokens). The answer is written by AI at the caller's request and can contain
+        mistakes: check anything important before relying on it. Metric Sensei isn't responsible for decisions
+        based on AI-written content.
+
+        POST /clients/{client}/dashboards/ai/refine
+        Who can use it: anyone signed in.
+
+        Args:
+            spec: The dashboard as it is now (spec v1)
+            request: What to change, in plain words (up to 1000 characters)
+            history: Optional: earlier requests in this editing session (the last three are used)
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('t.RefineDashboardResponse', self._call(
+            'POST',
+            '/clients/{client}/dashboards/ai/refine',
+            path={'client': client},
+            body={'spec': spec, 'request': request, 'history': history}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def get_dashboard_change(
+        self,
+        client: t.ClientId,
+        refine: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.GetDashboardChangeResponse:
+        """Get a dashboard change from AI.
+
+        One Change a dashboard with AI request: `job.status`, then `proposed`, the AI's `message`, the changed
+        `spec` and its `changes` (with the full new text of text tiles under `texts`), or the `message` of a
+        failed request. Kept for an hour; only the person who asked can read it. Nothing is saved.
+
+        GET /clients/{client}/dashboard-changes/{refine}
+        Who can use it: anyone signed in.
+
+        Args:
+            refine: The request's ID, from Change a dashboard with AI.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.GetDashboardChangeResponse', self._call(
+            'GET',
+            '/clients/{client}/dashboard-changes/{refine}',
+            path={'client': client, 'refine': refine},
+            query={'fields': fields},
         ))
 
     def export_dashboard(
@@ -15899,6 +16115,40 @@ class AdminClient(BaseClient):
             query={'fields': fields},
         ))
 
+    def get_tag_widgets(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.GetTagWidgetsResponse:
+        """Which embedded forms and booking widgets the tracking tag counted on a website.
+
+        The list under a website's Attribution › Forms settings. One row per tool the tag counts while the
+        platform switch `tag_widgets` is on (Calendly, Chili Piper, Acuity Scheduling, Typeform, Jotform,
+        Klaviyo sign-up forms): `detected` is true when a booking, response or sign-up from it was counted in
+        the last 35 UTC days, `last_seen` the newest UTC day with one (null when none), `events_7d` how many
+        were counted in the last 7 UTC days, today included (counts are up to an hour behind). A widget on a
+        page that nobody used is not recorded, so it shows as not detected. `state` is `off` (the platform
+        switch), `no_attribution` (the website doesn't run Attribution's tag), `setting_off` (the website's
+        "Count form submits" or "Count embedded forms and booking widgets" setting is off; `count_submits` and
+        `count_widgets` say which), `unknown` (the counts couldn't be read; `note` says why), `nothing_yet` or
+        `counting`. Read-only: counts only, nothing about a visitor. `help` is the help article's ID.
+
+        GET /clients/{client}/tracked-sites/{website}/widgets
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.GetTagWidgetsResponse', self._call(
+            'GET',
+            '/clients/{client}/tracked-sites/{website}/widgets',
+            path={'client': client, 'website': website},
+            query={'fields': fields},
+        ))
+
     def save_smart_event(
         self,
         client: t.ClientId,
@@ -18071,13 +18321,13 @@ class AdminClient(BaseClient):
     def get_agency_client_portal(self, agency: t.AgencyId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
         """See the agency's client portal address and email sender.
 
-        The agency's own address for its clients' shared links, report pages and sign-in (`host`), and its own
-        email sender (`sender`). Each has a `state` (`pending`, `live`, `failed`, `removing`, `stopped`,
-        `elsewhere` and, for the sender, `lapsed`), the DNS records to add (`host.cname`, `host.validation`,
+        The agency's own address for its clients' shared links and report pages (`host`), and its own email
+        sender (`sender`). Each has a `state` (`pending`, `live`, `failed`, `removing`, `stopped`, `elsewhere`
+        and, for the sender, `lapsed`), the DNS records to add (`host.cname`, `host.validation`,
         `sender.records`) and a `note` in words when something needs the agency's attention. `sender.paused`
         names why sending stopped (`bounces` or `complaints`); `sender.health` gives the last 7 days' sends and
-        rates against the limits. For the agency's own admins. Not found while the client portal isn't available
-        yet.
+        rates against the limits. Paused sending stays paused until Metric Sensei support turns it back on. For
+        the agency's own admins. Not found while the client portal isn't available yet.
 
         GET /agencies/{agency}/client-portal
         Who can use it: the agency's admins.
@@ -24364,8 +24614,10 @@ class AdminClient(BaseClient):
     def get_conversions_catalog(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
         """Get what conversion rules can use.
 
-        Event types, fields and operators for conditions, value modes, platforms (with their test modes), and
-        the client's ad connections and data sources.
+        Event types, fields and operators for conditions, value modes, platforms (with their test modes; and,
+        where given, matches: what the platform matches on, help: what each destination field is and where to
+        find it, corrections: why the platform takes no corrections), and the client's ad connections and data
+        sources.
 
         GET /clients/{client}/conversions/catalog
         Who can use it: anyone signed in.
@@ -24389,9 +24641,12 @@ class AdminClient(BaseClient):
         ad platforms" setting, who changed it and when), `can_share_margins` (whether you may turn it on: only a
         client admin in person on the admin page), `wording` (the text that setting shows), `rules` (the profit
         rules: [{id, name, status, test}]), `stores` (each Shopify store's cost book: [{source, label, website,
-        linked, cogs_percent, state, built_at, variants}], `state` none, ready or stale), `max_age_days` (how
-        old a cost book may be before it is stale) and `sees_margins` (whether margin figures are shown to you:
-        admins on the admin page or this API; never AI apps). No margin figures are in this answer.
+        linked, cogs_percent, state, built_at, variants}], `state` none, ready or stale; `can_rebuild`: whether
+        Rebuild a store's cost book takes this store now; `rebuild`: null, or how its last rebuild stands
+        {requested_at, state, next_at}, `state` queued, done or not_built, `next_at` when it may be rebuilt
+        again or empty), `max_age_days` (how old a cost book may be before it is stale), `rebuild_minutes` (how
+        often one store may be rebuilt) and `sees_margins` (whether margin figures are shown to you: admins on
+        the admin page or this API; never AI apps). No margin figures are in this answer.
 
         GET /clients/{client}/conversions/profit
         Who can use it: anyone signed in.
@@ -24405,6 +24660,40 @@ class AdminClient(BaseClient):
             '/clients/{client}/conversions/profit',
             path={'client': client},
             query={'fields': fields},
+        ))
+
+    def rebuild_conversions_cost_book(
+        self,
+        client: t.ClientId,
+        *,
+        store: str,
+        idempotency_key: str | None = None,
+    ) -> t.RebuildConversionsCostBookResponse:
+        """Rebuild a store's cost book.
+
+        Admins only. Builds one Shopify store's cost book (its daily product cost snapshot, which profit rules
+        use) again now instead of waiting for the daily run, for example after product costs changed. Send
+        `store`: the store's data source name from Get conversions profit (`stores[].source`). Only for a store
+        that a profit rule that is on sends from and that a website links (`can_rebuild`); 409 `profit_off`
+        while sending profit is switched off for the platform, 409 `no_profit_rule` or `not_linked` otherwise,
+        404 `not_found` for a name the client has no Shopify store by. At most once per store every 15 minutes
+        (429 `too_soon`). Runs in the background, usually within two minutes: Get conversions profit shows it
+        (`stores[].rebuild.state` queued, then done, or not_built if no new book came; a failed build is
+        reported to us). Sends nothing to any ad platform.
+
+        POST /clients/{client}/conversions/profit/rebuild
+        Who can use it: anyone signed in.
+
+        Args:
+            store: The Shopify store's data source name (Get conversions profit: stores[].source).
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('t.RebuildConversionsCostBookResponse', self._call(
+            'POST',
+            '/clients/{client}/conversions/profit/rebuild',
+            path={'client': client},
+            body={'store': store}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
         ))
 
     def list_conversion_rules(
@@ -24717,7 +25006,9 @@ class AdminClient(BaseClient):
 
         Admins only. Sends the newest matching event of the last 30 days in each platform's test mode (Google
         checks it without recording, Meta shows it under Test events with the saved test code; Microsoft has no
-        test mode). Not billed.
+        test mode; X has no test mode either, so nothing is sent to X: X is asked, reading only, whether the
+        sign-in works, the person may send on the ad account, the event ID belongs to the pixel and X lists that
+        conversion event, and each result's reason says which check failed). Not billed.
 
         POST /clients/{client}/conversions/rules/{conversion_rule}/test
         Who can use it: anyone signed in.
@@ -24783,8 +25074,12 @@ class AdminClient(BaseClient):
         has `value_basis` {mode: profit, revenue, cost, fees, coverage, book, value, reason}: margin figures,
         shown only to admins on the admin page or this API; anyone else gets `value_basis` {mode: profit,
         hidden: true}, `value` (and `previous_value`) null, no `would_send` and `margins_hidden: true`. An entry
-        whose rule tests `new_customer` has `new_customer` and `customer_check` (how that was found out). No
-        contact details.
+        whose rule needs to know whether the order is the customer's first (it tests `new_customer`, or sends
+        the customer type to Google Ads) has `new_customer` (true: new customer, false: returning, null:
+        unknown) and `customer_check` (how that was found out: `record`, the stored order said; `live`, Shopify
+        was asked; `unknown`, it can't be told, e.g. not a Shopify order; `failed`, Shopify couldn't be asked).
+        When Shopify couldn't be asked and the rule's conditions depend on it, the send is `held` and asked
+        again after 15 minutes, with the reason saying so. No contact details.
 
         GET /clients/{client}/conversions/log
         Who can use it: anyone signed in.

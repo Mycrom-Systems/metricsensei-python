@@ -1649,7 +1649,8 @@ class TrackingReport(TypedDict, total=False):
     end: str
     interval: Literal['hour', 'day'] | str
     # sessions, refreshes, submits, new_browsers, returning, recovered, recovered_fuzzy, resent (calls
-    # the tag kept after a failed send and sent again), identified, contact_captured
+    # the tag kept after a failed send and sent again), identified, contact_captured, hash_late (form
+    # submits sent before the tag's hs.js file ran, so only the email hash was kept)
     counts: dict[str, int]
     # browsers, devices, people, households (estimates)
     uniques: dict[str, int]
@@ -1780,6 +1781,26 @@ class AiUsageAlert(TypedDict, total=False):
     emailed: bool
 
 
+class AiWait(TypedDict, total=False):
+    """Requests about one client to one AI feature on one day that were asked to wait a minute because more
+    than the agency's requests a minute came in. Counts and times only.
+    """
+
+    day: str
+    client: ClientId
+    name: str
+    # The AI feature, in words (Sensei, Map with AI, an AI helper, ...).
+    feature: str
+    # The feature's internal name.
+    service: str
+    # How many requests had to wait that day.
+    count: int
+    # The last one's time (UTC).
+    at: str
+    # The requests a minute in force then.
+    per_minute: int
+
+
 class AgencyAiUsageTrial(TypedDict, total=False):
     """The AgencyAiUsageTrial object."""
 
@@ -1872,9 +1893,15 @@ class AgencyAiUsage(TypedDict, total=False):
     runaway_raise_allowed: bool
     clients: list[AgencyAiUsageClientsItem]
     alerts: list[AiUsageAlert]
-    # False while requests asked to wait a minute are not recorded (the alerts are unusual-use days
-    # only).
+    # True while requests asked to wait a minute are recorded (`waits`); false: they aren't recorded
+    # and the alerts are unusual-use days only.
     waits_recorded: bool
+    # This month's requests asked to wait a minute (more than `runaway_per_minute` requests a minute
+    # about one client), one row per UTC day, client and feature, the latest first. Empty while
+    # `waits_recorded` is false.
+    waits: list[AiWait]
+    # Set when the waits couldn't be read (then `waits` is empty but doesn't mean none).
+    waits_error: str
     # The information line shown for a few weeks after AI Services was turned on for every client.
     notice: AgencyAiUsageNotice | None
 
@@ -6836,6 +6863,52 @@ class GetShopifyCustomPixelResponse(TypedDict):
     customer_events_url: str | None
 
 
+class _GetShopifyProxyStatusResponseRequired(TypedDict):
+    """The fields of GetShopifyProxyStatusResponse that are always there."""
+
+    # The store's myshopify.com address
+    shop: str
+    # Whether it is switched on for the platform
+    switch_on: bool
+    in_use: bool
+    state: Literal['in_use', 'switch_off', 'custom_app', 'no_website', 'not_store_host', 'own_proxy', 'analytics_off', 'embed_not_active', 'unknown'] | str
+    reasons: list[GetShopifyProxyStatusResponseReasonsItem]
+    # The last 7 days (null when they couldn't be read)
+    counts: GetShopifyProxyStatusResponseCounts | None
+    window_days: int
+
+
+class GetShopifyProxyStatusResponse(_GetShopifyProxyStatusResponseRequired, total=False):
+    """The GetShopifyProxyStatusResponse object."""
+
+    # The store's website
+    site_id: str | None
+    # That website's domain
+    domain: str | None
+    # True when some of the counts couldn't be read just now
+    partial: bool
+    # The help section's title
+    help: str
+    note: str
+
+
+class GetShopifyProxyStatusResponseReasonsItem(TypedDict, total=False):
+    """The GetShopifyProxyStatusResponseReasonsItem object."""
+
+    code: str
+    message: str
+
+
+class GetShopifyProxyStatusResponseCounts(TypedDict, total=False):
+    """The GetShopifyProxyStatusResponseCounts object."""
+
+    served: int
+    error_total: int
+    # Refused batches by status (400, 403, 404, 413, 429, 503)
+    errors: dict[str, int]
+    last_served_at: str | None
+
+
 class _SetEmailInboxRulesRulesItemRequired(TypedDict):
     """The fields of SetEmailInboxRulesRulesItem that are always there."""
 
@@ -8633,8 +8706,13 @@ class _GetMatchAccuracyResponseRequired(TypedDict):
     min_checks: int
     min_accuracy: float
     sample_every: int
+    merge_check_on: bool
+    hold_back_every: int
+    outcome_days: int
+    silent_counts_as_right: bool
     server_measure_only: bool
     checks: int
+    merges: GetMatchAccuracyResponseMerges
     accuracy: float | None
     enough_data: bool
     groups: list[GetMatchAccuracyResponseGroupsItem]
@@ -8650,6 +8728,14 @@ class GetMatchAccuracyResponse(_GetMatchAccuracyResponseRequired, total=False):
     updated_at: str
 
 
+class GetMatchAccuracyResponseMerges(TypedDict):
+    """The GetMatchAccuracyResponseMerges object."""
+
+    wrong: int
+    right: int
+    silent: int
+
+
 class GetMatchAccuracyResponseGroupsItem(TypedDict):
     """The GetMatchAccuracyResponseGroupsItem object."""
 
@@ -8659,10 +8745,21 @@ class GetMatchAccuracyResponseGroupsItem(TypedDict):
     wrong: int
     none: int
     checks: int
+    merges: GetMatchAccuracyResponseGroupsItemMerges
+    gate_right: int
+    gate_wrong: int
     accuracy: float | None
     enough_data: bool
     state: Literal['measuring', 'on', 'paused', 'off'] | str
     merging: bool
+
+
+class GetMatchAccuracyResponseGroupsItemMerges(TypedDict):
+    """The GetMatchAccuracyResponseGroupsItemMerges object."""
+
+    wrong: int
+    right: int
+    silent: int
 
 
 class GetMatchAccuracyResponseMatches(TypedDict):
@@ -8860,6 +8957,52 @@ class GetCrossDeviceStatusResponse(TypedDict, total=False):
     at: int | None
     # When joined paths were last removed after a "no" or a setting change (Unix seconds)
     stripped_at: int | None
+    # The status in plain words
+    message: str
+
+
+class GetLifetimeTouchStatusResponse(TypedDict, total=False):
+    """The GetLifetimeTouchStatusResponse object."""
+
+    site_id: str
+    domain: str
+    name: str
+    # Whether the platform looks lifetime first touches up yet
+    switch: bool
+    # running: first touches were looked up on some of the last 30 days; empty: looked up, but no
+    # purchase with an order ID yet; not_built: on, but no day looked up yet (`why` not_built); off:
+    # `why` switch, attribution_off or analytics_off; error: the status couldn't be read (`why`
+    # unavailable).
+    state: Literal['running', 'empty', 'not_built', 'off', 'error'] | str
+    why: str | None
+    # First day read (30 days before today)
+    first: str
+    # Last day read (yesterday)
+    last: str
+    # Days in the range read
+    days: int
+    # Days in the range with touch paths
+    days_built: int
+    # Days whose build looked first touches up
+    days_looked_up: int
+    first_looked_up: str | None
+    last_looked_up: str | None
+    # Purchases with an order ID on the looked-up days
+    purchases: int
+    # Purchases whose first marketing touch was found
+    found: int
+    # found / purchases (0 to 1)
+    share: float | None
+    # Purchases whose first touch is older than their 90-day path (the ones Lifetime credits on top)
+    added: int
+    # Purchases whose first touch was already a visit of their path
+    inside: int
+    # Median days from the added first touches to their purchases
+    median_days: int | None
+    # The longest of those
+    oldest_days: int | None
+    # The client's visitor-record retention: how far back a first touch can be
+    retention_months: int
     # The status in plain words
     message: str
 
@@ -9402,9 +9545,66 @@ class GetSiteProxyResponse(_GetSiteProxyResponseRequired, total=False):
     checked_at: str
     # How long Safari keeps the visitor ID: 400 once a check saw the proxy working, else 7.
     safari_days: int
+    # Whether the platform recommends loading the tag from the website's own domain (switch
+    # proxy_default_install).
+    switch_on: bool
+    # What the Install tab puts first.
+    recommended: Literal['own_domain', 'id_only'] | str
+    # The tag's file name under the path (default t.js).
+    tag_file: str
+    # The file name the snippet uses: a new name only once a check fetched it through the proxy.
+    tag_file_served: str
+    # How the page loads the tag.
+    loader: Literal['file', 'inline'] | str
+    # What the last check got at <path>/<tag_file>.
+    tag_state: Literal['', 'served', 'not_found', 'other'] | str
+    # What the page's Content-Security-Policy does to the inline loader, at the last check.
+    csp_state: Literal['', 'none', 'allows', 'nonce', 'hash'] | str
+    # When a check last got no answer from the website for the ID call (timeout, DNS, connection
+    # error, out of time, or a 5xx or 429 from the site's server); `check_state` stays the last good
+    # answer. A definite answer that isn't the proxy's (a redirect, 404, another 4xx, a 200 page
+    # without the check's probe) sets `check_state` to `not_reached` instead. Empty after the next
+    # check that got an answer.
+    unknown_at: str
+    # When a check last couldn't read the tag file; `tag_state` stays the last good answer.
+    tag_unknown_at: str
+    # When a check last couldn't read the home page's headers; `csp_state` stays the last good answer.
+    csp_unknown_at: str
+    # Every address the proxy answers on the website.
+    paths: list[str]
+    # The page's snippet for the own-domain install (external file or inline loader).
+    own_tag: str
+    # The inline loader: code, bytes, max_bytes, its CSP source sha256 (from these exact bytes) and
+    # the snippets.
+    inline: GetSiteProxyResponseInline
+    # Sessions of the last 7 days by how their ID call reached us (proxy, shop, domain, cdn), both
+    # Regions; null when they can't be read.
+    routes: GetSiteProxyResponseRoutes | None
     # The drop-in relay files that answer on this path (one per language; `file` only in the answer
     # that shows the key).
     relays: list[GetSiteProxyResponseRelaysItem]
+
+
+class GetSiteProxyResponseInline(TypedDict, total=False):
+    """The inline loader: code, bytes, max_bytes, its CSP source sha256 (from these exact bytes) and the
+    snippets.
+    """
+
+    code: str
+    bytes: int
+    max_bytes: int
+    sha256: str
+    snippet: str
+    nonce_snippet: str
+
+
+class GetSiteProxyResponseRoutes(TypedDict, total=False):
+    """The GetSiteProxyResponseRoutes object."""
+
+    days: int
+    counts: dict[str, int]
+    other: int
+    labels: dict[str, str]
 
 
 class GetSiteProxyResponseRelaysItem(TypedDict, total=False):
@@ -9444,6 +9644,20 @@ class EnableSiteProxyResponse(_EnableSiteProxyResponseRequired, total=False):
     # Set when a page already answers on a newly chosen path: pick another path, or put the proxy's
     # route first.
     path_warning: str
+    # The tag's file name under the path.
+    tag_file: str
+    # The file name the snippet uses until a check sees the new one.
+    tag_file_served: str
+    # Set when something already answers at a newly chosen tag file name.
+    tag_file_warning: str
+    loader: Literal['file', 'inline'] | str
+    # Every address the proxy answers on the website.
+    paths: list[str]
+    # The inline loader with its CSP hash, as in get_site_proxy.
+    inline: dict[str, Any]
+    # Optional setups that also serve the tag's code files and forward analytics events (`tag` is the
+    # page's snippet for them). Every event then passes through your server or edge.
+    full: EnableSiteProxyResponseFull
     # The drop-in relay files that answer on this path (one per language; `file` only in the answer
     # that shows the key).
     relays: list[EnableSiteProxyResponseRelaysItem]
@@ -9455,9 +9669,25 @@ class EnableSiteProxyResponse(_EnableSiteProxyResponseRequired, total=False):
     apache: str
     # For a website on your own CloudFront distribution, the steps and the viewer-request function.
     cloudfront: EnableSiteProxyResponseCloudfront
-    # Optional setups that also serve the tag's code files and forward analytics events (`tag` is the
-    # page's snippet for them). Every event then passes through your server or edge.
-    full: EnableSiteProxyResponseFull
+
+
+class EnableSiteProxyResponseFull(TypedDict, total=False):
+    """Optional setups that also serve the tag's code files and forward analytics events (`tag` is the
+    page's snippet for them). Every event then passes through your server or edge.
+    """
+
+    tag: str
+    cloudflare_worker: str
+    nginx: str
+    apache: str
+    cloudfront: EnableSiteProxyResponseFullCloudfront
+
+
+class EnableSiteProxyResponseFullCloudfront(TypedDict, total=False):
+    """The EnableSiteProxyResponseFullCloudfront object."""
+
+    steps: list[str]
+    function: str
 
 
 class EnableSiteProxyResponseRelaysItem(TypedDict, total=False):
@@ -9480,25 +9710,6 @@ class EnableSiteProxyResponseCloudfront(TypedDict, total=False):
     function: str
 
 
-class EnableSiteProxyResponseFull(TypedDict, total=False):
-    """Optional setups that also serve the tag's code files and forward analytics events (`tag` is the
-    page's snippet for them). Every event then passes through your server or edge.
-    """
-
-    tag: str
-    cloudflare_worker: str
-    nginx: str
-    apache: str
-    cloudfront: EnableSiteProxyResponseFullCloudfront
-
-
-class EnableSiteProxyResponseFullCloudfront(TypedDict, total=False):
-    """The EnableSiteProxyResponseFullCloudfront object."""
-
-    steps: list[str]
-    function: str
-
-
 class CheckSiteProxyResponse(TypedDict, total=False):
     """The CheckSiteProxyResponse object."""
 
@@ -9506,7 +9717,26 @@ class CheckSiteProxyResponse(TypedDict, total=False):
     message: str
     host: str
     path: str
+    # Whether the best host answered at all (false for a timeout, DNS or connection error, 5xx or
+    # 429).
+    reached: bool
     results: list[dict[str, Any]]
+
+
+class RefineDashboardResponse(TypedDict, total=False):
+    """The RefineDashboardResponse object."""
+
+    # Work that carries on after the answer. Read `status_url` until `status` is `done` or `failed`,
+    # then read `result_url`. Every operation that starts background work answers one.
+    job: Job
+
+
+class GetDashboardChangeResponse(TypedDict, total=False):
+    """The GetDashboardChangeResponse object."""
+
+    # Work that carries on after the answer. Read `status_url` until `status` is `done` or `failed`,
+    # then read `result_url`. Every operation that starts background work answers one.
+    job: Job
 
 
 class RunReportResponse(TypedDict, total=False):
@@ -9641,6 +9871,47 @@ class GetProductCostCoverageResponseMissingItem(TypedDict, total=False):
     title: str
     units: float
     product_id: str
+
+
+class _GetTagWidgetsResponseRequired(TypedDict):
+    """The fields of GetTagWidgetsResponse that are always there."""
+
+    site_id: str
+    state: Literal['off', 'no_attribution', 'setting_off', 'unknown', 'nothing_yet', 'counting'] | str
+    # name (tag_widgets) and on
+    switch: dict[str, Any]
+    widgets: list[GetTagWidgetsResponseWidgetsItem]
+    # recent_days, lookback_days and the first and last UTC day read
+    window: dict[str, Any]
+    as_of: str
+
+
+class GetTagWidgetsResponse(_GetTagWidgetsResponseRequired, total=False):
+    """The GetTagWidgetsResponse object."""
+
+    # The website's Count form submits setting
+    count_submits: bool
+    # The website's Count embedded forms and booking widgets setting
+    count_widgets: bool
+    # Tools detected in the last 35 days
+    detected: int
+    # All the tools' submits in the last 7 days
+    events_7d: int
+    # Why the counts couldn't be read
+    note: str
+    help: str
+
+
+class GetTagWidgetsResponseWidgetsItem(TypedDict, total=False):
+    """The GetTagWidgetsResponseWidgetsItem object."""
+
+    key: str
+    name: str
+    kind: Literal['Booking', 'Form', 'Sign-up form'] | str
+    detected: bool
+    # UTC day, YYYY-MM-DD
+    last_seen: str | None
+    events_7d: int
 
 
 class _SaveSmartEventRuleRequired(TypedDict):
@@ -9921,6 +10192,14 @@ class GetAdReviewResponse(TypedDict, total=False):
 
 class ReviewAdAccountsNowResponse(TypedDict, total=False):
     """The ReviewAdAccountsNowResponse object."""
+
+    # Work that carries on after the answer. Read `status_url` until `status` is `done` or `failed`,
+    # then read `result_url`. Every operation that starts background work answers one.
+    job: Job
+
+
+class RebuildConversionsCostBookResponse(TypedDict, total=False):
+    """The RebuildConversionsCostBookResponse object."""
 
     # Work that carries on after the answer. Read `status_url` until `status` is `done` or `failed`,
     # then read `result_url`. Every operation that starts background work answers one.
