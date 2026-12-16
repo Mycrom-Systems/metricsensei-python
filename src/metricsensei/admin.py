@@ -3038,6 +3038,45 @@ class AdminClient(BaseClient):
             query={'fields': fields},
         ))
 
+    def get_shopify_checkout_status(
+        self,
+        client: t.ClientId,
+        data_source: t.Name,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.GetShopifyCheckoutStatusResponse:
+        """Whether a Shopify store's checkout is recorded for session replay and heatmaps.
+
+        Once checkout recording is on for the platform, the Metric Sensei app's pixel records a Shopify Plus
+        store's checkout and order status pages as blank boxes (page layout, field and button clicks; never
+        text, typed values or card details) and sends heatmap clicks there, only when Shopify reports analytics
+        consent and our region rules allow it. `state` is `on` or the first reason it isn't: `no_website`,
+        `custom_app` (Shopify gives checkout events only to the Metric Sensei app), `switch_off` (not on for the
+        platform yet), `analytics_off`, `setting_off` (the website's `shopify_checkout` Analytics setting is
+        false), `sampling_off` (session replay and heatmaps are both off) or `not_plus`. `reasons` lists every
+        reason that applies with its message. `capture` gives the percent of visits recorded and sending heatmap
+        clicks there (recordings need the Session replay add-on). `plus` and `plan` are read from the store
+        while recording is on for the platform, and are null when they weren't or couldn't be (a plan read is
+        kept for 10 minutes). `last_recorded` is when the website's last checkout recording started (null when
+        none in 30 days) and `recorded` is `yes`, `none` or `unknown`; with `state` `on` and `recorded` `none`,
+        `waiting` says why it shows "No visitors yet" (for example Shopify hasn't given the app checkout access
+        yet). Nothing changes.
+
+        GET /clients/{client}/data-sources/{data_source}/shopify-tracking/checkout-status
+        Who can use it: the client's admins.
+
+        Args:
+            data_source: The data source's name.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.GetShopifyCheckoutStatusResponse', self._call(
+            'GET',
+            '/clients/{client}/data-sources/{data_source}/shopify-tracking/checkout-status',
+            path={'client': client, 'data_source': data_source},
+            query={'fields': fields},
+        ))
+
     def get_blazeo_webhook(
         self,
         client: t.ClientId,
@@ -8765,17 +8804,20 @@ class AdminClient(BaseClient):
         field people stop at, by field name only, never what was typed) and `js_errors` (true by default: count
         script errors visitors hit; false turns either off), `pixel_check` (true by default: on a sample of page
         loads, note which ad and analytics pixels the browser called, by vendor and standard event name only,
-        for the `pixel_check` report), `capture_events` (on by default: the tag also records the custom events
-        the website already sends to its other tools, Google Analytics 4, Google Tag Manager, Adobe Analytics
-        and Tags, Segment, Tealium, Matomo, Mixpanel, Amplitude, PostHog, Heap, Plausible and the Meta and
-        TikTok pixels, under the same names with a `via` parameter naming the tool; events the tag records
-        itself or the website sends it directly are not recorded twice, and nothing about a person is kept. `{}`
-        is on for every tool, `{"enabled": false}` is off, `{"off": ["meta", "tiktok"], "skip": ["event
-        names"]}` leaves out tools (ga4, gtm, adobe, segment, tealium, matomo, mixpanel, amplitude, posthog,
-        heap, plausible, meta, tiktok) or up to 200 event names; the `captured_events` report lists what was
-        recorded), `costs` ({"cogs_percent" (used only for items without a real cost), "shipping_per_order",
-        "shipping_by_country" ({"US": 6.5}: per order, by the order's ship-to country, up to 250),
-        "fee_percent", "fee_per_order", "handling_per_order", "handling_per_unit", "other_per_order",
+        for the `pixel_check` report), `shopify_checkout` (true by default: a website on a Shopify Plus store
+        connected with the Metric Sensei app also records its checkout and order status pages as blank boxes,
+        never text or typed values, with heatmap clicks there, once that is on for the platform;
+        `get_shopify_checkout_status` says whether it is), `capture_events` (on by default: the tag also records
+        the custom events the website already sends to its other tools, Google Analytics 4, Google Tag Manager,
+        Adobe Analytics and Tags, Segment, Tealium, Matomo, Mixpanel, Amplitude, PostHog, Heap, Plausible and
+        the Meta and TikTok pixels, under the same names with a `via` parameter naming the tool; events the tag
+        records itself or the website sends it directly are not recorded twice, and nothing about a person is
+        kept. `{}` is on for every tool, `{"enabled": false}` is off, `{"off": ["meta", "tiktok"], "skip":
+        ["event names"]}` leaves out tools (ga4, gtm, adobe, segment, tealium, matomo, mixpanel, amplitude,
+        posthog, heap, plausible, meta, tiktok) or up to 200 event names; the `captured_events` report lists
+        what was recorded), `costs` ({"cogs_percent" (used only for items without a real cost),
+        "shipping_per_order", "shipping_by_country" ({"US": 6.5}: per order, by the order's ship-to country, up
+        to 250), "fee_percent", "fee_per_order", "handling_per_order", "handling_per_unit", "other_per_order",
         "monthly_expenses" ([{"name", "amount"}], up to 50, spread over each month's days for net profit)}, for
         the profitability, product profitability, weekly gross margin, customer value and payback reports. Real
         item costs come from Shopify's cost per item and from your own Product costs table: a Custom data
@@ -15098,6 +15140,7 @@ class AdminClient(BaseClient):
         entry_page: str | NotGiven = NOT_GIVEN,
         goal: str | NotGiven = NOT_GIVEN,
         new_visitor: bool | NotGiven = NOT_GIVEN,
+        source: Literal['checkout', 'web'] | NotGiven = NOT_GIVEN,
         min_seconds: int | NotGiven = NOT_GIVEN,
         max_seconds: int | NotGiven = NOT_GIVEN,
         sort: Literal['newest', 'frustrated', 'longest', 'revenue'] | NotGiven = NOT_GIVEN,
@@ -15138,6 +15181,8 @@ class AdminClient(BaseClient):
             entry_page: Only visits that started on this page.
             goal: Only visits that reached this goal.
             new_visitor: true for new visitors only, false for returning ones.
+            source: checkout for Shopify checkout recordings only (recorded by the Shopify app's pixel
+                as blank boxes, marked `checkout` on each recording), web for the website's own pages only.
             min_seconds: Only visits at least this long.
             max_seconds: Only visits at most this long.
             sort: newest (default), frustrated, longest or revenue.
@@ -15151,7 +15196,7 @@ class AdminClient(BaseClient):
             'GET',
             '/clients/{client}/tracked-sites/{website}/analytics/replays',
             path={'client': client, 'website': website},
-            query={'range': range, 'start': start, 'end': end, 'page': page, 'signal': signal, 'error': error, 'element': element, 'device': device, 'browser': browser, 'country': country, 'channel': channel, 'entry_page': entry_page, 'goal': goal, 'new_visitor': new_visitor, 'min_seconds': min_seconds, 'max_seconds': max_seconds, 'sort': sort, 'fields': fields, 'limit': limit, 'cursor': cursor},
+            query={'range': range, 'start': start, 'end': end, 'page': page, 'signal': signal, 'error': error, 'element': element, 'device': device, 'browser': browser, 'country': country, 'channel': channel, 'entry_page': entry_page, 'goal': goal, 'new_visitor': new_visitor, 'source': source, 'min_seconds': min_seconds, 'max_seconds': max_seconds, 'sort': sort, 'fields': fields, 'limit': limit, 'cursor': cursor},
         ))
 
     def iter_analytics_replays(
@@ -15173,6 +15218,7 @@ class AdminClient(BaseClient):
         entry_page: str | NotGiven = NOT_GIVEN,
         goal: str | NotGiven = NOT_GIVEN,
         new_visitor: bool | NotGiven = NOT_GIVEN,
+        source: Literal['checkout', 'web'] | NotGiven = NOT_GIVEN,
         min_seconds: int | NotGiven = NOT_GIVEN,
         max_seconds: int | NotGiven = NOT_GIVEN,
         sort: Literal['newest', 'frustrated', 'longest', 'revenue'] | NotGiven = NOT_GIVEN,
@@ -15204,6 +15250,8 @@ class AdminClient(BaseClient):
             entry_page: Only visits that started on this page.
             goal: Only visits that reached this goal.
             new_visitor: true for new visitors only, false for returning ones.
+            source: checkout for Shopify checkout recordings only (recorded by the Shopify app's pixel
+                as blank boxes, marked `checkout` on each recording), web for the website's own pages only.
             min_seconds: Only visits at least this long.
             max_seconds: Only visits at most this long.
             sort: newest (default), frustrated, longest or revenue.
@@ -15228,6 +15276,7 @@ class AdminClient(BaseClient):
             'entry_page': entry_page,
             'goal': goal,
             'new_visitor': new_visitor,
+            'source': source,
             'min_seconds': min_seconds,
             'max_seconds': max_seconds,
             'sort': sort,
@@ -15650,8 +15699,8 @@ class AdminClient(BaseClient):
         """Save recording filters as a playlist.
 
         Keeps the filters under a name (at most 50 a website). Only the replay list's own filters are kept
-        (range, start, end, page, entry_page, device, browser, country, channel, goal, new_visitor, min_seconds,
-        max_seconds, signal, sort, error, element); visitor and drill-down filters can't be kept.
+        (range, start, end, page, entry_page, device, browser, country, channel, goal, new_visitor, source,
+        min_seconds, max_seconds, signal, sort, error, element); visitor and drill-down filters can't be kept.
 
         POST /clients/{client}/tracked-sites/{website}/analytics/replays/playlists
         Who can use it: anyone signed in.
@@ -16147,6 +16196,98 @@ class AdminClient(BaseClient):
             '/clients/{client}/tracked-sites/{website}/widgets',
             path={'client': client, 'website': website},
             query={'fields': fields},
+        ))
+
+    def get_tag_signals(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.GetTagSignalsResponse:
+        """Which tag data a website stopped sending.
+
+        The tag data warnings of one website. Every hour Analytics compares each signal (`tag_visits`: visits
+        the page tag sent, `pixel_visits`: visits the Shopify pixel sent, `recordings`, `clicks`: heatmap
+        clicks) with the website's own last 7 days and flags one that stopped. Only flagged signals are listed,
+        and only while `tag_warnings` is `live` (`off`: the platform switch is off; `quiet`: the check only logs
+        what it would flag). Each flag has a `cause` (`pixel_only`: the page tag is missing but the Shopify
+        pixel still sends visits; `pixel_gone`, `no_recordings`, `no_clicks`), `what` happened and the `fix` in
+        plain words, `since` when it began, `usual_a_day` the usual number, and `muted_until` when a person
+        muted it. Read-only: counts only, nothing about a visitor.
+
+        GET /clients/{client}/tracked-sites/{website}/tag-signals
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.GetTagSignalsResponse', self._call(
+            'GET',
+            '/clients/{client}/tracked-sites/{website}/tag-signals',
+            path={'client': client, 'website': website},
+            query={'fields': fields},
+        ))
+
+    def recheck_tag_signals(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        idempotency_key: str | None = None,
+    ) -> t.RecheckTagSignalsResponse:
+        """Check a website's tag data now.
+
+        Checks this one website's tag signals now and returns every signal's state in `states` (`flag`, `ok`,
+        `not_enough` (too little traffic to judge), `learning` (the check is new or the recording or heatmap
+        setting changed lately), `covered` (another flag is the cause) or `off`). A flag whose signal is back is
+        taken away at once; a new flag waits for the hourly check, which also sends the email. At most once
+        every 5 minutes per website (429 says how long to wait). Needs Analytics on for the website and the tag
+        data warnings switched on.
+
+        POST /clients/{client}/tracked-sites/{website}/tag-signals/recheck
+        Who can use it: the client's admins.
+
+        Args:
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('t.RecheckTagSignalsResponse', self._call(
+            'POST',
+            '/clients/{client}/tracked-sites/{website}/tag-signals/recheck',
+            path={'client': client, 'website': website},
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    def mute_tag_warning(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        signal: Literal['tag_visits', 'pixel_visits', 'recordings', 'clicks', 'all'],
+        days: int | NotGiven = NOT_GIVEN,
+        clear: bool | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> t.MuteTagWarningResponse:
+        """Mute or unmute a tag data warning.
+
+        Mutes one tag signal (or `all`) of a website for 1 to 30 `days`, or takes the mute away with `clear:
+        true`. The warning stays listed (with `muted_until`); its banner and email stop for the time. Records
+        who muted it.
+
+        POST /clients/{client}/tracked-sites/{website}/tag-signals/mute
+        Who can use it: the client's admins.
+
+        Args:
+            clear: Take the mute away (no days)
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('t.MuteTagWarningResponse', self._call(
+            'POST',
+            '/clients/{client}/tracked-sites/{website}/tag-signals/mute',
+            path={'client': client, 'website': website},
+            body={'signal': signal, 'days': days, 'clear': clear}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
         ))
 
     def save_smart_event(

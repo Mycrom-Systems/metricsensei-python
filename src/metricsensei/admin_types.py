@@ -1113,6 +1113,9 @@ class TrackedSite(TypedDict, total=False):
     # Websites: whether cross-device touch paths run on the platform yet. While false, the website's
     # cross_device setting is kept but has no effect.
     cross_device_live: bool
+    # Websites: whether Shopify checkout recordings run on the platform yet. While false, the
+    # website's shopify_checkout Analytics setting is kept but has no effect.
+    checkout_live: bool
     # Only in update_tracked_site's answer, when the save changed cross_device: from and to
     # (booleans).
     cross_device_changed: dict[str, Any]
@@ -6909,6 +6912,61 @@ class GetShopifyProxyStatusResponseCounts(TypedDict, total=False):
     last_served_at: str | None
 
 
+class _GetShopifyCheckoutStatusResponseRequired(TypedDict):
+    """The fields of GetShopifyCheckoutStatusResponse that are always there."""
+
+    # The store's myshopify.com address
+    shop: str
+    # Whether checkout recording is on for the platform
+    switch_on: bool
+    # The website's shopify_checkout Analytics setting
+    setting_on: bool
+    on: bool
+    state: Literal['on', 'no_website', 'custom_app', 'switch_off', 'analytics_off', 'setting_off', 'sampling_off', 'not_plus'] | str
+    reasons: list[GetShopifyCheckoutStatusResponseReasonsItem]
+    capture: GetShopifyCheckoutStatusResponseCapture
+
+
+class GetShopifyCheckoutStatusResponse(_GetShopifyCheckoutStatusResponseRequired, total=False):
+    """The GetShopifyCheckoutStatusResponse object."""
+
+    # The store's website
+    site_id: str | None
+    # That website's domain
+    domain: str | None
+    # Whether the client has the Session replay add-on
+    replay_addon: bool
+    # Whether the store is on Shopify Plus
+    plus: bool | None
+    # The store's Shopify plan name
+    plan: str | None
+    # Which pages are recorded
+    pages: str
+    # The help section's title
+    help: str
+    # When the website's last checkout recording started (null when none in 30 days)
+    last_recorded: str | None
+    # Whether a checkout was recorded in 30 days
+    recorded: Literal['yes', 'none', 'unknown'] | str
+    # Why it shows "No visitors yet" (on
+    waiting: str
+    note: str
+
+
+class GetShopifyCheckoutStatusResponseReasonsItem(TypedDict, total=False):
+    """The GetShopifyCheckoutStatusResponseReasonsItem object."""
+
+    code: str
+    message: str
+
+
+class GetShopifyCheckoutStatusResponseCapture(TypedDict, total=False):
+    """The GetShopifyCheckoutStatusResponseCapture object."""
+
+    replay_percent: int
+    heatmap_percent: int
+
+
 class _SetEmailInboxRulesRulesItemRequired(TypedDict):
     """The fields of SetEmailInboxRulesRulesItem that are always there."""
 
@@ -9912,6 +9970,55 @@ class GetTagWidgetsResponseWidgetsItem(TypedDict, total=False):
     # UTC day, YYYY-MM-DD
     last_seen: str | None
     events_7d: int
+
+
+class _GetTagSignalsResponseRequired(TypedDict):
+    """The fields of GetTagSignalsResponse that are always there."""
+
+    site_id: str
+    tag_warnings: Literal['off', 'quiet', 'live'] | str
+    signals: list[GetTagSignalsResponseSignalsItem]
+
+
+class GetTagSignalsResponse(_GetTagSignalsResponseRequired, total=False):
+    """The GetTagSignalsResponse object."""
+
+    help: str
+
+
+class GetTagSignalsResponseSignalsItem(TypedDict, total=False):
+    """The GetTagSignalsResponseSignalsItem object."""
+
+    signal: Literal['tag_visits', 'pixel_visits', 'recordings', 'clicks'] | str
+    label: str
+    state: Literal['flag'] | str
+    cause: Literal['pixel_only', 'pixel_gone', 'no_recordings', 'no_clicks'] | str
+    what: str
+    fix: str
+    since: str
+    flagged_at: str
+    usual_a_day: int
+    muted_until: str | None
+
+
+class RecheckTagSignalsResponse(TypedDict, total=False):
+    """The RecheckTagSignalsResponse object."""
+
+    site_id: str
+    checked_at: str
+    # signal name to its state, cause and numbers
+    states: dict[str, Any]
+    tag_warnings: Literal['off', 'quiet', 'live'] | str
+    signals: list[dict[str, Any]]
+    help: str
+
+
+class MuteTagWarningResponse(TypedDict, total=False):
+    """The MuteTagWarningResponse object."""
+
+    signal: str
+    muted_until: str | None
+    by: str
 
 
 class _SaveSmartEventRuleRequired(TypedDict):

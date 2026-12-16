@@ -2691,6 +2691,33 @@
    ]
   },
   {
+   "name": "get_shopify_checkout_status",
+   "method": "GET",
+   "path": "/clients/{client}/data-sources/{data_source}/shopify-tracking/checkout-status",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "path",
+     "sample": "data_source-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
    "name": "get_blazeo_webhook",
    "method": "GET",
    "path": "/clients/{client}/data-sources/{data_source}/blazeo",
@@ -15191,6 +15218,12 @@
      "sample": true
     },
     {
+     "arg": "source",
+     "wire": "source",
+     "where": "query",
+     "sample": "checkout"
+    },
+    {
      "arg": "min_seconds",
      "wire": "min_seconds",
      "where": "query",
@@ -16157,6 +16190,93 @@
      "wire": "fields",
      "where": "query",
      "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "get_tag_signals",
+   "method": "GET",
+   "path": "/clients/{client}/tracked-sites/{website}/tag-signals",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "website",
+     "wire": "website",
+     "where": "path",
+     "sample": "website-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "recheck_tag_signals",
+   "method": "POST",
+   "path": "/clients/{client}/tracked-sites/{website}/tag-signals/recheck",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "website",
+     "wire": "website",
+     "where": "path",
+     "sample": "website-1"
+    }
+   ]
+  },
+  {
+   "name": "mute_tag_warning",
+   "method": "POST",
+   "path": "/clients/{client}/tracked-sites/{website}/tag-signals/mute",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "website",
+     "wire": "website",
+     "where": "path",
+     "sample": "website-1"
+    },
+    {
+     "arg": "signal",
+     "wire": "signal",
+     "where": "body",
+     "sample": "tag_visits"
+    },
+    {
+     "arg": "days",
+     "wire": "days",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "clear",
+     "wire": "clear",
+     "where": "body",
+     "sample": true
     }
    ]
   },
