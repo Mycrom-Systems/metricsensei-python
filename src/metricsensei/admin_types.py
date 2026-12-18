@@ -12305,6 +12305,28 @@ class SeoListKeywordsResponseKeywordsItemLastValue(_SeoListKeywordsResponseKeywo
     prev_url: str
     # The business's place in the map pack (local pack), 1-3, or null when it isn't in it.
     map_position: float | None
+    # For a keyword not in the results the check read: Google's own average position from Search
+    # Console (whole country, last 7 settled days), only when Search Console is linked, the market is
+    # in the project's country and Google showed the site often enough
+    past_depth: SeoListKeywordsResponseKeywordsItemLastValuePastDepth
+
+
+class _SeoListKeywordsResponseKeywordsItemLastValuePastDepthRequired(TypedDict):
+    """The fields of SeoListKeywordsResponseKeywordsItemLastValuePastDepth that are always there."""
+
+    position: float
+    source: Literal['search_console'] | str
+
+
+class SeoListKeywordsResponseKeywordsItemLastValuePastDepth(_SeoListKeywordsResponseKeywordsItemLastValuePastDepthRequired, total=False):
+    """For a keyword not in the results the check read: Google's own average position from Search Console
+    (whole country, last 7 settled days), only when Search Console is linked, the market is in the
+    project's country and Google showed the site often enough
+    """
+
+    end: str
+    impressions: int
+    start: str
 
 
 class SeoListKeywordsResponseKeywordsItemAiTrendItem(TypedDict):
@@ -12408,6 +12430,28 @@ class SeoListKeywordsItemLastValue(_SeoListKeywordsItemLastValueRequired, total=
     prev_url: str
     # The business's place in the map pack (local pack), 1-3, or null when it isn't in it.
     map_position: float | None
+    # For a keyword not in the results the check read: Google's own average position from Search
+    # Console (whole country, last 7 settled days), only when Search Console is linked, the market is
+    # in the project's country and Google showed the site often enough
+    past_depth: SeoListKeywordsItemLastValuePastDepth
+
+
+class _SeoListKeywordsItemLastValuePastDepthRequired(TypedDict):
+    """The fields of SeoListKeywordsItemLastValuePastDepth that are always there."""
+
+    position: float
+    source: Literal['search_console'] | str
+
+
+class SeoListKeywordsItemLastValuePastDepth(_SeoListKeywordsItemLastValuePastDepthRequired, total=False):
+    """For a keyword not in the results the check read: Google's own average position from Search Console
+    (whole country, last 7 settled days), only when Search Console is linked, the market is in the
+    project's country and Google showed the site often enough
+    """
+
+    end: str
+    impressions: int
+    start: str
 
 
 class SeoListKeywordsItemAiTrendItem(TypedDict):
