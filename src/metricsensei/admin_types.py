@@ -6284,6 +6284,9 @@ class GetMyNotificationsResponse(_GetMyNotificationsResponseRequired, total=Fals
     change_notices: bool
     # True if you get the morning email of your agency tasks due and overdue.
     task_emails: bool
+    # True if you get SEO's one daily email of alerts across your clients (turn it off to stop all SEO
+    # emails to you for every client
+    seo_digest: bool
 
 
 class _SetMyNotificationsResponseRequired(TypedDict):
@@ -6302,6 +6305,9 @@ class SetMyNotificationsResponse(_SetMyNotificationsResponseRequired, total=Fals
     change_notices: bool
     # True if you get the morning email of your agency tasks due and overdue.
     task_emails: bool
+    # True if you get SEO's one daily email of alerts across your clients (turn it off to stop all SEO
+    # emails to you for every client
+    seo_digest: bool
 
 
 class GetSetupChecksOverviewResponse(TypedDict):

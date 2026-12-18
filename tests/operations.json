@@ -207,6 +207,12 @@
      "wire": "task_emails",
      "where": "body",
      "sample": true
+    },
+    {
+     "arg": "seo_digest",
+     "wire": "seo_digest",
+     "where": "body",
+     "sample": true
     }
    ]
   },
