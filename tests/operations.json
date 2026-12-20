@@ -16200,6 +16200,33 @@
    ]
   },
   {
+   "name": "get_fill_status",
+   "method": "GET",
+   "path": "/clients/{client}/tracked-sites/{website}/fill",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "website",
+     "wire": "website",
+     "where": "path",
+     "sample": "website-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
    "name": "get_tag_signals",
    "method": "GET",
    "path": "/clients/{client}/tracked-sites/{website}/tag-signals",

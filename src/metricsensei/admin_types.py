@@ -9978,6 +9978,45 @@ class GetTagWidgetsResponseWidgetsItem(TypedDict, total=False):
     events_7d: int
 
 
+class _GetFillStatusResponseRequired(TypedDict):
+    """The fields of GetFillStatusResponse that are always there."""
+
+    site_id: str
+    state: Literal['off', 'no_attribution', 'setting_off', 'unknown', 'nothing_yet', 'counting'] | str
+    # name (tag_fill_fields) and on
+    switch: dict[str, Any]
+    kinds: list[GetFillStatusResponseKindsItem]
+    # recent_days, lookback_days and the first and last UTC day read
+    window: dict[str, Any]
+    as_of: str
+
+
+class GetFillStatusResponse(_GetFillStatusResponseRequired, total=False):
+    """The GetFillStatusResponse object."""
+
+    # The website's Fill form fields setting
+    fill_setting: bool
+    # Kinds reported in the last 35 days
+    seen: int
+    # All the kinds' reports in the last 7 days (rough)
+    events_7d: int
+    # Why the counts couldn't be read
+    note: str
+    help: str
+
+
+class GetFillStatusResponseKindsItem(TypedDict, total=False):
+    """The GetFillStatusResponseKindsItem object."""
+
+    key: Literal['field', 'placeholder', 'landing_page_group', 'ip', 'iframe', 'typeform'] | str
+    name: str
+    what: str
+    seen: bool
+    # UTC day, YYYY-MM-DD
+    last_seen: str | None
+    events_7d: int
+
+
 class _GetTagSignalsResponseRequired(TypedDict):
     """The fields of GetTagSignalsResponse that are always there."""
 
