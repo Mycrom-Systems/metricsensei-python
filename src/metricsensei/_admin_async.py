@@ -2531,7 +2531,9 @@ class AsyncAdminClient(AsyncBaseClient):
 
         Tests every data source's Google or Facebook sign-in or Shopify store access now (we also do this every
         hour) and saves the result in each source's `health`. Nothing is changed in Google, Shopify or Meta.
-        Returns the data sources and any alerts. To fix an alert, use `start_data_source_sign_in`.
+        Returns the data sources and any alerts. The answer comes within about 25 seconds: `not_checked` names
+        the sources there was no time for, which keep their last result and are checked by the next check. To
+        fix an alert, use `start_data_source_sign_in`.
 
         POST /clients/{client}/data-sources/check
         Who can use it: the client's admins.
@@ -2672,13 +2674,14 @@ class AsyncAdminClient(AsyncBaseClient):
         TikTok (`tiktok`): the owner of a TikTok business or creator account signs in. X (`x`) and Vimeo
         (`vimeo`): the account owner signs in. All four only read. Returns a link. Open it in a browser and sign
         in with the Google, Facebook, Microsoft, Salesforce or RingCentral account, or approve the app in the
-        Shopify store. A Facebook sign-in asks which businesses, Pages, Instagram accounts and ad accounts to
-        share; use business login (`login: business`, the default) unless there is no other way, because a
-        personal login stops after about 60 days or when that person leaves. A Microsoft sign-in (Microsoft
-        Advertising) must be an account with a Microsoft Advertising user; it reaches every customer and ad
-        account that user can, so limit it with `allowed` afterwards. A Salesforce sign-in connects one org
-        (`login`: production, sandbox, or my_domain with `my_domain`) as the user who signs in; that user needs
-        API access, and a Salesforce admin of the org must have installed our package once (the reply's
+        Shopify store (it then asks to confirm the store and the client on our own page first; a store another
+        client is connected to is refused). A Facebook sign-in asks which businesses, Pages, Instagram accounts
+        and ad accounts to share; use business login (`login: business`, the default) unless there is no other
+        way, because a personal login stops after about 60 days or when that person leaves. A Microsoft sign-in
+        (Microsoft Advertising) must be an account with a Microsoft Advertising user; it reaches every customer
+        and ad account that user can, so limit it with `allowed` afterwards. A Salesforce sign-in connects one
+        org (`login`: production, sandbox, or my_domain with `my_domain`) as the user who signs in; that user
+        needs API access, and a Salesforce admin of the org must have installed our package once (the reply's
         `install_url`). A RingCentral sign-in (`type: ringcentral`) should be an admin of the client's
         RingCentral account (the company call log, analytics and RingCX need it); one sign-in serves both
         `ringex` (phone system) and `ringcx` (contact center), and Metric Sensei refreshes it every 15 minutes.
@@ -3387,10 +3390,13 @@ class AsyncAdminClient(AsyncBaseClient):
         A file drop box is an SFTP and FTPS address where the client's own systems upload data files, which are
         imported into Custom data. Returns the `host`, `username`, the ports, the SSH keys allowed to sign in
         (type, fingerprint, comment), the folder settings and the latest imports (file, dataset, rows, status,
-        error). The password is never returned: it is shown once, when the drop box is made. A new password or
-        SSH key is made in the admin page, after confirming it's you. `locked` is null, or `{failed_sign_ins,
-        until}` while sign-ins are refused after 10 wrong passwords in a quarter of an hour: the server never
-        tells the connecting system why, so a lockout looks like a wrong password from there.
+        error, warnings; `skipped` when newer rows were already there or the client is switched off, `waiting`
+        while another file is imported into the same dataset; an upload that was cut off, or never renamed from
+        its temporary name such as `orders.csv.part`, is `failed` and nothing of it is imported). The password
+        is never returned: it is shown once, when the drop box is made. A new password or SSH key is made in the
+        admin page, after confirming it's you. `locked` is null, or `{failed_sign_ins, until}` while sign-ins
+        are refused after 10 wrong passwords in a quarter of an hour: the server never tells the connecting
+        system why, so a lockout looks like a wrong password from there.
 
         GET /clients/{client}/data-sources/{data_source}/file-drop
         Who can use it: the client's admins.
@@ -3686,7 +3692,9 @@ class AsyncAdminClient(AsyncBaseClient):
         `push_url_with_token` for tools that can't set headers). `PUT` replaces every row, `POST` adds rows (a
         row with the same `unique_by` values replaces the older one; past `max_rows` the oldest go, by
         `delete_by` when set), `DELETE` clears the rows, `GET` shows the fields and row count. At most 12 pushes
-        a minute per dataset (429 with Retry-After beyond). A wrong token and an unknown URL both get 404.
+        a minute per dataset (429 with Retry-After beyond). While a file or another `PUT` is replacing the rows,
+        a `PUT` or `DELETE` waits a few seconds, then gets 429 `busy` with Retry-After: send it again. A wrong
+        token and an unknown URL both get 404.
 
         Field types: `number`, `money` (main unit, e.g. 12.50, with `currency`), `percentage` (0.25 = 25%),
         `date` (YYYY-MM-DD), `datetime` (ISO 8601 with a time zone), `string` (up to 500 characters). Up to 30
@@ -3838,9 +3846,10 @@ class AsyncAdminClient(AsyncBaseClient):
     ) -> t.ListDatasetRowsResponse:
         """The newest rows of a dataset.
 
-        Up to `count` rows (default 50, at most 1,000), newest first, with `total_rows`. To filter, group and
-        sum, use the `custom_data_query` tool. Any member of the client may read them; for client users without
-        the personal data permission, fields marked as personal data are masked.
+        Up to `count` rows (default 50, at most 1,000), newest first by the dataset's `delete_by` field or else
+        its first date field (without one, last received first), with `total_rows`. To filter, group and sum,
+        use the `custom_data_query` tool. Any member of the client may read them; for client users without the
+        personal data permission, fields marked as personal data are masked.
 
         GET /clients/{client}/data-sources/{data_source}/datasets/{dataset}/rows
         Who can use it: the client's admins, member.
@@ -3900,7 +3909,9 @@ class AsyncAdminClient(AsyncBaseClient):
         """Add or replace a dataset's rows.
 
         The same as a push to the dataset's URL, as you: `mode` `append` (default) adds rows, `replace` replaces
-        every row. At most 500 rows per call; each is checked against the fields and a bad row is named.
+        every row. At most 500 rows per call; each is checked against the fields and a bad row is named. A
+        `replace` while another import or push is replacing the rows gets a `service_unavailable` error: send it
+        again shortly.
 
         POST /clients/{client}/data-sources/{data_source}/datasets/{dataset}/rows
         Who can use it: the client's admins.
@@ -3984,7 +3995,9 @@ class AsyncAdminClient(AsyncBaseClient):
         """Spreadsheets a Google data source may use.
 
         `selected` holds the only spreadsheets Metric Sensei reads or writes through this data source, each with
-        the scheduled imports using it. `available` holds the others this sign-in can see.
+        the scheduled imports using it. `available` holds the others this sign-in can see. On a sign-in the
+        client's agency connected, a client's own admin gets an empty `available`, and `only_agency_adds` says
+        why.
 
         GET /clients/{client}/data-sources/{data_source}/spreadsheets
         Who can use it: the client's admins.
@@ -4043,7 +4056,8 @@ class AsyncAdminClient(AsyncBaseClient):
 
         Adds and removes spreadsheets by ID or link. A spreadsheet is read once before it is added. After
         removal, imports, Data Mapper rules, report deliveries and tools can't use it until it is added again.
-        Removing it here doesn't change its sharing in Google.
+        Removing it here doesn't change its sharing in Google. On a sign-in the client's agency connected, a
+        client's own admin can remove spreadsheets but not add any (403).
 
         POST /clients/{client}/data-sources/{data_source}/spreadsheets
         Who can use it: the client's admins.
@@ -4516,7 +4530,9 @@ class AsyncAdminClient(AsyncBaseClient):
         """A scheduled import's recent runs.
 
         Newest first: when, the file, rows imported, bytes downloaded, `status` (`ok`, `partial` when some rows
-        didn't fit the fields, `failed`, `skipped` when no file was new) and the error or warnings.
+        didn't fit the fields, `failed`, `skipped` when no file was new or newer rows were already there,
+        `waiting` while another file is imported into the same dataset: it is tried again on the next run) and
+        the error or warnings.
 
         GET /clients/{client}/data-sources/{data_source}/imports/{import}/runs
         Who can use it: the client's admins.
@@ -5962,7 +5978,9 @@ class AsyncAdminClient(AsyncBaseClient):
         the list shown is the last good one. Refresh with `check_data_source_accounts`. Suggestions change
         nothing until saved with `save_data_source_mappings`. A service with `client_wide` true (a marketplace
         or wholesale platform: Amazon, Walmart, Target+, Mirakl, Faire, NuORDER, RepSpark) belongs to the whole
-        client: it is never linked to a website, so `linkable` is false and no website is shown or suggested.
+        client: it is never linked to a website, so `linkable` is false and no website is shown or suggested. On
+        a sign-in the client's agency connected, a client's own admin sees only the accounts already chosen, and
+        `only_agency_adds` says why and what to do (empty for anyone who may add accounts).
 
         GET /clients/{client}/data-sources/{data_source}/setup/accounts
         Who can use it: the client's admins.
@@ -6021,7 +6039,8 @@ class AsyncAdminClient(AsyncBaseClient):
         out a rate limit the platform really answered with, and `rate_limited` when that stopped it early (the
         last good list stays). A long list the platform lets us read only slowly (Tag Manager) goes on by itself
         over several background jobs; meanwhile `progress` says how far it has got, and a problem marked
-        `unfinished` means it ran out of time, not that it was limited. Makes no call to the platform.
+        `unfinished` means it ran out of time, not that it was limited. `only_agency_adds` says why this caller
+        can't look for more accounts (empty when they can). Makes no call to the platform.
 
         GET /clients/{client}/data-sources/{data_source}/setup/accounts/check
         Who can use it: the client's admins.
@@ -6053,7 +6072,8 @@ class AsyncAdminClient(AsyncBaseClient):
         last good list and never changes mappings, access limits or account holds. This also runs once after a
         data source is added or saved. A service with an access limit is read only inside it (accounts outside
         keep what the last full read found); `full: true` reads everything the sign-in can see, to find accounts
-        to add to a limit.
+        to add to a limit. On a sign-in the client's agency connected, a client's own admin is refused `full`
+        (403).
 
         POST /clients/{client}/data-sources/{data_source}/setup/accounts/check
         Who can use it: the client's admins.
@@ -6113,7 +6133,8 @@ class AsyncAdminClient(AsyncBaseClient):
         applies the access limit. Each named service is replaced, so a used account left out loses its
         connection and website link. Services not named are left alone. The whole request is checked before
         anything is written. A website sent for a marketplace or wholesale platform (`client_wide`) is ignored:
-        those belong to the whole client, never to one website.
+        those belong to the whole client, never to one website. On a sign-in the client's agency connected, a
+        client's own admin can take accounts away but not add any (403).
 
         PUT /clients/{client}/data-sources/{data_source}/mappings
         Who can use it: the client's admins.
@@ -6692,7 +6713,8 @@ class AsyncAdminClient(AsyncBaseClient):
         Search Console sites, Business Profile accounts and locations, Merchant Center accounts, AdSense
         accounts, Meta business portfolios with their ad accounts, Pages or Instagram accounts), plus the
         current choice. Save a choice with `save_data_source` (`allowed`). Shopify data sources can't be
-        limited: each one is already a single store.
+        limited: each one is already a single store. When the client's agency connected the sign-in, a client's
+        own admin gets only the items already chosen.
 
         GET /clients/{client}/data-sources/{data_source}/scope-options/{service}
         Who can use it: the client's admins.
@@ -7937,7 +7959,8 @@ class AsyncAdminClient(AsyncBaseClient):
 
         Changes whether someone who is already in the agency is an agency admin (`role: agency_admin`) or a
         member (`agency_user`). To add a new person, invite them by email (`invite_agency_user`): they join by
-        accepting the invite. Naming someone who isn't in the agency answers 400.
+        accepting the invite. Naming someone who isn't in the agency answers 404. The answer names the person
+        and their role in this agency only.
 
         PUT /agencies/{agency}/users/{username}
         Who can use it: the agency's admins.
@@ -8171,8 +8194,8 @@ class AsyncAdminClient(AsyncBaseClient):
         answers the client's `industry` (one of `industries`), whether it is `included` (on unless an admin left
         it out), `counted_industry` (the industry this month's numbers count in: a change counts after one full
         month, from `counts_from`), `left_out` (why the client is left out whatever it chooses: `health_data`,
-        `internal`, `example` or `automatic_access_off`; empty otherwise) and `available` (benchmarks are
-        switched on for the platform).
+        `internal`, `example`, `automatic_access_off` or `new`, a client or agency under 60 days old at the
+        start of the month; empty otherwise) and `available` (benchmarks are switched on for the platform).
 
         GET /clients/{client}/benchmarks
         Who can use it: the client's admins.
@@ -8642,6 +8665,7 @@ class AsyncAdminClient(AsyncBaseClient):
         app_id: str | NotGiven = NOT_GIVEN,
         services: list[str] | NotGiven = NOT_GIVEN,
         settings: dict[str, dict[str, Any]] | NotGiven = NOT_GIVEN,
+        send_again: bool | NotGiven = NOT_GIVEN,
         links: dict[str, t.CreateTrackedSiteLinksValue] | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.TrackedSite:
@@ -8674,6 +8698,8 @@ class AsyncAdminClient(AsyncBaseClient):
                 service pick the website up by itself.
             settings: Each service's settings, by service. Attribution takes the TrackingSiteInput
                 settings other than domain, subdomains, name and status.
+            send_again: Changing a website only. True: Analytics' alert and digest emails go again to
+                the addresses in mail_stopped that are still on the lists.
             links: The client's connections that are this website, by kind (gsc, ga4, ads, gbp,
                 bing_webmaster, clarity ...), each {connection, ...} with the property, account or site it
                 points at. Linked once here and used by every service. Replaces the whole set when sent.
@@ -8687,7 +8713,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'POST',
             '/clients/{client}/tracked-sites',
             path={'client': client},
-            body={'kind': kind, 'name': name, 'status': status, 'domain': domain, 'subdomains': subdomains, 'separate_www': separate_www, 'app_id': app_id, 'services': services, 'settings': settings, 'links': links}, has_body=True,
+            body={'kind': kind, 'name': name, 'status': status, 'domain': domain, 'subdomains': subdomains, 'separate_www': separate_www, 'app_id': app_id, 'services': services, 'settings': settings, 'send_again': send_again, 'links': links}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -8756,6 +8782,7 @@ class AsyncAdminClient(AsyncBaseClient):
         app_id: str | NotGiven = NOT_GIVEN,
         services: list[str] | NotGiven = NOT_GIVEN,
         settings: dict[str, dict[str, Any]] | NotGiven = NOT_GIVEN,
+        send_again: bool | NotGiven = NOT_GIVEN,
         links: dict[str, t.UpdateTrackedSiteLinksValue] | NotGiven = NOT_GIVEN,
     ) -> t.TrackedSite:
         """Change a tracked site, its services or their settings.
@@ -8811,18 +8838,20 @@ class AsyncAdminClient(AsyncBaseClient):
         field people stop at, by field name only, never what was typed) and `js_errors` (true by default: count
         script errors visitors hit; false turns either off), `pixel_check` (true by default: on a sample of page
         loads, note which ad and analytics pixels the browser called, by vendor and standard event name only,
-        for the `pixel_check` report), `shopify_checkout` (true by default: a website on a Shopify Plus store
-        connected with the Metric Sensei app also records its checkout and order status pages as blank boxes,
-        never text or typed values, with heatmap clicks there, once that is on for the platform;
-        `get_shopify_checkout_status` says whether it is), `capture_events` (on by default: the tag also records
-        the custom events the website already sends to its other tools, Google Analytics 4, Google Tag Manager,
-        Adobe Analytics and Tags, Segment, Tealium, Matomo, Mixpanel, Amplitude, PostHog, Heap, Plausible and
-        the Meta and TikTok pixels, under the same names with a `via` parameter naming the tool; events the tag
-        records itself or the website sends it directly are not recorded twice, and nothing about a person is
-        kept. `{}` is on for every tool, `{"enabled": false}` is off, `{"off": ["meta", "tiktok"], "skip":
-        ["event names"]}` leaves out tools (ga4, gtm, adobe, segment, tealium, matomo, mixpanel, amplitude,
-        posthog, heap, plausible, meta, tiktok) or up to 200 event names; the `captured_events` report lists
-        what was recorded), `costs` ({"cogs_percent" (used only for items without a real cost),
+        for the `pixel_check` report), `leave_out_bots` (true by default: visits that look like bots are left
+        out of the numbers; each day is checked when it is about two days old; false counts them again at once,
+        and stored warehouse tables follow by the next morning), `shopify_checkout` (true by default: a website
+        on a Shopify Plus store connected with the Metric Sensei app also records its checkout and order status
+        pages as blank boxes, never text or typed values, with heatmap clicks there, once that is on for the
+        platform; `get_shopify_checkout_status` says whether it is), `capture_events` (on by default: the tag
+        also records the custom events the website already sends to its other tools, Google Analytics 4, Google
+        Tag Manager, Adobe Analytics and Tags, Segment, Tealium, Matomo, Mixpanel, Amplitude, PostHog, Heap,
+        Plausible and the Meta and TikTok pixels, under the same names with a `via` parameter naming the tool;
+        events the tag records itself or the website sends it directly are not recorded twice, and nothing about
+        a person is kept. `{}` is on for every tool, `{"enabled": false}` is off, `{"off": ["meta", "tiktok"],
+        "skip": ["event names"]}` leaves out tools (ga4, gtm, adobe, segment, tealium, matomo, mixpanel,
+        amplitude, posthog, heap, plausible, meta, tiktok) or up to 200 event names; the `captured_events`
+        report lists what was recorded), `costs` ({"cogs_percent" (used only for items without a real cost),
         "shipping_per_order", "shipping_by_country" ({"US": 6.5}: per order, by the order's ship-to country, up
         to 250), "fee_percent", "fee_per_order", "handling_per_order", "handling_per_unit", "other_per_order",
         "monthly_expenses" ([{"name", "amount"}], up to 50, spread over each month's days for net profit)}, for
@@ -8846,21 +8875,21 @@ class AsyncAdminClient(AsyncBaseClient):
         worked out from the website's traffic once a day so that the client's recordings land on the number
         included each month, shared between its websites by their visits. `{"mode": "fixed", "sample": 25}` (or
         just `{"sample": 25}`) records that percent of visits, 1 to
-        100. `{"mode": "off"}` records nothing. `"mask_text": true` with any choice hides the page's text in
-        recordings; it is shown by default (form fields are always hidden). `replay_auto_sample` in a website's
-        settings is the percent Auto uses now, 0 until the first one is worked out; it is read-only and ignored
-        when sent. For an iOS or Android app (while session replay for apps is offered), only a fixed percent
-        records: `{}`, Auto and `{"mode": "off"}` record nothing; `mask_text` is true unless sent as false (an
-        app's text is hidden by default), and the app must also ask each person's consent through its SDK), and
-        `heatmap_sample` (how many visits' click positions are kept for heatmaps. `"auto"` or leaving it unset,
-        the default, is Auto: about 5,000 visits a month per website, worked out from its last 28 days once a
-        day, 1 to 100%. A number from 1 to 100 is that fixed percent, and 0 is off. `{"mode":
-        "auto"|"fixed"|"off", "sample": 25}` is accepted too. `heatmap_auto_sample` is the percent Auto uses
-        now; it is read-only and ignored when sent. Rage and dead clicks are always counted). The reports
-        themselves are API/MCP Gateway tools (`analytics_*`); with GA4 linked, `analytics_report`,
-        `analytics_breakdown`, `analytics_goals` and `analytics_standard_report` take `data` (ours, ga4 or
-        blended; without it, the person's saved choice, else ours), and `analytics_audience` and
-        `analytics_data_check` add GA4-only breakdowns and the ours-vs-GA4 check.
+        100. `{"mode": "off"}` records nothing. The page's text is hidden in
+        recordings by default; `"mask_text": false` with any choice shows it (form fields are always hidden).
+        `replay_auto_sample` in a website's settings is the percent Auto uses now, 0 until the first one is
+        worked out; it is read-only and ignored when sent. For an iOS or Android app (while session replay for
+        apps is offered), only a fixed percent records: `{}`, Auto and `{"mode": "off"}` record nothing;
+        `mask_text` is true unless sent as false (an app's text is hidden by default), and the app must also ask
+        each person's consent through its SDK), and `heatmap_sample` (how many visits' click positions are kept
+        for heatmaps. `"auto"` or leaving it unset, the default, is Auto: about 5,000 visits a month per
+        website, worked out from its last 28 days once a day, 1 to 100%. A number from 1 to 100 is that fixed
+        percent, and 0 is off. `{"mode": "auto"|"fixed"|"off", "sample": 25}` is accepted too.
+        `heatmap_auto_sample` is the percent Auto uses now; it is read-only and ignored when sent. Rage and dead
+        clicks are always counted). The reports themselves are API/MCP Gateway tools (`analytics_*`); with GA4
+        linked, `analytics_report`, `analytics_breakdown`, `analytics_goals` and `analytics_standard_report`
+        take `data` (ours, ga4 or blended; without it, the person's saved choice, else ours), and
+        `analytics_audience` and `analytics_data_check` add GA4-only breakdowns and the ours-vs-GA4 check.
 
         PATCH /clients/{client}/tracked-sites/{website}
         Who can use it: the client's admins.
@@ -8878,6 +8907,8 @@ class AsyncAdminClient(AsyncBaseClient):
                 service pick the website up by itself.
             settings: Each service's settings, by service. Attribution takes the TrackingSiteInput
                 settings other than domain, subdomains, name and status.
+            send_again: Changing a website only. True: Analytics' alert and digest emails go again to
+                the addresses in mail_stopped that are still on the lists.
             links: The client's connections that are this website, by kind (gsc, ga4, ads, gbp,
                 bing_webmaster, clarity ...), each {connection, ...} with the property, account or site it
                 points at. Linked once here and used by every service. Replaces the whole set when sent.
@@ -8890,7 +8921,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'PATCH',
             '/clients/{client}/tracked-sites/{website}',
             path={'client': client, 'website': website},
-            body={'name': name, 'status': status, 'domain': domain, 'subdomains': subdomains, 'separate_www': separate_www, 'app_id': app_id, 'services': services, 'settings': settings, 'links': links}, has_body=True,
+            body={'name': name, 'status': status, 'domain': domain, 'subdomains': subdomains, 'separate_www': separate_www, 'app_id': app_id, 'services': services, 'settings': settings, 'send_again': send_again, 'links': links}, has_body=True,
         ))
 
     async def delete_tracked_site(self, client: t.ClientId, website: str) -> t.ScheduledDelete:
@@ -9105,22 +9136,22 @@ class AsyncAdminClient(AsyncBaseClient):
     ) -> t.GetTrackingStrengthResponse:
         """How much of a website's visitors, ad clicks and orders tracking can still see.
 
-        A score from 0 to 100 (`score`; null before anything could be judged) and a `level` (strong from 80,
-        fair from 50, weak, or unknown) over five signals, each from what the platform already sees:
-        `first_party` (the tag talks to the website's own domain: a live tracking domain, the first-party proxy
-        or a Shopify store's app proxy), `consent` (a consent banner whose answers reach Metric Sensei, and
-        Google Consent Mode where Google tags run), `ad_tags` (Website Optimizer found no linked ads without UTM
-        tags or campaign IDs), `server_sends` (Offline Conversions' sends the ad platforms accepted in the last
-        7 days) and `store_orders` (the share of the linked store's orders the tag saw in the last 28 days).
-        Each signal is `good` (full weight), `partial` (half), `gap` (none), `unknown` (couldn't be read: left
-        out of the score and `partial` is true) or `not_needed` (doesn't apply: left out). A signal that falls
-        short says `why` it matters, `opens` names the website page tab that fixes it, and `guide` and `do` are
-        the questions to ask Sensei ("guide me" or "do it for me"). Other services are read as the caller, so
-        their access rules apply. `ad_tags` is also half while switch `ad_link_ids` is on and some ads' links
-        lack their ad group, ad and click IDs. `extras` are lines shown beside the score and never part of it:
-        `no_session` (while switch `untagged_orders` is on) is the estimate of the linked store's online orders
-        the tag saw no visit for; `browsers` (while switch `browser_health` is on) names the browsers that need
-        review on the website.
+        A score from 0 to 100 (`score`; null before anything could be judged, or while the tag has never seen a
+        visit) and a `level` (strong from 80, fair from 50, weak, or unknown) over five signals, each from what
+        the platform already sees: `first_party` (the tag talks to the website's own domain: a live tracking
+        domain, the first-party proxy or a Shopify store's app proxy), `consent` (a consent banner whose answers
+        reach Metric Sensei, and Google Consent Mode where Google tags run), `ad_tags` (Website Optimizer found
+        no linked ads without UTM tags or campaign IDs), `server_sends` (Offline Conversions' sends the ad
+        platforms accepted in the last 7 days) and `store_orders` (the share of the linked store's orders the
+        tag saw in the last 28 days). Each signal is `good` (full weight), `partial` (half), `gap` (none),
+        `unknown` (couldn't be read: left out of the score and `partial` is true) or `not_needed` (doesn't
+        apply: left out). A signal that falls short says `why` it matters, `opens` names the website page tab
+        that fixes it, and `guide` and `do` are the questions to ask Sensei ("guide me" or "do it for me").
+        Other services are read as the caller, so their access rules apply. `ad_tags` is also half while switch
+        `ad_link_ids` is on and some ads' links lack their ad group, ad and click IDs. `extras` are lines shown
+        beside the score and never part of it: `no_session` (while switch `untagged_orders` is on) is the
+        estimate of the linked store's online orders the tag saw no visit for; `browsers` (while switch
+        `browser_health` is on) names the browsers that need review on the website.
 
         GET /clients/{client}/tracked-sites/{website}/strength
         Who can use it: the client's admins, member.
@@ -11445,6 +11476,7 @@ class AsyncAdminClient(AsyncBaseClient):
         enabled: bool | NotGiven = NOT_GIVEN,
         people: list[Any] | NotGiven = NOT_GIVEN,
         hour: int | NotGiven = NOT_GIVEN,
+        send_again: bool | NotGiven = NOT_GIVEN,
         extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """Set a dashboard's daily email.
@@ -11461,13 +11493,15 @@ class AsyncAdminClient(AsyncBaseClient):
             enabled: Whether the daily email is on.
             people: Usernames who get it.
             hour: Hour of the day to send, in the time zone of the dashboard.
+            send_again: Also send again to outside addresses that stopped when the client left the
+                agency that added them (listed as outside_stopped). Client admins.
             extra: Further fields for the body.
         """
         return cast('dict[str, Any]', await self._call(
             'PUT',
             '/clients/{client}/dashboards/{dashboard}/email',
             path={'client': client, 'dashboard': dashboard},
-            body={'enabled': enabled, 'people': people, 'hour': hour}, has_body=True,
+            body={'enabled': enabled, 'people': people, 'hour': hour, 'send_again': send_again}, has_body=True,
             extra=extra,
         ))
 
@@ -12142,6 +12176,7 @@ class AsyncAdminClient(AsyncBaseClient):
         report: str,
         *,
         destinations: list[Any] | NotGiven = NOT_GIVEN,
+        send_again: bool | NotGiven = NOT_GIVEN,
         extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """Set where a report goes.
@@ -12162,13 +12197,15 @@ class AsyncAdminClient(AsyncBaseClient):
         Args:
             report: The report's ID, from List reports.
             destinations: The destinations, each with a type: email, https, file or sheets.
+            send_again: Also send again to outside addresses that stopped when the client left the
+                agency that added them (listed as outside_stopped). Client admins.
             extra: Further fields for the body.
         """
         return cast('dict[str, Any]', await self._call(
             'PUT',
             '/clients/{client}/reports/{report}/destinations',
             path={'client': client, 'report': report},
-            body={'destinations': destinations}, has_body=True,
+            body={'destinations': destinations, 'send_again': send_again}, has_body=True,
             extra=extra,
         ))
 
@@ -14000,6 +14037,7 @@ class AsyncAdminClient(AsyncBaseClient):
         compare_start: str | NotGiven = NOT_GIVEN,
         compare_end: str | NotGiven = NOT_GIVEN,
         match_weekday: Literal['0', '1'] | NotGiven = NOT_GIVEN,
+        bots: Literal['counted'] | NotGiven = NOT_GIVEN,
         fields: str | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """Analytics overview for a website.
@@ -14035,6 +14073,10 @@ class AsyncAdminClient(AsyncBaseClient):
             compare_end: With compare custom: the last compared day, yyyy-mm-dd.
             match_weekday: 1 to line compared days up by day of the week (previous: whole weeks back;
                 year: 52 weeks back).
+            bots: `counted` also counts suspected bot visits, in every number of the answer: ask for it
+                when you compare two answers, because the newest two days aren't checked for suspected bots
+                yet. When the answer's own two periods aren't checked alike, its `change` already counts
+                them in both (`suspected_bots.note` says so).
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
         """
@@ -14042,7 +14084,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'GET',
             '/clients/{client}/tracked-sites/{website}/analytics/overview',
             path={'client': client, 'website': website},
-            query={'range': range, 'start': start, 'end': end, 'data': data, 'interval': interval, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'fields': fields},
+            query={'range': range, 'start': start, 'end': end, 'data': data, 'interval': interval, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'bots': bots, 'fields': fields},
         ))
 
     async def get_analytics_breakdown(
@@ -14058,6 +14100,7 @@ class AsyncAdminClient(AsyncBaseClient):
         compare_start: str | NotGiven = NOT_GIVEN,
         compare_end: str | NotGiven = NOT_GIVEN,
         match_weekday: Literal['0', '1'] | NotGiven = NOT_GIVEN,
+        bots: Literal['counted'] | NotGiven = NOT_GIVEN,
         data: str | NotGiven = NOT_GIVEN,
         raw: str | NotGiven = NOT_GIVEN,
         limit: int | NotGiven = NOT_GIVEN,
@@ -14095,6 +14138,10 @@ class AsyncAdminClient(AsyncBaseClient):
             compare_end: With compare custom: the last compared day, yyyy-mm-dd.
             match_weekday: 1 to line compared days up by day of the week (previous: whole weeks back;
                 year: 52 weeks back).
+            bots: `counted` also counts suspected bot visits, in every number of the answer: ask for it
+                when you compare two answers, because the newest two days aren't checked for suspected bots
+                yet. When the answer's own two periods aren't checked alike, its `change` already counts
+                them in both (`suspected_bots.note` says so).
             data: Whose numbers: ours, ga4 or blended (the last two need GA4 linked). Without it: your
                 saved choice (Get your Analytics preferences), else ours. The answer's `data` says which.
             raw: Send 1 for the source and medium as they arrived, before the client's tag rules.
@@ -14109,7 +14156,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'GET',
             '/clients/{client}/tracked-sites/{website}/analytics/breakdown/{dimension}',
             path={'client': client, 'website': website, 'dimension': dimension},
-            query={'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'data': data, 'raw': raw, 'limit': limit, 'q': q, 'filter': filter, 'fields': fields},
+            query={'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'bots': bots, 'data': data, 'raw': raw, 'limit': limit, 'q': q, 'filter': filter, 'fields': fields},
         ))
 
     async def get_analytics_drill(
@@ -14134,6 +14181,7 @@ class AsyncAdminClient(AsyncBaseClient):
         compare_start: str | NotGiven = NOT_GIVEN,
         compare_end: str | NotGiven = NOT_GIVEN,
         match_weekday: Literal['0', '1'] | NotGiven = NOT_GIVEN,
+        bots: Literal['counted'] | NotGiven = NOT_GIVEN,
         data: str | NotGiven = NOT_GIVEN,
         fields: str | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
@@ -14181,6 +14229,10 @@ class AsyncAdminClient(AsyncBaseClient):
             compare_end: With compare custom: the last compared day, yyyy-mm-dd.
             match_weekday: 1 to line compared days up by day of the week (previous: whole weeks back;
                 year: 52 weeks back).
+            bots: `counted` also counts suspected bot visits, in every number of the answer: ask for it
+                when you compare two answers, because the newest two days aren't checked for suspected bots
+                yet. When the answer's own two periods aren't checked alike, its `change` already counts
+                them in both (`suspected_bots.note` says so).
             data: Whose numbers: ours, ga4 or blended (the last two need GA4 linked). Without it: your
                 saved choice (Get your Analytics preferences), else ours. The answer's `data` says which.
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
@@ -14190,7 +14242,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'GET',
             '/clients/{client}/tracked-sites/{website}/analytics/drill',
             path={'client': client, 'website': website},
-            query={'dim': dim, 'value': value, 'within': within, 'by': by, 'parts': parts, 'model': model, 'window': window, 'channel_windows': channel_windows, 'lifetime': lifetime, 'raw': raw, 'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'data': data, 'fields': fields},
+            query={'dim': dim, 'value': value, 'within': within, 'by': by, 'parts': parts, 'model': model, 'window': window, 'channel_windows': channel_windows, 'lifetime': lifetime, 'raw': raw, 'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'bots': bots, 'data': data, 'fields': fields},
         ))
 
     async def get_analytics_change_drivers(
@@ -14215,7 +14267,8 @@ class AsyncAdminClient(AsyncBaseClient):
         `before`, `change` and `change_pct` are the whole number; `dims` ranks each breakdown's values by how
         much of the change they carry (`change`, and `share` as a percent of the whole change, positive when the
         value moved the same way as the total); `drivers` are the strongest few across every breakdown. `state`
-        is ok, empty (neither period has the number) or flat (it didn't move).
+        is ok, empty (neither period has the number) or flat (it didn't move). `note` is there when suspected
+        bot visits are counted in both periods because the newest days aren't checked for them yet.
 
         GET /clients/{client}/tracked-sites/{website}/analytics/drill/explain
         Who can use it: anyone signed in.
@@ -14300,6 +14353,7 @@ class AsyncAdminClient(AsyncBaseClient):
         compare_start: str | NotGiven = NOT_GIVEN,
         compare_end: str | NotGiven = NOT_GIVEN,
         match_weekday: Literal['0', '1'] | NotGiven = NOT_GIVEN,
+        bots: Literal['counted'] | NotGiven = NOT_GIVEN,
         fields: str | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """List a website's events.
@@ -14334,6 +14388,10 @@ class AsyncAdminClient(AsyncBaseClient):
             compare_end: With compare custom: the last compared day, yyyy-mm-dd.
             match_weekday: 1 to line compared days up by day of the week (previous: whole weeks back;
                 year: 52 weeks back).
+            bots: `counted` also counts suspected bot visits, in every number of the answer: ask for it
+                when you compare two answers, because the newest two days aren't checked for suspected bots
+                yet. When the answer's own two periods aren't checked alike, its `change` already counts
+                them in both (`suspected_bots.note` says so).
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
         """
@@ -14341,7 +14399,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'GET',
             '/clients/{client}/tracked-sites/{website}/analytics/events',
             path={'client': client, 'website': website},
-            query={'hidden': hidden, 'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'fields': fields},
+            query={'hidden': hidden, 'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'bots': bots, 'fields': fields},
         ))
 
     async def get_analytics_goals(
@@ -14356,6 +14414,7 @@ class AsyncAdminClient(AsyncBaseClient):
         compare_start: str | NotGiven = NOT_GIVEN,
         compare_end: str | NotGiven = NOT_GIVEN,
         match_weekday: Literal['0', '1'] | NotGiven = NOT_GIVEN,
+        bots: Literal['counted'] | NotGiven = NOT_GIVEN,
         data: str | NotGiven = NOT_GIVEN,
         fields: str | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
@@ -14384,6 +14443,10 @@ class AsyncAdminClient(AsyncBaseClient):
             compare_end: With compare custom: the last compared day, yyyy-mm-dd.
             match_weekday: 1 to line compared days up by day of the week (previous: whole weeks back;
                 year: 52 weeks back).
+            bots: `counted` also counts suspected bot visits, in every number of the answer: ask for it
+                when you compare two answers, because the newest two days aren't checked for suspected bots
+                yet. When the answer's own two periods aren't checked alike, its `change` already counts
+                them in both (`suspected_bots.note` says so).
             data: Whose numbers: ours, ga4 or blended (the last two need GA4 linked). Without it: your
                 saved choice (Get your Analytics preferences), else ours. The answer's `data` says which.
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
@@ -14393,7 +14456,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'GET',
             '/clients/{client}/tracked-sites/{website}/analytics/goals',
             path={'client': client, 'website': website},
-            query={'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'data': data, 'fields': fields},
+            query={'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'bots': bots, 'data': data, 'fields': fields},
         ))
 
     async def get_analytics_live(
@@ -14443,6 +14506,7 @@ class AsyncAdminClient(AsyncBaseClient):
         compare_start: str | NotGiven = NOT_GIVEN,
         compare_end: str | NotGiven = NOT_GIVEN,
         match_weekday: Literal['0', '1'] | NotGiven = NOT_GIVEN,
+        bots: Literal['counted'] | NotGiven = NOT_GIVEN,
         by: str | NotGiven = NOT_GIVEN,
         fields: str | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
@@ -14475,6 +14539,10 @@ class AsyncAdminClient(AsyncBaseClient):
             compare_end: With compare custom: the last compared day, yyyy-mm-dd.
             match_weekday: 1 to line compared days up by day of the week (previous: whole weeks back;
                 year: 52 weeks back).
+            bots: `counted` also counts suspected bot visits, in every number of the answer: ask for it
+                when you compare two answers, because the newest two days aren't checked for suspected bots
+                yet. When the answer's own two periods aren't checked alike, its `change` already counts
+                them in both (`suspected_bots.note` says so).
             by: channel (default), source_medium, campaign, entry_page or event.
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
@@ -14483,7 +14551,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'GET',
             '/clients/{client}/tracked-sites/{website}/analytics/revenue',
             path={'client': client, 'website': website},
-            query={'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'by': by, 'fields': fields},
+            query={'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'bots': bots, 'by': by, 'fields': fields},
         ))
 
     async def get_analytics_vitals(
@@ -17501,6 +17569,7 @@ class AsyncAdminClient(AsyncBaseClient):
         compare_start: str | NotGiven = NOT_GIVEN,
         compare_end: str | NotGiven = NOT_GIVEN,
         match_weekday: Literal['0', '1'] | NotGiven = NOT_GIVEN,
+        bots: Literal['counted'] | NotGiven = NOT_GIVEN,
         fields: str | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """Get GA4's numbers for a website.
@@ -17528,6 +17597,10 @@ class AsyncAdminClient(AsyncBaseClient):
             compare_end: With compare custom: the last compared day, yyyy-mm-dd.
             match_weekday: 1 to line compared days up by day of the week (previous: whole weeks back;
                 year: 52 weeks back).
+            bots: `counted` also counts suspected bot visits, in every number of the answer: ask for it
+                when you compare two answers, because the newest two days aren't checked for suspected bots
+                yet. When the answer's own two periods aren't checked alike, its `change` already counts
+                them in both (`suspected_bots.note` says so).
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
         """
@@ -17535,7 +17608,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'GET',
             '/clients/{client}/tracked-sites/{website}/analytics/ga4',
             path={'client': client, 'website': website},
-            query={'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'fields': fields},
+            query={'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'bots': bots, 'fields': fields},
         ))
 
     async def get_analytics_audience(
@@ -17664,6 +17737,7 @@ class AsyncAdminClient(AsyncBaseClient):
         compare_start: str | NotGiven = NOT_GIVEN,
         compare_end: str | NotGiven = NOT_GIVEN,
         match_weekday: Literal['0', '1'] | NotGiven = NOT_GIVEN,
+        bots: Literal['counted'] | NotGiven = NOT_GIVEN,
         data: str | NotGiven = NOT_GIVEN,
         by: str | NotGiven = NOT_GIVEN,
         device: str | NotGiven = NOT_GIVEN,
@@ -17730,51 +17804,52 @@ class AsyncAdminClient(AsyncBaseClient):
         campaign (default), platform, or ad_group or ad (Google ad groups and Meta ad sets and ads, from the IDs
         the visits' links carried, with `campaign` and `totals.unmatched`); spend is read with your own access)
         and `business_overview` (revenue, orders, average order, first-time and returning buyers, and with ad
-        spend MER and CAC; one row per day), `attribution_channels` (Attribution's channel table: each channel
-        with its campaigns and each campaign's ads in `children`; credited conversions, revenue, first-time and
-        returning buyers, first-time share, average order and, where ad accounts are linked, spend, ROAS, CAC
-        and cost per conversion; spend no visit's campaign carried is listed under "<network> (no visits
-        matched)"; spend that couldn't be read is null, never 0, and `spend_known` says so),
-        `attribution_overview` (the shared Overview answer: `tiles`, `trend` of the top channels, `attention`
-        for the channels that moved most, `next_steps`, plus `quadrant` (CAC against ROAS per channel with
-        spend) and `movers`; it compares with the period before unless `compare` says otherwise) and
-        `attribution_coverage` (per conversion segment how many conversions came with a visit before them, and
-        with a linked Shopify store how many of its orders the tag saw, listing up to 50 it didn't in
-        `store.untracked`; a share is null when there is nothing to count; while switch `untagged_orders` is on,
-        `store.no_session` is the "Orders with no tag session" estimate: online store orders only,
-        `without_session` of `orders`, `weeks` oldest first, `left_out` other orders, `said_no` cookieless
-        visits and conversions beside it, never added to totals). `email_sms` (when switched on) lists email and
-        SMS platforms with their campaigns and flows in `children`: credited conversions and revenue under the
-        model, `touched`, `first_touch`, `new_share`, and `claimed_revenue`, the platform's own number (Klaviyo
-        only; null with `claimed_status` when unknown, never 0, and unknown for a channel with any failed read),
-        plus `by_kind` totals, `claimed_unmatched` and `claimed_reason` (no_person, not_linked, skipped, failed,
-        partial, or empty when read in full; with partial the failed channels and `totals.claimed_revenue` are
-        null); `claimed=false` skips the platform's reads. `orders` rows also carry `segment` and `match`
-        (strong, soft or unknown). `model_comparison` takes `models`: up to three models, comma separated, to
-        show only those (default: the six click models). They take `model` (last, last_non_direct (default),
-        first, linear, position, time_decay; where the platform has them on: data_driven (attribution reports
-        and ad_performance): credit by each source's removal effect over the converting paths, like linear below
-        100 conversions and then `data_driven_fallback`; clicks_views (attribution_models, model_comparison,
-        attribution_channels): last non-direct plus, by channel, the networks' view-through conversions moved
-        from Direct and Organic, shared by their claims and at most half, with `views` and `modeled`),
-        `calibrate` (attribution_models by channel, last_non_direct, 30 days, purchases: each channel where only
-        one network's clicks land, that network measured, scaled by the website's Media Mix estimate when it is
-        ready and not low confidence, factor capped at 3, totals included, with `calibrated`), `window` (1, 7,
-        14, 30 (default), 60 or 90 days; `channel_windows=1` instead gives each channel its own days from the
-        tag rules' lookback per channel, when that switch is on, and answers window "custom"; `lifetime=1` adds
-        each buyer's lifetime first marketing touch before the path, purchases only and cash accounting only,
-        when that switch is on, and answers window "lifetime" with `lifetime` coverage; `orders` marks that
-        touch `lifetime_first`), `accounting` (cash (default): on the conversion's day; accrual: on the day of
-        the visit that earned the credit) and `conversion` (an event name; a segment: purchase, forms, chats,
-        calls or crm; all, every conversion except CRM leads; or auto (default): purchases when the dates hold
-        any, else all; a website with no event goal of its own counts its form submits, chat leads and
-        generate_lead as conversions). Calls and CRM leads are the client's linked calls and leads (CallRail,
-        RingCentral, Salesforce, HubSpot, Neos, Meta and Google lead forms), each crediting only its visitor's
-        first and last visit, and Call Tracking's calls, crediting the visit that showed the number. Every
-        answer's `conversion` is what was counted (for auto: purchase or all), not the value sent, and Credit by
-        source's rows and totals carry `segments`, the credited conversions per segment (purchase, forms, chats,
-        calls, crm, other). A visitor who refused cookies is counted for one day only, so their route holds that
-        day's visits.
+        spend MER and blended CAC (all sales); one row per day), `attribution_channels` (Attribution's channel
+        table: each channel with its campaigns and each campaign's ads in `children`; credited conversions,
+        revenue, first-time and returning buyers, first-time share, average order and, where ad accounts are
+        linked, spend, ROAS, CAC and cost per conversion; spend no visit's campaign carried is listed under
+        "<network> (no visits matched)"; spend that couldn't be read is null, never 0, and `spend_known` says
+        so), `attribution_overview` (the shared Overview answer: `tiles`, `trend` of the top channels,
+        `attention` for the channels that moved most, `next_steps`, plus `quadrant` (CAC against ROAS per
+        channel with spend) and `movers`; its Blended ROAS and Blended CAC tiles count all sales, not only from
+        ads (`quadrant` and `attribution_channels` have each channel's own); it compares with the period before
+        unless `compare` says otherwise) and `attribution_coverage` (per conversion segment how many conversions
+        came with a visit before them, and with a linked Shopify store how many of its orders the tag saw,
+        listing up to 50 it didn't in `store.untracked`; a share is null when there is nothing to count; while
+        switch `untagged_orders` is on, `store.no_session` is the "Orders with no tag session" estimate: online
+        store orders only, `without_session` of `orders`, `weeks` oldest first, `left_out` other orders,
+        `said_no` cookieless visits and conversions beside it, never added to totals). `email_sms` (when
+        switched on) lists email and SMS platforms with their campaigns and flows in `children`: credited
+        conversions and revenue under the model, `touched`, `first_touch`, `new_share`, and `claimed_revenue`,
+        the platform's own number (Klaviyo only; null with `claimed_status` when unknown, never 0, and unknown
+        for a channel with any failed read), plus `by_kind` totals, `claimed_unmatched` and `claimed_reason`
+        (no_person, not_linked, skipped, failed, partial, or empty when read in full; with partial the failed
+        channels and `totals.claimed_revenue` are null); `claimed=false` skips the platform's reads. `orders`
+        rows also carry `segment` and `match` (strong, soft or unknown). `model_comparison` takes `models`: up
+        to three models, comma separated, to show only those (default: the six click models). They take `model`
+        (last, last_non_direct (default), first, linear, position, time_decay; where the platform has them on:
+        data_driven (attribution reports and ad_performance): credit by each source's removal effect over the
+        converting paths, like linear below 100 conversions and then `data_driven_fallback`; clicks_views
+        (attribution_models, model_comparison, attribution_channels): last non-direct plus, by channel, the
+        networks' view-through conversions moved from Direct and Organic, shared by their claims and at most
+        half, with `views` and `modeled`), `calibrate` (attribution_models by channel, last_non_direct, 30 days,
+        purchases: each channel where only one network's clicks land, that network measured, scaled by the
+        website's Media Mix estimate when it is ready and not low confidence, factor capped at 3, totals
+        included, with `calibrated`), `window` (1, 7, 14, 30 (default), 60 or 90 days; `channel_windows=1`
+        instead gives each channel its own days from the tag rules' lookback per channel, when that switch is
+        on, and answers window "custom"; `lifetime=1` adds each buyer's lifetime first marketing touch before
+        the path, purchases only and cash accounting only, when that switch is on, and answers window "lifetime"
+        with `lifetime` coverage; `orders` marks that touch `lifetime_first`), `accounting` (cash (default): on
+        the conversion's day; accrual: on the day of the visit that earned the credit) and `conversion` (an
+        event name; a segment: purchase, forms, chats, calls or crm; all, every conversion except CRM leads; or
+        auto (default): purchases when the dates hold any, else all; a website with no event goal of its own
+        counts its form submits, chat leads and generate_lead as conversions). Calls and CRM leads are the
+        client's linked calls and leads (CallRail, RingCentral, Salesforce, HubSpot, Neos, Meta and Google lead
+        forms), each crediting only its visitor's first and last visit, and Call Tracking's calls, crediting the
+        visit that showed the number. Every answer's `conversion` is what was counted (for auto: purchase or
+        all), not the value sent, and Credit by source's rows and totals carry `segments`, the credited
+        conversions per segment (purchase, forms, chats, calls, crm, other). A visitor who refused cookies is
+        counted for one day only, so their route holds that day's visits.
 
         Store, ad and CRM reports, read from the stored data of the sources linked to the website (its Analytics
         setting `sources`) with your own access, so they need a person's token. Each answers `totals`, `rows`,
@@ -17838,13 +17913,14 @@ class AsyncAdminClient(AsyncBaseClient):
         the `window` days, 7 or 30, before and after it), `pixel_check` (the ad and analytics pixels that really
         fired on a sample of page loads, including those a tag manager adds: share of loads, calls per load,
         those firing more often than they should and those firing before ads consent; `without_value` lists the
-        website's purchases sent without a value or currency), `form_analytics` (forms started, submitted and
-        left, and the field people stop at; unless the website's `form_analytics` setting is false), `js_errors`
-        (script errors visitors hit; `by` is message (default), file, path or kind; unless the `js_errors`
-        setting is false), `holdout_plan` (regions to choose a holdout test's regions from) and `all_websites`
-        (every website of the client side by side). Read from the raw events, so they can answer `status:
-        running` with a `query_id` to ask again with: `page_value` (the revenue of the visits that saw each
-        page, per visit), `speed_conversion` (conversion by how fast the page showed; `device` narrows it),
+        website's purchases sent without a value or currency), `suspected_bots` (the visits left out as
+        suspected bots; `by` is day (default), page, city or referrer), `form_analytics` (forms started,
+        submitted and left, and the field people stop at; unless the website's `form_analytics` setting is
+        false), `js_errors` (script errors visitors hit; `by` is message (default), file, path or kind; unless
+        the `js_errors` setting is false), `holdout_plan` (regions to choose a holdout test's regions from) and
+        `all_websites` (every website of the client side by side). Read from the raw events, so they can answer
+        `status: running` with a `query_id` to ask again with: `page_value` (the revenue of the visits that saw
+        each page, per visit), `speed_conversion` (conversion by how fast the page showed; `device` narrows it),
         `first_use` (first-visit actions whose visitors come back and buy more often), `personas` (the biggest
         groups of visits, named) and `holdout_tests` (a saved holdout test measured: the held-out regions
         against all others, during the test against the same number of days before; `test` is its name, default
@@ -17944,6 +18020,10 @@ class AsyncAdminClient(AsyncBaseClient):
             compare_end: With compare custom: the last compared day, yyyy-mm-dd.
             match_weekday: 1 to line compared days up by day of the week (previous: whole weeks back;
                 year: 52 weeks back).
+            bots: `counted` also counts suspected bot visits, in every number of the answer: ask for it
+                when you compare two answers, because the newest two days aren't checked for suspected bots
+                yet. When the answer's own two periods aren't checked alike, its `change` already counts
+                them in both (`suspected_bots.note` says so).
             data: Whose numbers: ours, ga4 or blended (the last two need GA4 linked). Without it: your
                 saved choice (Get your Analytics preferences), else ours. The answer's `data` says which.
             by: What a report's rows are grouped by (see the report).
@@ -17983,7 +18063,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'GET',
             '/clients/{client}/tracked-sites/{website}/analytics/reports/{report_name}',
             path={'client': client, 'website': website, 'report_name': report_name},
-            query={'filter': filter, 'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'data': data, 'by': by, 'device': device, 'test': test, 'platform': platform, 'sort': sort, 'raw': raw, 'limit': limit, 'q': q, 'event': event, 'model': model, 'window': window, 'channel_windows': channel_windows, 'lifetime': lifetime, 'accounting': accounting, 'conversion': conversion, 'models': models, 'network': network, 'export': export, 'calibrate': calibrate, 'claimed': claimed, 'fields': fields},
+            query={'filter': filter, 'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'bots': bots, 'data': data, 'by': by, 'device': device, 'test': test, 'platform': platform, 'sort': sort, 'raw': raw, 'limit': limit, 'q': q, 'event': event, 'model': model, 'window': window, 'channel_windows': channel_windows, 'lifetime': lifetime, 'accounting': accounting, 'conversion': conversion, 'models': models, 'network': network, 'export': export, 'calibrate': calibrate, 'claimed': claimed, 'fields': fields},
         ))
 
     async def get_agency_optimizer_summary(
@@ -20804,6 +20884,7 @@ class AsyncAdminClient(AsyncBaseClient):
         *,
         on: bool | NotGiven = NOT_GIVEN,
         recipients: list[str] | NotGiven = NOT_GIVEN,
+        send_again: bool | NotGiven = NOT_GIVEN,
         extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """Set who gets a Business overview by email.
@@ -20818,13 +20899,15 @@ class AsyncAdminClient(AsyncBaseClient):
 
         Args:
             overview: A Business overview's ID, from List a client's Business overviews.
+            send_again: Also send again to listed addresses that stopped when the client left the agency
+                that added them (the overview's `email.outside_stopped`). Client admins.
             extra: Further fields for the body.
         """
         return cast('dict[str, Any]', await self._call(
             'PUT',
             '/clients/{client}/overviews/{overview}/email',
             path={'client': client, 'overview': overview},
-            body={'on': on, 'recipients': recipients}, has_body=True,
+            body={'on': on, 'recipients': recipients, 'send_again': send_again}, has_body=True,
             extra=extra,
         ))
 
@@ -21351,6 +21434,7 @@ class AsyncAdminClient(AsyncBaseClient):
         text_forward: Literal['settings', 'on', 'off'] | NotGiven = NOT_GIVEN,
         text_sms: Literal['settings', 'on', 'off'] | NotGiven = NOT_GIVEN,
         text_emails: list[str] | NotGiven = NOT_GIVEN,
+        send_again: bool | NotGiven = NOT_GIVEN,
         call_value: float | None | NotGiven = NOT_GIVEN,
         extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
@@ -21387,6 +21471,8 @@ class AsyncAdminClient(AsyncBaseClient):
                 as the client's text_sms), on or off.
             text_emails: Addresses this number's texts are emailed to (up to 10); empty uses the
                 client's text_emails.
+            send_again: True: texts are emailed again to the number's addresses that stopped when the
+                client left the agency that added them (text_emails_stopped in the answers).
             call_value: What a call to this number is worth when the client's call_value_rule gives it
                 one, in the currency's main unit (e.g. 120.00); null uses the client's call_value_cents.
                 Shown only in Call Tracking, never counted as revenue elsewhere.
@@ -21396,7 +21482,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'PATCH',
             '/clients/{client}/calls/numbers/{tracking_number}',
             path={'client': client, 'tracking_number': tracking_number},
-            body={'label': label, 'source': source, 'medium': medium, 'campaign': campaign, 'forward_to': forward_to, 'ring_seconds': ring_seconds, 'whisper': whisper, 'spam_challenge': spam_challenge, 'website': website, 'show_when': show_when, 'record': record, 'text_forward': text_forward, 'text_sms': text_sms, 'text_emails': text_emails, 'call_value': call_value}, has_body=True,
+            body={'label': label, 'source': source, 'medium': medium, 'campaign': campaign, 'forward_to': forward_to, 'ring_seconds': ring_seconds, 'whisper': whisper, 'spam_challenge': spam_challenge, 'website': website, 'show_when': show_when, 'record': record, 'text_forward': text_forward, 'text_sms': text_sms, 'text_emails': text_emails, 'send_again': send_again, 'call_value': call_value}, has_body=True,
             extra=extra,
         ))
 
@@ -22230,6 +22316,7 @@ class AsyncAdminClient(AsyncBaseClient):
         text_forward: bool | NotGiven = NOT_GIVEN,
         text_sms: bool | NotGiven = NOT_GIVEN,
         text_emails: list[str] | NotGiven = NOT_GIVEN,
+        send_again: bool | NotGiven = NOT_GIVEN,
         call_value_rule: Literal['off', 'answered', 'qualified', 'every'] | NotGiven = NOT_GIVEN,
         call_value_cents: int | NotGiven = NOT_GIVEN,
         call_value_min_seconds: int | NotGiven = NOT_GIVEN,
@@ -22291,6 +22378,8 @@ class AsyncAdminClient(AsyncBaseClient):
                 number, to the people who asked for that themselves (a number's own text_sms wins; $0.02 a
                 forwarded text). Nobody is texted back.
             text_emails: Addresses texts are emailed to (up to 10).
+            send_again: True: texts are emailed again to the addresses that stopped when the client left
+                the agency that added them (text_emails_stopped in the answers).
             call_value_rule: Which calls to the client's own tracking numbers get the default value: off
                 (the default), answered (answered with at least call_value_min_seconds of talk), qualified
                 (marked Qualified) or every call. A call's value is shown only in Call Tracking and never
@@ -22306,7 +22395,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'PATCH',
             '/clients/{client}/calls/settings',
             path={'client': client},
-            body={'forward_to': forward_to, 'timezone': timezone, 'hours': hours, 'closed_action': closed_action, 'closed_message': closed_message, 'missed_message': missed_message, 'whisper': whisper, 'spam_block': spam_block, 'spam_challenge': spam_challenge, 'spam_challenge_message': spam_challenge_message, 'missed_action': missed_action, 'record_calls': record_calls, 'recording_notice': recording_notice, 'recording_notice_off': recording_notice_off, 'recording_notice_acknowledged': recording_notice_acknowledged, 'transcribe': transcribe, 'outside_transcripts': outside_transcripts, 'ai_notes': ai_notes, 'keywords': keywords, 'keep_recordings_days': keep_recordings_days, 'blocked_numbers': blocked_numbers, 'text_forward': text_forward, 'text_sms': text_sms, 'text_emails': text_emails, 'call_value_rule': call_value_rule, 'call_value_cents': call_value_cents, 'call_value_min_seconds': call_value_min_seconds, 'call_value_currency': call_value_currency}, has_body=True,
+            body={'forward_to': forward_to, 'timezone': timezone, 'hours': hours, 'closed_action': closed_action, 'closed_message': closed_message, 'missed_message': missed_message, 'whisper': whisper, 'spam_block': spam_block, 'spam_challenge': spam_challenge, 'spam_challenge_message': spam_challenge_message, 'missed_action': missed_action, 'record_calls': record_calls, 'recording_notice': recording_notice, 'recording_notice_off': recording_notice_off, 'recording_notice_acknowledged': recording_notice_acknowledged, 'transcribe': transcribe, 'outside_transcripts': outside_transcripts, 'ai_notes': ai_notes, 'keywords': keywords, 'keep_recordings_days': keep_recordings_days, 'blocked_numbers': blocked_numbers, 'text_forward': text_forward, 'text_sms': text_sms, 'text_emails': text_emails, 'send_again': send_again, 'call_value_rule': call_value_rule, 'call_value_cents': call_value_cents, 'call_value_min_seconds': call_value_min_seconds, 'call_value_currency': call_value_currency}, has_body=True,
             extra=extra,
         ))
 
@@ -24627,7 +24716,8 @@ class AsyncAdminClient(AsyncBaseClient):
         """Read the record map.
 
         Which source record became which destination record. IDs only. With record (type|connection|object|id),
-        everywhere one record went.
+        everywhere one record went. The first page also answers kinds: every kind of record that has links, as
+        {kind, written}, 100 at most.
 
         GET /clients/{client}/mapper/map
         Who can use it: anyone signed in.
@@ -24950,7 +25040,9 @@ class AsyncAdminClient(AsyncBaseClient):
         skipped). Condition field `new_customer` (the older name `first_order` is saved as `new_customer`). With
         corrections on, a sent conversion is taken back or restated when its record is cancelled, refunded, lost
         or changes amount (Google Ads, Microsoft Ads, GA4 refunds; other platforms are logged as not supported).
-        Get conversions catalog lists the choices.
+        A destination whose account isn't one of those chosen for this client answers 400 `account_not_chosen`
+        (choose it under Data Sources › Access limits), and 503 when the platform couldn't be asked. Get
+        conversions catalog lists the choices.
 
         POST /clients/{client}/conversions/rules
         Who can use it: anyone signed in.
@@ -25062,7 +25154,8 @@ class AsyncAdminClient(AsyncBaseClient):
         first), paused or draft. Turning a rule on works only from the admin page or this API, never from AI
         apps. A profit rule (value mode `profit`) answers 409 `profit_off` while sending profit is switched off
         for the platform, and 409 `margins_not_shared` until the client's "Share profit margins with ad
-        platforms" setting is on.
+        platforms" setting is on. Turning a rule on answers 400 `account_not_chosen` when a destination's
+        account isn't one of those chosen for this client.
 
         POST /clients/{client}/conversions/rules/{conversion_rule}/status
         Who can use it: anyone signed in.
@@ -26005,6 +26098,8 @@ class AsyncAdminClient(AsyncBaseClient):
         Per platform account: conversions sent, rejected (with the last reason), skipped and recorded in test
         mode, the last upload and the share accepted; for Google Ads also Google's own upload diagnostics per
         conversion action (`platform_view`, read at most every 15 minutes, null when Google couldn't be asked).
+        `not_chosen` says why an account isn't one of those chosen for this client (Data Sources › Access
+        limits), and `stopped` is true when nothing is sent to it because of that.
 
         GET /clients/{client}/conversions/destinations
         Who can use it: anyone signed in.
@@ -26480,7 +26575,8 @@ class AsyncAdminClient(AsyncBaseClient):
         reconnect), and for a bought group not_sensitive. A destination without its own list consent needs at
         least 100 people who said yes to lists (409 too_few_yes); Microsoft Advertising, Reddit, LinkedIn and
         TikTok aren't available yet (409 not_available). An ad account never used before must be confirmed on
-        the admin page itself.
+        the admin page itself, and one that isn't among those chosen for this client answers 409
+        account_not_chosen.
 
         POST /clients/{client}/conversions/audiences/{conversion_audience}/status
         Who can use it: anyone signed in.
@@ -26985,8 +27081,8 @@ class AsyncAdminClient(AsyncBaseClient):
 
         The same as `invite_client_user`, once per item, in one call. Each item gets its own result (`ok`,
         `status` and the invited person as `result`, or an `error`); one item failing doesn't stop the others.
-        At most 100 items. Safe to retry: send an `Idempotency-Key`, and someone already in the client comes
-        back with `invited: false`.
+        At most 100 items. Safe to retry: send an `Idempotency-Key`, and someone already in the client stays in
+        it with the same role.
 
         POST /clients/{client}/users/bulk
         Who can use it: the client's admins.
@@ -27337,7 +27433,8 @@ class AsyncAdminClient(AsyncBaseClient):
         listing, duplicates and Yelp) and ai_demand (on by default: once a month each tracked keyword's AI
         demand, one paid lookup up to 200 keywords, a heavy lookup above) and broken_links (on by default: once
         a month the pages other sites link to that are broken, opened again; one paid lookup, only in a month
-        with broken pages).
+        with broken pages). outside_stopped on a project lists addresses that get no emails because the client
+        left the agency that added them; send_again: true (client admins) starts them again.
 
         POST /clients/{client}/seo/update-project
         Who can use it: anyone signed in.
@@ -29115,7 +29212,8 @@ class AsyncAdminClient(AsyncBaseClient):
         """Site audit results.
 
         An audit (latest finished by default): health score, errors/warnings/notices, every issue with examples,
-        and changes since the previous audit.
+        and changes since the previous audit. stopped_early true: it was ended before it had read every page, so
+        its numbers are for the pages it read, not the site.
 
         GET /clients/{client}/seo/audit
         Who can use it: anyone signed in.
@@ -34884,6 +34982,7 @@ class AsyncAdminClient(AsyncBaseClient):
         enabled: bool | NotGiven = NOT_GIVEN,
         match: t.NmsSaveRuleMatch | NotGiven = NOT_GIVEN,
         delay_minutes: int | NotGiven = NOT_GIVEN,
+        send_again: bool | NotGiven = NOT_GIVEN,
         steps: list[t.NmsSaveRuleStepsItem] | NotGiven = NOT_GIVEN,
         notify_clear: bool | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
@@ -34904,6 +35003,8 @@ class AsyncAdminClient(AsyncBaseClient):
             match: Which alarms: {min_severity (minor by default), kinds: [..], location_ids: [..],
                 tags: [..], group_ids: [..]}; empty lists match all.
             delay_minutes: Wait before the first message, 0 to 1440.
+            send_again: true: also send again to the addresses and channels in the rule's stopped, which
+                an agency the client has left set up.
             steps: Needed. 1 to 5 steps in order of after_minutes (up to 10,080).
             notify_clear: Also tell when the alarm clears (true by default).
             idempotency_key: your own key for a safe retry (a new one is made when left out).
@@ -34912,7 +35013,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'POST',
             '/clients/{client}/nms/save-rule',
             path={'client': client},
-            body={'rule_id': rule_id, 'name': name, 'enabled': enabled, 'match': match, 'delay_minutes': delay_minutes, 'steps': steps, 'notify_clear': notify_clear}, has_body=True,
+            body={'rule_id': rule_id, 'name': name, 'enabled': enabled, 'match': match, 'delay_minutes': delay_minutes, 'send_again': send_again, 'steps': steps, 'notify_clear': notify_clear}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 

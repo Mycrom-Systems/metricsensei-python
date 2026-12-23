@@ -2,7 +2,7 @@
 
 Requests are built exactly as the blocking clients build them (``ClientCore._prepare`` in ``_base``), so both
 kinds send the same headers, bodies, idempotency keys and versions; only waiting differs. The default transport
-uses ``httpx`` (``pip install "metricsensei[async]"``); tests pass a fake.
+uses ``httpx`` (``pip install httpx``); tests pass a fake.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ class HttpxTransport:
             import httpx  # imported here: only the async clients need it
         except ImportError as exc:  # pragma: no cover - depends on what is installed
             raise ImportError(
-                'The async clients need httpx: pip install "metricsensei[async]" (or pass transport=).'
+                'The async clients need httpx: pip install httpx (or pass transport=).'
             ) from exc
         self._errors = httpx.HTTPError
         self.client = client or httpx.AsyncClient(follow_redirects=False)

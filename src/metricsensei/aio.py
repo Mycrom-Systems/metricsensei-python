@@ -1,4 +1,4 @@
-"""Metric Sensei for Python, async: the same two APIs with ``await`` (``pip install "metricsensei[async]"``).
+"""Metric Sensei for Python, async: the same two APIs with ``await`` (needs ``httpx``: ``pip install httpx``).
 
     import asyncio
     from metricsensei.aio import AsyncMetricSensei

@@ -210,7 +210,9 @@ class OverviewTrend(_OverviewTrendRequired, total=False):
     """The OverviewTrend object."""
 
     format: Literal['number', 'money', 'percent', 'duration', 'text'] | str
+    currency: str
     compare_series: list[OverviewTrendCompareSeriesItem]
+    so_far: bool
 
 
 class OverviewTrendSeriesItem(TypedDict):
@@ -1040,6 +1042,9 @@ class TrackedSiteInput(TypedDict, total=False):
     # Each service's settings, by service. Attribution takes the TrackingSiteInput settings other than
     # domain, subdomains, name and status.
     settings: dict[str, dict[str, Any]]
+    # Changing a website only. True: Analytics' alert and digest emails go again to the addresses in
+    # mail_stopped that are still on the lists.
+    send_again: bool
     # The client's connections that are this website, by kind (gsc, ga4, ads, gbp, bing_webmaster,
     # clarity ...), each {connection, ...} with the property, account or site it points at. Linked
     # once here and used by every service. Replaces the whole set when sent.
@@ -1055,6 +1060,16 @@ class TrackedSiteLinksValue(TypedDict, total=False):
 
     # The data source's name
     connection: str
+
+
+class TrackedSiteMailStopped(TypedDict, total=False):
+    """Addresses on Analytics' alert and digest lists that get nothing any more, because the agency that
+    added them no longer looks after the client. Left out when there are none. Send send_again to start
+    them again.
+    """
+
+    alerts: list[str]
+    digest: list[str]
 
 
 class TrackedSiteSharedTrackingHost(TypedDict, total=False):
@@ -1089,6 +1104,9 @@ class TrackedSite(TypedDict, total=False):
     # Each service's settings, by service. Attribution takes the TrackingSiteInput settings other than
     # domain, subdomains, name and status.
     settings: dict[str, dict[str, Any]]
+    # Changing a website only. True: Analytics' alert and digest emails go again to the addresses in
+    # mail_stopped that are still on the lists.
+    send_again: bool
     # The client's connections that are this website, by kind (gsc, ga4, ads, gbp, bing_webmaster,
     # clarity ...), each {connection, ...} with the property, account or site it points at. Linked
     # once here and used by every service. Replaces the whole set when sent.
@@ -1103,6 +1121,10 @@ class TrackedSite(TypedDict, total=False):
     kind_label: str
     # Services that actually run (on for the site and for the client)
     running: list[str]
+    # Addresses on Analytics' alert and digest lists that get nothing any more, because the agency
+    # that added them no longer looks after the client. Left out when there are none. Send send_again
+    # to start them again.
+    mail_stopped: TrackedSiteMailStopped
     # Websites: false while another account holds this domain. The website is then paused and can't be
     # switched on; see domain_note.
     domain_held: bool
@@ -2067,6 +2089,7 @@ class AgencyUser(TypedDict, total=False):
     email: str
     status: str
     enabled: bool
+    # When the account was made. Only for Metric Sensei's own staff.
     created_at: str
     role: Literal['agency_admin', 'agency_user'] | str
 
@@ -2911,6 +2934,9 @@ class Client(TypedDict, total=False):
     # admin of the client's agency.
     ai_keep_off_by: str
     ai_keep_off_at: str
+    # When the client moved here from another agency: its agency is billed for it from then on, and
+    # the agency before for the time up to it. Empty for a client that didn't move.
+    billed_from: str
 
 
 class SandboxClientDatasetsItem(TypedDict, total=False):
@@ -2968,6 +2994,9 @@ class SandboxClient(_SandboxClientRequired, total=False):
     # admin of the client's agency.
     ai_keep_off_by: str
     ai_keep_off_at: str
+    # When the client moved here from another agency: its agency is billed for it from then on, and
+    # the agency before for the time up to it. Empty for a client that didn't move.
+    billed_from: str
     # The Custom data source the example datasets are in.
     data_source: str
     # The example datasets, all made up.
@@ -3058,6 +3087,10 @@ class DataSource(TypedDict, total=False):
     failing_since: str
     # When its sign-in was removed with Disconnect (empty while connected)
     disconnected_at: str
+    # True when reports, alerts and feeds are no longer sent to it, because an agency the client has
+    # left signed it in. Signing in again with the client's own login or address starts them again.
+    # Left out otherwise.
+    sends_stopped: bool
     # When it is deleted for good, while it is scheduled for deletion (it doesn't sync meanwhile);
     # empty otherwise.
     deleting_at: str
@@ -3505,6 +3538,7 @@ class Person(TypedDict, total=False):
     # `must_set_password` while the invitation is open, then `active`.
     status: Literal['active', 'must_set_password', 'must_reset_password', 'unconfirmed', 'external_sign_in', 'archived', 'locked', 'unknown'] | str
     enabled: bool
+    # When the account was made. Only for Metric Sensei's own staff.
     created_at: str
     # Metric Sensei's own staff.
     admin: bool
@@ -3607,6 +3641,8 @@ class MyAccessClientsItem(TypedDict, total=False):
     paused: bool
     # The agency the client belongs to.
     agency: str
+    # True when you reach the client only through its agency.
+    through_agency: bool
 
 
 class MyAccessToken(TypedDict, total=False):
@@ -3752,7 +3788,9 @@ class SaveDataSource_google(_SaveDataSource_googleRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Sign in with Google (the easiest way), or upload a service account key file from Google Cloud
     # and share the Analytics property or Tag Manager container with the key's email address. An
@@ -3812,7 +3850,9 @@ class SaveDataSource_shopify(_SaveDataSource_shopifyRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Install our Shopify app on the store, or paste an Admin API access token from a custom app
     # (Settings > Apps and sales channels > Develop apps). An object, or its JSON as a string. Stored
@@ -3860,7 +3900,9 @@ class SaveDataSource_meta(_SaveDataSource_metaRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Sign in with Facebook: one sign-in covers the person's Facebook Pages, Instagram accounts linked
     # to them, ad accounts and business portfolios. Or paste a business system user token with our
@@ -3899,7 +3941,9 @@ class SaveDataSource_wordpress(_SaveDataSource_wordpressRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Install the Metric Sensei plugin on the site and press Connect, or paste the site address, a
     # username and an Application Password (Users > Profile > Application Passwords). An object, or
@@ -3936,7 +3980,9 @@ class SaveDataSource_callrail(_SaveDataSource_callrailRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Paste a CallRail API v3 key (CallRail > Settings > Integrations > API Keys). The key reaches
     # every account and company its CallRail user can see; pick which ones each data source may use.
@@ -3974,7 +4020,9 @@ class SaveDataSource_microsoft_ads(_SaveDataSource_microsoft_adsRequired, total=
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Sign in with Microsoft: one sign-in covers every Microsoft Advertising customer (manager
     # account) and ad account the person can reach; pick which ones each data source may use. An
@@ -4012,7 +4060,9 @@ class SaveDataSource_microsoft_365(_SaveDataSource_microsoft_365Required, total=
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Sign in with Microsoft 365 (work, school or personal account): the data source can read the
     # Excel workbooks that person can open in OneDrive and SharePoint, for spreadsheet imports and the
@@ -4049,7 +4099,9 @@ class SaveDataSource_bing_webmaster(_SaveDataSource_bing_webmasterRequired, tota
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Paste a Bing Webmaster Tools API key (Bing Webmaster > Settings > API access > API Key). The key
     # reaches every site its Bing Webmaster user has added; pick which sites each data source may use.
@@ -4092,7 +4144,9 @@ class SaveDataSource_supermetrics(_SaveDataSource_supermetricsRequired, total=Fa
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Paste a Supermetrics API key (Supermetrics Hub > API keys; the team needs Supermetrics' API
     # product). The key reaches every platform login the Supermetrics team has; pick which connectors
@@ -4149,7 +4203,9 @@ class SaveDataSource_salesforce(_SaveDataSource_salesforceRequired, total=False)
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Sign in with Salesforce (production, sandbox or the org's My Domain). One data source is one
     # org, and it sees what that Salesforce user can see (a read-only integration user is
@@ -4187,7 +4243,9 @@ class SaveDataSource_mntn(_SaveDataSource_mntnRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Paste the MNTN Reporting API key (MNTN > My Account > API > Reporting API > Copy). It reads
     # every campaign of the account's advertiser; pick which advertisers and campaigns each data
@@ -4232,7 +4290,9 @@ class SaveDataSource_clarity(_SaveDataSource_clarityRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Paste a Data Export API token from Microsoft Clarity (Settings > Data Export > Generate new API
     # token; a project admin makes it) and the project's ID (the code in its tracking snippet).
@@ -4273,7 +4333,9 @@ class SaveDataSource_vimeo(_SaveDataSource_vimeoRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Connect Vimeo, or paste a personal access token (developer.vimeo.com > My Apps > the app >
     # Generate an access token: Authenticated (you), scopes Public, Private and Stats). It reads the
@@ -4311,7 +4373,9 @@ class SaveDataSource_wistia(_SaveDataSource_wistiaRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Paste a Wistia API token (Account > Settings > API Access > Generate a new token, with Read all
     # data and Read all project and video data ticked). It reads the account's videos and their stats;
@@ -4341,7 +4405,9 @@ class SaveDataSource_tiktok_ads(_SaveDataSource_tiktok_adsRequired, total=False)
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
 
 
@@ -4367,7 +4433,9 @@ class SaveDataSource_tiktok(_SaveDataSource_tiktokRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
 
 
@@ -4393,7 +4461,9 @@ class SaveDataSource_x(_SaveDataSource_xRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
 
 
@@ -4420,7 +4490,9 @@ class SaveDataSource_linkedin_ads(_SaveDataSource_linkedin_adsRequired, total=Fa
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
 
 
@@ -4447,7 +4519,9 @@ class SaveDataSource_pinterest_ads(_SaveDataSource_pinterest_adsRequired, total=
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
 
 
@@ -4474,7 +4548,9 @@ class SaveDataSource_snapchat_ads(_SaveDataSource_snapchat_adsRequired, total=Fa
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
 
 
@@ -4501,7 +4577,9 @@ class SaveDataSource_reddit_ads(_SaveDataSource_reddit_adsRequired, total=False)
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
 
 
@@ -4528,7 +4606,9 @@ class SaveDataSource_x_ads(_SaveDataSource_x_adsRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
 
 
@@ -4563,7 +4643,9 @@ class SaveDataSource_ringcentral(_SaveDataSource_ringcentralRequired, total=Fals
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Sign in with RingCentral as an admin of the account. One sign-in covers RingEX (phone system:
     # call log, analytics, texts) and RingCX (contact center: campaigns, queues, leads). Each can be
@@ -4618,7 +4700,9 @@ class SaveDataSource_netsuite(_SaveDataSource_netsuiteRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Set up NetSuite's machine-to-machine sign-in: we make a certificate, you upload it in NetSuite
     # (Setup > Integration > OAuth 2.0 Client Credentials Setup) mapped to an integration record and a
@@ -4659,7 +4743,9 @@ class SaveDataSource_quickbooks(_SaveDataSource_quickbooksRequired, total=False)
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Connect to QuickBooks as an admin of the company. One data source is one QuickBooks Online
     # company: products and services with their costs, customers, vendors, accounts, sales and
@@ -4693,10 +4779,10 @@ class _SaveDataSource_hubspotRequired(TypedDict):
 
 class SaveDataSource_hubspot(_SaveDataSource_hubspotRequired, total=False):
     """Usually connected with Connect HubSpot (`start_data_source_sign_in`). To paste instead, send a
-    private app's access token as `api_key` (no live events then).
+    service key (or an older private app's token) as `api_key` (no live events then).
     """
 
-    # A HubSpot private app's access token (`pat-...`).
+    # A HubSpot service key, or an older private app's access token (`pat-...`).
     api_key: str
     # A display name, for example "Agency Google account".
     label: str
@@ -4708,12 +4794,15 @@ class SaveDataSource_hubspot(_SaveDataSource_hubspotRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Connect HubSpot: it installs our HubSpot app in the account. One data source is one HubSpot
     # account, and it can be limited to particular objects. Accounts that can't install the app can
-    # paste a private app access token instead (Settings > Integrations > Private Apps); live events
-    # need the app. An object, or its JSON as a string. Stored encrypted and never returned.
+    # paste a service key instead (Development > Keys > Service keys; an older private app's token
+    # works too); live events need the app. An object, or its JSON as a string. Stored encrypted and
+    # never returned.
     credentials: SaveDataSource_hubspotCredentialsOption1 | SaveDataSource_hubspotCredentialsOption2 | str
 
 
@@ -4754,7 +4843,9 @@ class SaveDataSource_snapfulfil(_SaveDataSource_snapfulfilRequired, total=False)
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Enter the Snapfulfil API address Snapfulfil gave you (e.g. https://yourliveapi.snapfulfil.net)
     # and an API user's name and password (Snapfulfil > Users > Permissions: API host and Biz access).
@@ -4801,7 +4892,9 @@ class SaveDataSource_techship(_SaveDataSource_techshipRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Paste the TechShip portal's API key and secret key (Techdinamics sends one key set per portal)
     # and pick its API region (US, Canada, Europe) or enter the portal's own TechShip host. The keys
@@ -4862,7 +4955,9 @@ class SaveDataSource_nuorder(_SaveDataSource_nuorderRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
 
 
@@ -4904,7 +4999,9 @@ class SaveDataSource_repspark(_SaveDataSource_repsparkRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Enter the RepSpark API user's name and password (ask RepSpark Professional Services for an API
     # login) and pick Production or UAT. Metric Sensei only reads orders your ERP has already picked
@@ -4960,7 +5057,9 @@ class SaveDataSource_neos(_SaveDataSource_neosRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Neos (Assembly Software's case management): enter the firm's Neos Company ID (the one its staff
     # type at sign-in), the Integration ID and API Key Assembly issued for the integration, and the
@@ -5010,7 +5109,9 @@ class SaveDataSource_faire(_SaveDataSource_faireRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Sign in with Faire: someone who manages the brand on Faire approves Metric Sensei. Or paste an
     # API access token from the Faire Brand Portal. Faire orders are wholesale (B2B) sales to
@@ -5059,7 +5160,9 @@ class SaveDataSource_mailchimp(_SaveDataSource_mailchimpRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Connect Mailchimp: sign in to Mailchimp and allow Metric Sensei. One data source is one
     # Mailchimp account, and it can be limited to particular audiences. Or paste an API key (Mailchimp
@@ -5116,7 +5219,9 @@ class SaveDataSource_gorgias(_SaveDataSource_gorgiasRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Connect Gorgias: enter the account name (<name>.gorgias.com) and sign in; it installs our
     # Gorgias app in the account. One data source is one Gorgias account, and it can be limited to
@@ -5170,7 +5275,9 @@ class SaveDataSource_formstack(_SaveDataSource_formstackRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Paste a Formstack Personal Access Token (Formstack Admin > Access tokens; needs Formstack's
     # Forms API add-on), or Connect Formstack and sign in. One data source is one Formstack account
@@ -5223,7 +5330,9 @@ class SaveDataSource_calendly(_SaveDataSource_calendlyRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Paste a Calendly Personal Access Token (Calendly > Integrations & apps > API and webhooks >
     # Personal access tokens, https://calendly.com/integrations/api_webhooks) made with the scopes
@@ -5279,7 +5388,9 @@ class SaveDataSource_typeform(_SaveDataSource_typeformRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Paste a Typeform personal access token (Typeform > Account > Your settings > Personal tokens >
     # Generate a new token) made with exactly these scopes: accounts:read, forms:read, responses:read,
@@ -5331,7 +5442,9 @@ class SaveDataSource_loop(_SaveDataSource_loopRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Paste a Loop API key: in Loop Admin open Settings > Developers, create an API key and tick the
     # scopes Returns, Orders, Destinations (read), Happy Returns Shipments (read) and Developer Tools
@@ -5380,7 +5493,9 @@ class SaveDataSource_cox_automotive(_SaveDataSource_cox_automotiveRequired, tota
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Paste the client ID and client secret Cox Automotive issued for MMR Valuations (Cox's API
     # storefront, developer.coxautoinc.com: your app's credentials with the scope
@@ -5432,7 +5547,9 @@ class SaveDataSource_klaviyo(_SaveDataSource_klaviyoRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Connect Klaviyo: it installs our Klaviyo app in the account. One data source is one Klaviyo
     # account, and it imports the whole account. Accounts that can't install the app can paste a
@@ -5472,7 +5589,9 @@ class SaveDataSource_amazon_seller(_SaveDataSource_amazon_sellerRequired, total=
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Use Connect Amazon: sign in to Seller Central and approve the Metric Sensei app (our SP-API app
     # asks to read orders, sales, money, inventory and listings, and to change listings; buyer names
@@ -5526,7 +5645,9 @@ class SaveDataSource_walmart(_SaveDataSource_walmartRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Use Connect Walmart: sign in to Walmart Seller Center and approve the Metric Sensei app, or
     # click Connect on our app in the Walmart App Store. Walmart no longer lets sellers hand out their
@@ -5558,7 +5679,9 @@ class SaveDataSource_tiktok_shop(_SaveDataSource_tiktok_shopRequired, total=Fals
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
 
 
@@ -5601,7 +5724,9 @@ class SaveDataSource_target_plus(_SaveDataSource_target_plusRequired, total=Fals
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Paste the seller ID and seller token from the Target Plus Partner Portal. Target+ is
     # invite-only: the seller must be a Target+ partner, and Target must have enabled Metric Sensei's
@@ -5642,7 +5767,9 @@ class SaveDataSource_amazon_ads(_SaveDataSource_amazon_adsRequired, total=False)
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Use Connect Amazon Ads: sign in with the Amazon account that manages the advertising and approve
     # Metric Sensei (read only: Sponsored Products, Brands and Display results). One data source is
@@ -5694,7 +5821,9 @@ class SaveDataSource_walmart_ads(_SaveDataSource_walmart_adsRequired, total=Fals
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # In Walmart Connect's Ad Center, open Admin > API partners and give Metric Sensei reporting
     # access, then paste the advertiser ID (one data source is one advertiser). Walmart Connect API
@@ -5737,7 +5866,9 @@ class SaveDataSource_mirakl_connect(_SaveDataSource_mirakl_connectRequired, tota
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # In Mirakl Connect, create an API client (Settings > API integrations) with read permissions for
     # orders, returns, documents, products and conversations (and product write, to change prices and
@@ -5786,7 +5917,9 @@ class SaveDataSource_mirakl_seller(_SaveDataSource_mirakl_sellerRequired, total=
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # For a shop on a Mirakl-powered marketplace (Best Buy Canada, Macy's, Kroger, Decathlon,
     # Carrefour and many more): enter the marketplace's Mirakl address
@@ -5951,7 +6084,9 @@ class SaveDataSource_podscribe(_SaveDataSource_podscribeRequired, total=False):
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Paste your Podscribe API key: in Podscribe click your initials (bottom left) > Account > API >
     # Generate Key, then copy it (it starts with ps_api_). We read your podcast campaigns' totals each
@@ -6117,7 +6252,9 @@ class SaveDataSource_chat_webhook(_SaveDataSource_chat_webhookRequired, total=Fa
     # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
     # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
     # choice: services left out may reach everything. Leave the field out to keep the current choice.
-    # List the choices with `list_data_source_scope_choices`.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
     allowed: dict[str, list[str] | None] | None
     # Paste an incoming webhook address so alerts, daily dashboards and reports can post to a channel.
     # Slack: add the Incoming Webhooks app to the channel (https://hooks.slack.com/services/...).
@@ -6779,6 +6916,8 @@ class CheckDataSourcesResponse(TypedDict, total=False):
 
     data_sources: list[DataSource]
     alerts: list[Alert]
+    # Names of the data sources that couldn't be checked this time
+    not_checked: list[str]
 
 
 class StartDataSourceSignInResponse(TypedDict, total=False):
@@ -7782,6 +7921,8 @@ class ListDataSourceScopeChoicesResponse(TypedDict, total=False):
     items: list[ListDataSourceScopeChoicesResponseItemsItem]
     # The current choice as "level:id" items, or null when the service may reach everything
     selected: list[str] | None
+    # Why this caller may not add items and what to do, or empty when they may
+    only_agency_adds: str
     # Why the list couldn't be loaded (for example a missing permission)
     error: str
     # Pass as `cursor` to get the next page; null on the last page.
@@ -7852,11 +7993,13 @@ class _InviteClientUserResponseRequired(TypedDict):
 class InviteClientUserResponse(_InviteClientUserResponseRequired, total=False):
     """The InviteClientUserResponse object."""
 
-    # The account's state: `must_set_password` until they first sign in, then `active`.
+    # Only in Metric Sensei staff's answers. For everyone, the people list shows it.
     status: str
+    # Only in Metric Sensei staff's answers. For everyone, the people list shows it.
     enabled: bool
+    # Only in Metric Sensei staff's answers.
     created_at: str
-    # True if an invitation email was sent (a new account); false if they already had one.
+    # Only in Metric Sensei staff's answers: true if the account is new and was emailed an invitation.
     invited: bool
 
 
@@ -8118,11 +8261,13 @@ class _InviteAgencyUserResponseRequired(TypedDict):
 class InviteAgencyUserResponse(_InviteAgencyUserResponseRequired, total=False):
     """The InviteAgencyUserResponse object."""
 
-    # The account's state: `must_set_password` until they first sign in, then `active`.
+    # Only in Metric Sensei staff's answers. For everyone, the people list shows it.
     status: str
+    # Only in Metric Sensei staff's answers. For everyone, the people list shows it.
     enabled: bool
+    # Only in Metric Sensei staff's answers.
     created_at: str
-    # True if an invitation email was sent (a new account); false if they already had one.
+    # Only in Metric Sensei staff's answers: true if the account is new and was emailed an invitation.
     invited: bool
 
 
@@ -8224,6 +8369,9 @@ class SetClientServiceResponse(TypedDict, total=False):
     # admin of the client's agency.
     ai_keep_off_by: str
     ai_keep_off_at: str
+    # When the client moved here from another agency: its agency is billed for it from then on, and
+    # the agency before for the time up to it. Empty for a client that didn't move.
+    billed_from: str
 
 
 class GetBillingOverviewResponse(TypedDict):
@@ -8521,7 +8669,9 @@ class GetWebsitesOverviewResponseTrend(_GetWebsitesOverviewResponseTrendRequired
     """The GetWebsitesOverviewResponseTrend object."""
 
     format: Literal['number', 'money', 'percent', 'duration', 'text'] | str
+    currency: str
     compare_series: list[GetWebsitesOverviewResponseTrendCompareSeriesItem]
+    so_far: bool
 
 
 class GetWebsitesOverviewResponseTrendSeriesItem(TypedDict):
@@ -10480,6 +10630,9 @@ class GetSandboxClientResponse(_GetSandboxClientResponseRequired, total=False):
     # admin of the client's agency.
     ai_keep_off_by: str
     ai_keep_off_at: str
+    # When the client moved here from another agency: its agency is billed for it from then on, and
+    # the agency before for the time up to it. Empty for a client that didn't move.
+    billed_from: str
     # The Custom data source the example datasets are in.
     data_source: str
     # The example datasets, all made up.
@@ -10572,6 +10725,7 @@ class SeoListProjectsResponseItem(_SeoListProjectsResponseItemRequired, total=Fa
     # not_found: automatic setup found no city for this business (no Business Profile, website
     # address, ad targets, client address or visitor city); the screen asks a person to set the market
     market_flag: Literal['not_found'] | str | None
+    outside_stopped: list[str]
 
 
 class _SeoListProjectsResponseItemAlertsRequired(TypedDict):
@@ -10785,6 +10939,7 @@ class SeoGetProjectResponse(_SeoGetProjectResponseRequired, total=False):
     # not_found: automatic setup found no city for this business (no Business Profile, website
     # address, ad targets, client address or visitor city); the screen asks a person to set the market
     market_flag: Literal['not_found'] | str | None
+    outside_stopped: list[str]
 
 
 class _SeoGetProjectResponseAlertsRequired(TypedDict):
@@ -10969,7 +11124,8 @@ class _SeoOverviewResponseRequired(TypedDict):
 class SeoOverviewResponse(_SeoOverviewResponseRequired, total=False):
     """The SeoOverviewResponse object."""
 
-    # Site health of each finished audit, oldest first.
+    # Site health of each finished audit, oldest first. Null for one that couldn't read the site, or
+    # only a part of it (`stopped_early`).
     audit_trend: list[SeoOverviewResponseAuditTrendItem]
     averages: SeoOverviewResponseAverages
     change: SeoOverviewResponseChange
@@ -11085,6 +11241,9 @@ class _SeoOverviewResponseAuditRequired(TypedDict):
     compare: SeoOverviewResponseAuditCompare
     errors: float
     finished: str
+    # Share of crawled pages with no error (0-100). Always 0 when `no_pages_read` is true: then there
+    # is no health to tell. With `stopped_early` it is only for the pages that were read, not the
+    # site's health.
     health: float
     indexable: float
     max_pages: float
@@ -11111,6 +11270,12 @@ class SeoOverviewResponseAudit(_SeoOverviewResponseAuditRequired, total=False):
     # An older audit's health as first saved, under the rule that also counted warnings, when it was
     # worked out again.
     health_before: int | None
+    # True when the audit couldn't read any page (robots.txt blocks them, or the site can't be
+    # reached). Left out otherwise.
+    no_pages_read: bool
+    # True when the audit was ended before it had read every page it found, so its health and counts
+    # are only for the pages it read. Left out otherwise.
+    stopped_early: bool
 
 
 class _SeoOverviewResponseAuditCompareRequired(TypedDict):
@@ -11137,11 +11302,18 @@ class SeoOverviewResponseAuditTopIssuesItem(TypedDict):
     title: str
 
 
-class SeoOverviewResponseAuditTrendItem(TypedDict):
-    """The SeoOverviewResponseAuditTrendItem object."""
+class _SeoOverviewResponseAuditTrendItemRequired(TypedDict):
+    """The fields of SeoOverviewResponseAuditTrendItem that are always there."""
 
     day: str
     health: float | None
+
+
+class SeoOverviewResponseAuditTrendItem(_SeoOverviewResponseAuditTrendItemRequired, total=False):
+    """The SeoOverviewResponseAuditTrendItem object."""
+
+    # True when the audit was ended before it had read every page it found. Left out otherwise.
+    stopped_early: bool
 
 
 class SeoOverviewResponseAverages(TypedDict):
@@ -11330,6 +11502,7 @@ class SeoOverviewResponseProject(_SeoOverviewResponseProjectRequired, total=Fals
     # not_found: automatic setup found no city for this business (no Business Profile, website
     # address, ad targets, client address or visitor city); the screen asks a person to set the market
     market_flag: Literal['not_found'] | str | None
+    outside_stopped: list[str]
 
 
 class _SeoOverviewResponseProjectAlertsRequired(TypedDict):
@@ -11697,6 +11870,7 @@ class SeoCreateProjectResponse(_SeoCreateProjectResponseRequired, total=False):
     # not_found: automatic setup found no city for this business (no Business Profile, website
     # address, ad targets, client address or visitor city); the screen asks a person to set the market
     market_flag: Literal['not_found'] | str | None
+    outside_stopped: list[str]
 
 
 class _SeoCreateProjectResponseAlertsRequired(TypedDict):
@@ -11910,6 +12084,7 @@ class SeoUpdateProjectResponse(_SeoUpdateProjectResponseRequired, total=False):
     # not_found: automatic setup found no city for this business (no Business Profile, website
     # address, ad targets, client address or visitor city); the screen asks a person to set the market
     market_flag: Literal['not_found'] | str | None
+    outside_stopped: list[str]
 
 
 class _SeoUpdateProjectResponseAlertsRequired(TypedDict):
@@ -13729,6 +13904,9 @@ class _SeoListAuditsResponseItemRequired(TypedDict):
     compare: SeoListAuditsResponseItemCompare
     errors: float
     finished: str
+    # Share of crawled pages with no error (0-100). Always 0 when `no_pages_read` is true: then there
+    # is no health to tell. With `stopped_early` it is only for the pages that were read, not the
+    # site's health.
     health: float
     indexable: float
     max_pages: float
@@ -13755,6 +13933,12 @@ class SeoListAuditsResponseItem(_SeoListAuditsResponseItemRequired, total=False)
     # An older audit's health as first saved, under the rule that also counted warnings, when it was
     # worked out again.
     health_before: int | None
+    # True when the audit couldn't read any page (robots.txt blocks them, or the site can't be
+    # reached). Left out otherwise.
+    no_pages_read: bool
+    # True when the audit was ended before it had read every page it found, so its health and counts
+    # are only for the pages it read. Left out otherwise.
+    stopped_early: bool
 
 
 class _SeoListAuditsResponseItemCompareRequired(TypedDict):
@@ -13790,6 +13974,9 @@ class _SeoAuditResponseRequired(TypedDict):
     compare: SeoAuditResponseCompare
     errors: float
     finished: str
+    # Share of crawled pages with no error (0-100). Always 0 when `no_pages_read` is true: then there
+    # is no health to tell. With `stopped_early` it is only for the pages that were read, not the
+    # site's health.
     health: float
     indexable: float
     issues: list[SeoAuditResponseIssuesItem]
@@ -13817,6 +14004,12 @@ class SeoAuditResponse(_SeoAuditResponseRequired, total=False):
     # An older audit's health as first saved, under the rule that also counted warnings, when it was
     # worked out again.
     health_before: int | None
+    # True when the audit couldn't read any page (robots.txt blocks them, or the site can't be
+    # reached). Left out otherwise.
+    no_pages_read: bool
+    # True when the audit was ended before it had read every page it found, so its health and counts
+    # are only for the pages it read. Left out otherwise.
+    stopped_early: bool
     # Work that carries on after the answer. Read `status_url` until `status` is `done` or `failed`,
     # then read `result_url`. Every operation that starts background work answers one.
     job: Job
@@ -14021,6 +14214,9 @@ class _SeoCrawlSummaryResponseAuditRequired(TypedDict):
     compare: SeoCrawlSummaryResponseAuditCompare
     errors: float
     finished: str
+    # Share of crawled pages with no error (0-100). Always 0 when `no_pages_read` is true: then there
+    # is no health to tell. With `stopped_early` it is only for the pages that were read, not the
+    # site's health.
     health: float
     indexable: float
     max_pages: float
@@ -14047,6 +14243,12 @@ class SeoCrawlSummaryResponseAudit(_SeoCrawlSummaryResponseAuditRequired, total=
     # An older audit's health as first saved, under the rule that also counted warnings, when it was
     # worked out again.
     health_before: int | None
+    # True when the audit couldn't read any page (robots.txt blocks them, or the site can't be
+    # reached). Left out otherwise.
+    no_pages_read: bool
+    # True when the audit was ended before it had read every page it found, so its health and counts
+    # are only for the pages it read. Left out otherwise.
+    stopped_early: bool
 
 
 class _SeoCrawlSummaryResponseAuditCompareRequired(TypedDict):
@@ -19875,7 +20077,9 @@ class NmsOverviewResponseTrend(_NmsOverviewResponseTrendRequired, total=False):
     """The NmsOverviewResponseTrend object."""
 
     format: Literal['number', 'money', 'percent', 'duration', 'text'] | str
+    currency: str
     compare_series: list[NmsOverviewResponseTrendCompareSeriesItem]
+    so_far: bool
 
 
 class NmsOverviewResponseTrendSeriesItem(TypedDict):
@@ -20812,6 +21016,7 @@ class _NmsListScanBlocksResponseBlocksItemRequired(TypedDict):
     schedule: NmsListScanBlocksResponseBlocksItemSchedule
     report_outside: list[str]
     report_digest: Literal['', 'weekly', 'monthly'] | str
+    report_stopped: list[str]
 
 
 class NmsListScanBlocksResponseBlocksItem(_NmsListScanBlocksResponseBlocksItemRequired, total=False):
@@ -23985,8 +24190,8 @@ class NmsSaveRuleStepsItemChannelsItem(_NmsSaveRuleStepsItemChannelsItemRequired
     routing_key: str
 
 
-class NmsSaveRuleResponse(TypedDict):
-    """The NmsSaveRuleResponse object."""
+class _NmsSaveRuleResponseRequired(TypedDict):
+    """The fields of NmsSaveRuleResponse that are always there."""
 
     delay_minutes: int
     enabled: bool
@@ -23995,6 +24200,14 @@ class NmsSaveRuleResponse(TypedDict):
     notify_clear: bool
     rule_id: str
     steps: list[NmsSaveRuleResponseStepsItem]
+
+
+class NmsSaveRuleResponse(_NmsSaveRuleResponseRequired, total=False):
+    """The NmsSaveRuleResponse object."""
+
+    missed_at: str
+    reaches_nobody: bool
+    stopped: NmsSaveRuleResponseStopped
 
 
 class NmsSaveRuleResponseMatch(TypedDict):
@@ -24025,6 +24238,13 @@ class NmsSaveRuleResponseStepsItemChannelsItem(_NmsSaveRuleResponseStepsItemChan
 
     set: bool
     to: list[str]
+
+
+class NmsSaveRuleResponseStopped(TypedDict):
+    """The NmsSaveRuleResponseStopped object."""
+
+    channels: list[str]
+    emails: list[str]
 
 
 class NmsDeleteRuleResponse(TypedDict, total=False):
@@ -27537,8 +27757,8 @@ class NmsForgetBmcPinResponse(TypedDict, total=False):
     node_id: str
 
 
-class NmsSaveAiReportSettingsResponse(TypedDict):
-    """The NmsSaveAiReportSettingsResponse object."""
+class _NmsSaveAiReportSettingsResponseRequired(TypedDict):
+    """The fields of NmsSaveAiReportSettingsResponse that are always there."""
 
     enabled: bool
     frequency: str
@@ -27547,6 +27767,12 @@ class NmsSaveAiReportSettingsResponse(TypedDict):
     rule_ids: list[str]
     timezone: str
     weekday: str
+
+
+class NmsSaveAiReportSettingsResponse(_NmsSaveAiReportSettingsResponseRequired, total=False):
+    """The NmsSaveAiReportSettingsResponse object."""
+
+    stopped: list[str]
 
 
 class NmsRunAiReportResponse(TypedDict):
@@ -28447,6 +28673,7 @@ class _NmsExtscanShareLinksResponseLinksItemRequired(TypedDict):
     created_by: str
     expired: bool
     views: int
+    stopped: bool
 
 
 class NmsExtscanShareLinksResponseLinksItem(_NmsExtscanShareLinksResponseLinksItemRequired, total=False):
@@ -28466,6 +28693,7 @@ class _NmsExtscanShareCreateResponseRequired(TypedDict):
     expired: bool
     views: int
     url: str
+    stopped: bool
 
 
 class NmsExtscanShareCreateResponse(_NmsExtscanShareCreateResponseRequired, total=False):
