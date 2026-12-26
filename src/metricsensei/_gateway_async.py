@@ -193,7 +193,9 @@ class AsyncGatewayClient(AsyncBaseClient):
         limit: int | NotGiven = NOT_GIVEN,
         cursor: str | NotGiven = NOT_GIVEN,
         data_source: str | NotGiven = NOT_GIVEN,
+        include_duplicates: bool | NotGiven = NOT_GIVEN,
         convert_to: str | NotGiven = NOT_GIVEN,
+        stored_customer_ids: bool | NotGiven = NOT_GIVEN,
     ) -> Any:
         """Run the data_query tool.
 
@@ -203,7 +205,8 @@ class AsyncGatewayClient(AsyncBaseClient):
             end_date: Last day (included), YYYY-MM-DD.
             dimensions: Columns to group by.
             metrics: Metric names (summed), or {column, agg, alias} with agg one of sum, min, max,
-                count.
+                count. A level kept per day (stock value, products after a sync, keywords in the top 10)
+                isn't added up over days: without date in dimensions it is the newest day's.
             filters: Conditions every row must meet.
             order_by: How to sort the rows.
             limit: Most rows in one answer (default 1000, at most 10000); continue with cursor.
@@ -211,10 +214,18 @@ class AsyncGatewayClient(AsyncBaseClient):
                 page.
             data_source: Only this data source (its name, see list_connections' data_source; a tracked
                 website's form submits are under site:<site ID>). Default: every data source you can read.
+            include_duplicates: Supermetrics datasets only: also show the rows of accounts you read
+                directly too (they are left out by default so spend isn't counted twice; the answer's
+                duplicates_hidden says which).
             convert_to: Show summed money in one currency: "reporting" (the client's reporting currency)
                 or a code such as EUR or USD. Each row is converted with the European Central Bank's rate of
-                its own day; rows in a currency without a rate are left out and counted in skipped_rows.
+                its own day (a forecast's days to come with today's rate: rates_note says so). A row without
+                a rate (or a currency) keeps its counts but its money is left out: skipped_rows counts such
+                rows and money_partial names the metrics that are short, so don't divide those by a count.
                 Needs a dataset with a currency column and summed metrics.
+            stored_customer_ids: Customer IDs (ms_customer_id) that turned out to be one person are
+                answered as one ID, where you can read every data source that showed it. True answers the ID
+                each record was first stored with instead.
         """
         return await self.call_tool('data_query', {
             'dataset': dataset,
@@ -227,7 +238,9 @@ class AsyncGatewayClient(AsyncBaseClient):
             'limit': limit,
             'cursor': cursor,
             'data_source': data_source,
+            'include_duplicates': include_duplicates,
             'convert_to': convert_to,
+            'stored_customer_ids': stored_customer_ids,
         })
 
     def iter_data_query(
@@ -242,7 +255,9 @@ class AsyncGatewayClient(AsyncBaseClient):
         order_by: list[t.DataQueryOrderByItem] | NotGiven = NOT_GIVEN,
         limit: int | NotGiven = NOT_GIVEN,
         data_source: str | NotGiven = NOT_GIVEN,
+        include_duplicates: bool | NotGiven = NOT_GIVEN,
         convert_to: str | NotGiven = NOT_GIVEN,
+        stored_customer_ids: bool | NotGiven = NOT_GIVEN,
     ) -> AsyncIterator[Any]:
         """Every row of the data_query tool's answer, fetching page after page."""
         return self._paginate(self.data_query, 'rows', {
@@ -255,5 +270,7 @@ class AsyncGatewayClient(AsyncBaseClient):
             'order_by': order_by,
             'limit': limit,
             'data_source': data_source,
+            'include_duplicates': include_duplicates,
             'convert_to': convert_to,
+            'stored_customer_ids': stored_customer_ids,
         })
