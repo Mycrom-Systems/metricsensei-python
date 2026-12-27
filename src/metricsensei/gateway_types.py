@@ -140,7 +140,8 @@ class _DataQueryFiltersItemRequired(TypedDict):
 class DataQueryFiltersItem(_DataQueryFiltersItemRequired, total=False):
     """The DataQueryFiltersItem object."""
 
-    # How to compare (default eq).
+    # How to compare (default eq). ne, not_in and not_contains keep rows whose column is empty; ne ""
+    # (or 0) keeps only rows with a value.
     op: Literal['eq', 'ne', 'in', 'not_in', 'contains', 'not_contains', 'starts_with', 'gt', 'gte', 'lt', 'lte', 'matches'] | str
 
 

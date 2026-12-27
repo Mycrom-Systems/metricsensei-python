@@ -457,6 +457,7 @@ class AdminClient(BaseClient):
         port: str | NotGiven = NOT_GIVEN,
         service: str | NotGiven = NOT_GIVEN,
         id: str | NotGiven = NOT_GIVEN,
+        device: str | NotGiven = NOT_GIVEN,
         fields: str | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """Run a server tool.
@@ -486,6 +487,7 @@ class AdminClient(BaseClient):
             port: A port (ssl
             service: The service to test (service).
             id: A ping or trace request's id (path).
+            device: `mobile` (default) or `desktop` (speed).
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
         """
@@ -493,7 +495,7 @@ class AdminClient(BaseClient):
             'GET',
             '/server-tools/{tool}',
             path={'tool': tool},
-            query={'client': client, 'name': name, 'names': names, 'type': type, 'ip': ip, 'q': q, 'selector': selector, 'url': url, 'host': host, 'port': port, 'service': service, 'id': id, 'fields': fields},
+            query={'client': client, 'name': name, 'names': names, 'type': type, 'ip': ip, 'q': q, 'selector': selector, 'url': url, 'host': host, 'port': port, 'service': service, 'id': id, 'device': device, 'fields': fields},
         ))
 
     def get_my_profile(self, *, fields: str | NotGiven = NOT_GIVEN) -> t.Profile:
@@ -1308,6 +1310,48 @@ class AdminClient(BaseClient):
             'fields': fields,
             'limit': limit,
         })
+
+    def get_agency_closure(self, agency: t.AgencyId, *, fields: str | NotGiven = NOT_GIVEN) -> t.AgencyClosure:
+        """See whether an agency's account is closed.
+
+        An account paused for 30 days, because an invoice is unpaid or its free trial ended without a card, is
+        closed after a warning a week before. Its data is kept 30 more days and is then deleted after the usual
+        7 days in which it can be restored. Paying, or adding a card after a trial, opens it again. `status` is
+        open for every other account.
+
+        GET /agencies/{agency}/closure
+        Who can use it: the agency's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.AgencyClosure', self._call(
+            'GET',
+            '/agencies/{agency}/closure',
+            path={'agency': agency},
+            query={'fields': fields},
+        ))
+
+    def open_closed_account(self, agency: t.AgencyId, *, idempotency_key: str | None = None) -> t.AgencyClosure:
+        """Open a closed account for an export.
+
+        Opens a closed account for 3 days, so its people can look at their Dashboards and download their stored
+        data in Data Sources' Explorer on the admin page. The services stay paused: nothing is sent, imported or
+        charged. It works once; Metric Sensei support can open it again. It takes up to a minute to start.
+
+        POST /agencies/{agency}/closure/open
+        Who can use it: the agency's admins.
+
+        Args:
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('t.AgencyClosure', self._call(
+            'POST',
+            '/agencies/{agency}/closure/open',
+            path={'agency': agency},
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
 
     def list_my_scheduled_deletions(
         self,
@@ -3686,7 +3730,8 @@ class AdminClient(BaseClient):
 
         Newest first: when, from, subject, the result (`stored`, `dropped_spam`, `dropped_virus`,
         `dropped_unauthenticated`, `dropped_sender_not_allowed`, `rate_limited`) and what happened to each
-        attachment. Bodies are never kept in the log. Lines are kept 90 days.
+        attachment. Bodies are never kept in the log. Lines are kept 90 days. For AI apps, the sender and any
+        email or phone number in the subject are masked.
 
         GET /clients/{client}/data-sources/{data_source}/email-inbox/messages
         Who can use it: the client's admins.
@@ -3989,10 +4034,11 @@ class AdminClient(BaseClient):
         `agreed` (the agreement to store Salesforce data stands: withdraw it first), `can_delete` (withdrawn, so
         the stored records are hidden from every report, dashboard, Sensei and data sharing, and a client or
         agency admin can delete them), `deleting` (asked; done within the hour) or `deleted` (`deleted_on`).
-        `deletes` and `keeps` list what goes and what stays, `live_sends` says when conversions made from live
-        Salesforce events are still sent to ad platforms ("" when not), and `page` is the data source's page,
-        where an admin confirms the delete by typing the data source's name after a fresh sign-in (`confirm`).
-        The delete itself is only on that page.
+        `deletes` and `keeps` list what goes and what stays, `live_sends` says what happens to conversions made
+        from Salesforce records while the agreement to send them to ad platforms still stands ("" when it
+        doesn't: they aren't sent while storage is withdrawn, and go on after a new storage agreement), and
+        `page` is the data source's page, where an admin confirms the delete by typing the data source's name
+        after a fresh sign-in (`confirm`). The delete itself is only on that page.
 
         GET /clients/{client}/data-sources/{data_source}/salesforce-storage/delete-data
         Who can use it: the client's admins.
@@ -4196,6 +4242,7 @@ class AdminClient(BaseClient):
         paused: bool | NotGiven = NOT_GIVEN,
         personal_hashes: bool | NotGiven = NOT_GIVEN,
         personal_plain: bool | NotGiven = NOT_GIVEN,
+        margin_figures: bool | NotGiven = NOT_GIVEN,
         tiktok_permission: bool | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> dict[str, Any]:
@@ -4207,8 +4254,8 @@ class AdminClient(BaseClient):
         destination waits as a pending change until a person confirms it on the client's Data sharing page, and
         nothing is delivered before that. City, postal code, job title and the names of companies, suppliers and
         deals go only with one of the personal ticks, and then as they are stored. Personal details
-        (`personal_hashes`, `personal_plain`) and the TikTok Shop permission (`tiktok_permission`) can only be
-        ticked by a person on that page.
+        (`personal_hashes`, `personal_plain`), margin figures (`margin_figures`) and the TikTok Shop permission
+        (`tiktok_permission`) can only be ticked by a person on that page.
 
         POST /clients/{client}/data-sharing
         Who can use it: the client's admins.
@@ -4231,6 +4278,9 @@ class AdminClient(BaseClient):
                 (phone hashes can be reversed). City, postal code, job title and company, supplier and deal
                 names have no hash and go as stored
             personal_plain: Personal details as plain values; only a person on the page can tick it
+            margin_figures: Send item costs and other margin figures (what products cost, QuickBooks
+                account balances and profit and loss); left out without it, and only a person on the page
+                can tick it
             tiktok_permission: The seller gave written permission to send TikTok Shop data here; only a
                 person on the page can tick it
             idempotency_key: your own key for a safe retry (a new one is made when left out).
@@ -4239,7 +4289,7 @@ class AdminClient(BaseClient):
             'POST',
             '/clients/{client}/data-sharing',
             path={'client': client},
-            body={'bucket': bucket, 'role_arn': role_arn, 'datasets': datasets, 'data_sources': data_sources, 'name': name, 'kind': kind, 'prefix': prefix, 'region': region, 'history_months': history_months, 'hour': hour, 'timezone': timezone, 'paused': paused, 'personal_hashes': personal_hashes, 'personal_plain': personal_plain, 'tiktok_permission': tiktok_permission}, has_body=True,
+            body={'bucket': bucket, 'role_arn': role_arn, 'datasets': datasets, 'data_sources': data_sources, 'name': name, 'kind': kind, 'prefix': prefix, 'region': region, 'history_months': history_months, 'hour': hour, 'timezone': timezone, 'paused': paused, 'personal_hashes': personal_hashes, 'personal_plain': personal_plain, 'margin_figures': margin_figures, 'tiktok_permission': tiktok_permission}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -4254,9 +4304,10 @@ class AdminClient(BaseClient):
 
         The destination (fields as in data_sharing_list) with `trust_policy` and `permission_policy` (the two
         policies its role in the client's AWS account needs), `load_setup` (copy-ready BigQuery or Snowflake
-        commands that load the delivered files; empty for S3), `reminders` (what the client must do itself with
-        its copy, such as deleting LinkedIn rows after a year and X Ads rows after 90 days; tell the person) and
-        the `datasets` it may take.
+        commands that load the delivered files; empty for S3), `by_record` (its datasets whose files are split
+        by record, `part=<number>/`, because a row's day can change; the others are split by day, `dt=<day>/`),
+        `reminders` (what the client must do itself with its copy, such as deleting LinkedIn rows after a year
+        and X Ads rows after 90 days; tell the person) and the `datasets` it may take.
 
         GET /clients/{client}/data-sharing/{destination}
         Who can use it: the client's admins.
@@ -4292,6 +4343,7 @@ class AdminClient(BaseClient):
         paused: bool | NotGiven = NOT_GIVEN,
         personal_hashes: bool | NotGiven = NOT_GIVEN,
         personal_plain: bool | NotGiven = NOT_GIVEN,
+        margin_figures: bool | NotGiven = NOT_GIVEN,
         tiktok_permission: bool | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """Change a data sharing destination.
@@ -4325,6 +4377,9 @@ class AdminClient(BaseClient):
                 (phone hashes can be reversed). City, postal code, job title and company, supplier and deal
                 names have no hash and go as stored
             personal_plain: Personal details as plain values; only a person on the page can tick it
+            margin_figures: Send item costs and other margin figures (what products cost, QuickBooks
+                account balances and profit and loss); left out without it, and only a person on the page
+                can tick it
             tiktok_permission: The seller gave written permission to send TikTok Shop data here; only a
                 person on the page can tick it
         """
@@ -4332,7 +4387,7 @@ class AdminClient(BaseClient):
             'PUT',
             '/clients/{client}/data-sharing/{destination}',
             path={'client': client, 'destination': destination},
-            body={'bucket': bucket, 'role_arn': role_arn, 'datasets': datasets, 'data_sources': data_sources, 'name': name, 'kind': kind, 'prefix': prefix, 'region': region, 'history_months': history_months, 'hour': hour, 'timezone': timezone, 'paused': paused, 'personal_hashes': personal_hashes, 'personal_plain': personal_plain, 'tiktok_permission': tiktok_permission}, has_body=True,
+            body={'bucket': bucket, 'role_arn': role_arn, 'datasets': datasets, 'data_sources': data_sources, 'name': name, 'kind': kind, 'prefix': prefix, 'region': region, 'history_months': history_months, 'hour': hour, 'timezone': timezone, 'paused': paused, 'personal_hashes': personal_hashes, 'personal_plain': personal_plain, 'margin_figures': margin_figures, 'tiktok_permission': tiktok_permission}, has_body=True,
         ))
 
     def data_sharing_delete(self, client: t.ClientId, destination: str) -> None:
@@ -4881,8 +4936,9 @@ class AdminClient(BaseClient):
         suggested, `accepted`, `dismissed`), `strength` (`exact` or `likely`), `transform` (empty when the
         values match as written), `in_join_map`, and evidence numbers (`contained`, `covers`, `distinct`,
         `matched`; never a value), plus the dataset's last `check` and `people` (`looks_marketplace`,
-        `confirmed`: whether its rows are matched to customers). Fields marked as personal data are never
-        compared by value. Any member of the client may read it.
+        `confirmed`: whether its rows are matched to customers, `unlinking`: rows matched before are being taken
+        off their customers). Fields marked as personal data are never compared by value. Any member of the
+        client may read it.
 
         GET /clients/{client}/data-sources/{data_source}/datasets/{dataset}/joins
         Who can use it: the client's admins, member.
@@ -4948,7 +5004,9 @@ class AdminClient(BaseClient):
         again on its next run (202). Accepting only adds the join for reports, `data_join` and Sensei when the
         values match as written; it never changes a number or an order chain. `{"action": "confirm_people"}`
         says a dataset that looks like marketplace buyers (the list's `people`) holds the client's own people,
-        so the warehouse matches its rows to customers; `"unconfirm_people"` stops new matches.
+        so the warehouse matches its rows to customers; `"unconfirm_people"` stops new matches and takes the
+        rows matched before off their customers within about an hour (audiences and conversions already sent are
+        not taken back). Confirming again before that calls it off.
 
         POST /clients/{client}/data-sources/{data_source}/datasets/{dataset}/joins
         Who can use it: the client's admins.
@@ -4981,7 +5039,7 @@ class AdminClient(BaseClient):
         The rows, newest first by the dataset's `delete_by` field or else its first date field (without one,
         last received first), with `total_rows`. To filter, group and sum, use the `custom_data_query` tool. Any
         member of the client may read them; for client users without the personal data permission, fields marked
-        as personal data are masked.
+        as personal data are masked. AI apps get every value that holds people's details masked.
 
         GET /clients/{client}/data-sources/{data_source}/datasets/{dataset}/rows
         Who can use it: the client's admins, member.
@@ -5224,7 +5282,8 @@ class AdminClient(BaseClient):
         `warnings`), `fields` (a suggested Custom data field list, each with the `column` it reads: ready for
         `create_dataset` and as the import's `mapping`) and `import` (`transport`, `data_source`, `folder`,
         `pattern`, `options`): the fields a scheduled file import needs to read this spreadsheet on its own, and
-        `sheets`: the names of the spreadsheet's tabs (or the workbook's worksheets). Nothing is saved.
+        `sheets`: the names of the spreadsheet's tabs (or the workbook's worksheets). Nothing is saved. For AI
+        apps, people's details in the rows are masked, and a sheet without column headings isn't shown.
 
         `location` for Google Sheets: `spreadsheet_id` (or the spreadsheet's link), optional `tab` (default the
         first) and `range` (A1 notation, e.g. `A1:F500`). For Excel: `drive_id`, `item_id` (from
@@ -5386,6 +5445,7 @@ class AdminClient(BaseClient):
         Downloads the newest file in `folder` matching `pattern` and returns its `columns`, its first `rows`
         (default 20, at most 100), `total_rows`, `warnings`, the spreadsheet's `sheets`, and `suggested_fields`
         (Custom data fields with guessed types; each `column` is ready to use in a `mapping`). Nothing is saved.
+        For AI apps, people's details in the rows are masked, and a file without column headings isn't shown.
 
         Files read: CSV, TSV and pipe-separated text (delimiter and encoding detected), Excel (.xlsx, .xlsm
         whose macros never run, and old .xls), OpenDocument (.ods), JSON, NDJSON and XML, also inside .gz or
@@ -7942,7 +8002,8 @@ class AdminClient(BaseClient):
         """Events a data source received by webhook.
 
         Newest first, without payloads (get_live_event has the payload). Kept for 25 months. Page with `cursor`
-        (the `next_cursor` of the previous page).
+        (the `next_cursor` of the previous page). People's details are masked for AI apps (e.g.
+        `a•••@example.com`).
 
         GET /clients/{client}/data-sources/{data_source}/live-events/events
         Who can use it: the client's admins.
@@ -8015,7 +8076,8 @@ class AdminClient(BaseClient):
     ) -> dict[str, Any]:
         """One received event with its payload.
 
-        The platform's payload as received, plus details fetched afterwards (e.g. a lead's answers).
+        The platform's payload as received, plus details fetched afterwards (e.g. a lead's answers). People's
+        details are masked for AI apps (e.g. `a•••@example.com`).
 
         GET /clients/{client}/data-sources/{data_source}/live-events/events/{event}
         Who can use it: the client's admins.
@@ -9776,8 +9838,9 @@ class AdminClient(BaseClient):
         """Set a client's labels and the agency people who look after it.
 
         The agency's own labels for a client (up to 20, each up to 40 letters, digits, spaces or `. & ' + / -
-        _`) and its `assignees`: usernames of people in the client or its agency. Send only the list that
-        changes; an empty list removes it. Dashboards' All Clients view shows both and filters by them.
+        _`) and its `assignees`: usernames of people in the client or its agency (someone already assigned who
+        has since left may stay). Send only the list that changes; an empty list removes it. Dashboards' All
+        Clients view shows both and filters by them.
 
         PATCH /clients/{client}/labels
         Who can use it: the agency's admins.
@@ -10298,6 +10361,9 @@ class AdminClient(BaseClient):
         Use it with Braintree's client SDK (Hosted Fields or Drop-in) to collect a card; send the nonce it
         returns to Save a card. Card numbers never reach Metric Sensei.
 
+        The answer can carry `new_card_charge`: the declined invoices a new default card pays when it is saved
+        on the Billing page. Saving a card through the API charges nothing.
+
         GET /agencies/{agency}/card-form-token
         Who can use it: the agency's admins.
 
@@ -10321,6 +10387,10 @@ class AdminClient(BaseClient):
         idempotency_key: str | None = None,
     ) -> dict[str, Any]:
         """Save a card for automatic charges.
+
+        Saves the card and charges nothing. To pay an invoice whose card was declined, call `pay_invoice`
+        afterwards. (On the Billing page, a new default card can pay the declined invoices the Add card dialog
+        listed.)
 
         POST /agencies/{agency}/cards
         Who can use it: the agency's admins.
@@ -10740,13 +10810,15 @@ class AdminClient(BaseClient):
         worked out; it is read-only and ignored when sent. For an iOS or Android app (while session replay for
         apps is offered), only a fixed percent records: `{}`, Auto and `{"mode": "off"}` record nothing;
         `mask_text` is true unless sent as false (an app's text is hidden by default), and the app must also ask
-        each person's consent through its SDK), and `heatmap_sample` (how many visits' click positions are kept
-        for heatmaps. `"auto"` or leaving it unset, the default, is Auto: about 5,000 visits a month per
-        website, worked out from its last 28 days once a day, 1 to 100%. A number from 1 to 100 is that fixed
-        percent, and 0 is off. `{"mode": "auto"|"fixed"|"off", "sample": 25}` is accepted too.
-        `heatmap_auto_sample` is the percent Auto uses now; it is read-only and ignored when sent. Rage and dead
-        clicks are always counted). The reports themselves are API/MCP Gateway tools (`analytics_*`); with GA4
-        linked, `analytics_report`, `analytics_breakdown`, `analytics_goals` and `analytics_standard_report`
+        each person's consent through its SDK. `"outlines": true` (apps only, once offered; off by default)
+        records SwiftUI and Jetpack Compose screens as outlines, bars and boxes without their words, instead of
+        one grey box; it needs iOS or Android SDK 1.6.0 or newer in the app), and `heatmap_sample` (how many
+        visits' click positions are kept for heatmaps. `"auto"` or leaving it unset, the default, is Auto: about
+        5,000 visits a month per website, worked out from its last 28 days once a day, 1 to 100%. A number from
+        1 to 100 is that fixed percent, and 0 is off. `{"mode": "auto"|"fixed"|"off", "sample": 25}` is accepted
+        too. `heatmap_auto_sample` is the percent Auto uses now; it is read-only and ignored when sent. Rage and
+        dead clicks are always counted). The reports themselves are API/MCP Gateway tools (`analytics_*`); with
+        GA4 linked, `analytics_report`, `analytics_breakdown`, `analytics_goals` and `analytics_standard_report`
         take `data` (ours, ga4 or blended; without it, the person's saved choice, else ours), and
         `analytics_audience` and `analytics_data_check` add GA4-only breakdowns and the ours-vs-GA4 check.
 
@@ -12316,6 +12388,9 @@ class AdminClient(BaseClient):
         fields: str | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """Download the copy of the visitor's data (JSON, kept 7 days).
+
+        For people and their own API keys. AI apps can't read it, because it is everything held about one
+        visitor.
 
         GET /clients/{client}/privacy-requests/{privacy_request}/export
         Who can use it: the client's admins.
@@ -19272,7 +19347,8 @@ class AdminClient(BaseClient):
         Item costs for the store reports' gross margin come from Shopify's cost per item and from your own
         Product costs table. This says whether a table is linked to the website (`linked`, its Analytics source
         `product_costs`), how many rows it holds (`rows`, empty when none is linked), and the CSV template
-        (`template_csv`, `columns`, `applies_to`).
+        (`template_csv`, `columns`, `applies_to`). A server API key needs the permission "May read item costs
+        and margins", also to add or replace costs.
 
         GET /clients/{client}/tracked-sites/{website}/product-costs
         Who can use it: the client's admins.
@@ -19342,7 +19418,8 @@ class AdminClient(BaseClient):
         cost (`overall.any`). Also the 200 busiest products with the source and unit cost used, and the 200
         busiest with no cost from any source (`missing`, with `missing_count`). A website with no store linked
         answers `has_store: false`. When the data warehouse can't answer, this is an error with a message, never
-        an empty list.
+        an empty list. Without the right to see item costs (a server API key needs the permission "May read item
+        costs and margins"), `unit_cost` is left out and `costs_hidden` is true.
 
         GET /clients/{client}/tracked-sites/{website}/product-costs/coverage
         Who can use it: the client's admins.
@@ -21351,7 +21428,10 @@ class AdminClient(BaseClient):
         One changing route of an agency's Business overviews: `{"method": "POST" | "PUT" | "PATCH" | "DELETE",
         "path": "overviews..." , "body": {...}}`. For example `POST overviews` with the overview's name,
         schedule and `scope` (all clients, a label, or up to 50 clients), `POST overviews/{overview}/run` or
-        `POST overviews/{overview}/send`.
+        `POST overviews/{overview}/send`. An agency overview stays inside the agency: it can't have a public
+        link, and it can only be emailed to the agency's own people who can see every client the report read
+        (checked each time it is sent). When one of those clients has QuickBooks or TikTok Shop connected, the
+        email says that a report is ready, without its figures.
 
         POST /agencies/{agency}/ai-overviews
         Who can use it: anyone signed in.
@@ -21886,8 +21966,11 @@ class AdminClient(BaseClient):
         and, for the sender, `lapsed`), the DNS records to add (`host.cname`, `host.validation`,
         `sender.records`) and a `note` in words when something needs the agency's attention. `sender.paused`
         names why sending stopped (`bounces` or `complaints`); `sender.health` gives the last 7 days' sends and
-        rates against the limits. Paused sending stays paused until Metric Sensei support turns it back on. For
-        the agency's own admins. Not found while the client portal isn't available yet.
+        rates against the limits. Paused sending stays paused until Metric Sensei support turns it back on.
+        `sign_in` says whether clients may sign in on the address (`on`), whether the address is `ready` for it,
+        how many people are `signed_in` now and how many sign-ins the last 30 days had (`recent`); null while
+        signing in there isn't available yet. For the agency's own admins. Not found while the client portal
+        isn't available yet.
 
         GET /agencies/{agency}/client-portal
         Who can use it: the agency's admins.
@@ -21909,33 +21992,154 @@ class AdminClient(BaseClient):
         *,
         host: str | NotGiven = NOT_GIVEN,
         sender: t.SetAgencyClientPortalSender | None | NotGiven = NOT_GIVEN,
+        sign_in: bool | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """Set the agency's client portal address or email sender.
 
         `host` is an address on the agency's own domain (for example `reports.agency.com`; "" removes it).
-        `sender` is `{name, local, domain}` (mail goes from `"name" <local@domain>`; null removes it). Leave
-        either out to keep it. Answers the same as the GET, with the DNS records to add. Custom addresses are
-        free.
+        `sender` is `{name, local, domain}` (mail goes from `"name" <local@domain>`; null removes it). `sign_in`
+        true lets the clients' people sign in on the live address and see the dashboards and reports shared with
+        them; false ends every sign-in there. A new address starts with it off. Leave any of them out to keep
+        it. Only a person can set `sign_in`, or change the address while it is on. Answers the same as the GET,
+        with the DNS records to add. Custom addresses are free.
 
         PUT /agencies/{agency}/client-portal
         Who can use it: the agency's admins.
+
+        Args:
+            sign_in: Whether clients may sign in on the address.
         """
         return cast('dict[str, Any]', self._call(
             'PUT',
             '/agencies/{agency}/client-portal',
             path={'agency': agency},
-            body={'host': host, 'sender': sender}, has_body=True,
+            body={'host': host, 'sender': sender, 'sign_in': sign_in}, has_body=True,
         ))
 
     def remove_agency_client_portal(self, agency: t.AgencyId) -> None:
         """Stop using the agency's own address and email sender.
 
         Links and mail go back to Metric Sensei's address and sender (mail stays held while sending is paused).
+        While client sign-in is on, this ends it for everyone, so only a person can.
 
         DELETE /agencies/{agency}/client-portal
         Who can use it: the agency's admins.
         """
         return cast('None', self._call('DELETE', '/agencies/{agency}/client-portal', path={'agency': agency}))
+
+    def list_client_portal_sign_ins(
+        self,
+        agency: t.AgencyId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """List who is signed in on the agency's client portal.
+
+        The people signed in on the agency's own address now, newest visit first (100 at most; `total` counts
+        all): `id`, `email`, the `clients` they see there, `from_agency` for the agency's own people, when they
+        signed in and were last seen. Refused (409) while client sign-in is off. For the agency's own admins.
+
+        GET /agencies/{agency}/client-portal/sign-ins
+        Who can use it: the agency's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', self._call(
+            'GET',
+            '/agencies/{agency}/client-portal/sign-ins',
+            path={'agency': agency},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_client_portal_sign_ins(
+        self,
+        agency: t.AgencyId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> Iterator[Any]:
+        """Every item of list_client_portal_sign_ins, fetching page after page (List who is signed in on the
+        agency's client portal).
+
+        GET /agencies/{agency}/client-portal/sign-ins
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_client_portal_sign_ins, None, {
+            'agency': agency,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    def end_client_portal_sign_ins(self, agency: t.AgencyId) -> None:
+        """Sign everyone out of the agency's client portal.
+
+        Ends every sign-in on the agency's own address at once. People can sign in again. For people only.
+
+        DELETE /agencies/{agency}/client-portal/sign-ins
+        Who can use it: the agency's admins.
+        """
+        return cast('None', self._call(
+            'DELETE',
+            '/agencies/{agency}/client-portal/sign-ins',
+            path={'agency': agency},
+        ))
+
+    def end_client_portal_sign_in(self, agency: t.AgencyId, sign_in: str) -> None:
+        """Sign one person out of the agency's client portal.
+
+        Ends one sign-in, on the device it was made on. The person can sign in again. For people only.
+
+        DELETE /agencies/{agency}/client-portal/sign-ins/{sign_in}
+        Who can use it: the agency's admins.
+
+        Args:
+            sign_in: The sign-in's `id` from `list_client_portal_sign_ins`.
+        """
+        return cast('None', self._call(
+            'DELETE',
+            '/agencies/{agency}/client-portal/sign-ins/{sign_in}',
+            path={'agency': agency, 'sign_in': sign_in},
+        ))
+
+    def send_client_portal_link(
+        self,
+        agency: t.AgencyId,
+        client: t.ClientId,
+        username: str,
+        *,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Email someone in a client the client portal's address.
+
+        Sends one email with the agency's address, where the person signs in as they always do. It holds no
+        password or code, comes from the agency's own sender when it has one, and goes at most three times a day
+        to a person. Refused (409) while client sign-in is off. For people only.
+
+        POST /agencies/{agency}/client-portal/clients/{client}/people/{username}/link
+        Who can use it: the agency's admins.
+
+        Args:
+            username: The person's username (from list_client_users or list_agency_users), not their
+                email.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', self._call(
+            'POST',
+            '/agencies/{agency}/client-portal/clients/{client}/people/{username}/link',
+            path={'agency': agency, 'client': client, 'username': username},
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
 
     def get_optimizer_access(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
         """See what you may do in a client's Website Optimizer.
@@ -24565,13 +24769,14 @@ class AdminClient(BaseClient):
         (tiles against the period before, calls per day, needs attention, next steps), `checklist` the setup
         steps (Get Started), `call_back` the missed callers nobody called back (counted, the newest 20 listed)
         and `pool_health` the websites whose number pool ran out lately (null when that couldn't be checked).
+        Days are the client's own: `time_zone` in the answer names their time zone.
 
         GET /clients/{client}/calls/overview
         Who can use it: anyone signed in.
 
         Args:
             start_date: First day, YYYY-MM-DD (default 29 days before end_date).
-            end_date: Last day, YYYY-MM-DD (default today, UTC).
+            end_date: Last day, YYYY-MM-DD (default the client's today).
             include: Which calls: own (calls to the client's tracking numbers, the default), outside
                 (calls to the client's CallRail numbers, credited to the visitor Attribution linked them to)
                 or all.
@@ -24607,14 +24812,15 @@ class AdminClient(BaseClient):
         (revenue per call) is for client and agency admins only, never for AI apps or the assistant (403
         `call_level_hidden`); everyone else gets totals. `state`: ok, counting (still being worked out: ask
         again in a minute), waiting (orders don't carry customer IDs yet), empty, unavailable (try again
-        shortly).
+        shortly). `days_zone` names the time zone of the days: the client's reporting time zone, else UTC.
 
         GET /clients/{client}/calls/sales
         Who can use it: anyone signed in.
 
         Args:
             start_date: First call day, YYYY-MM-DD (default 29 days before end_date). At most 92 days.
-            end_date: Last call day, YYYY-MM-DD (default today, UTC).
+            end_date: Last call day, YYYY-MM-DD (default today in the client's reporting time zone, else
+                UTC).
             view: sales (default) or missed.
             group_by: summary (default), number, campaign, source, channel, first_repeat, or call
                 (admins only).
@@ -25138,14 +25344,15 @@ class AdminClient(BaseClient):
         """List calls.
 
         The call log, newest first: when, the caller (the number in full for admins, masked for users and always
-        for an AI app; city and state), which number and source, status, length and mark.
+        for an AI app; city and state), which number and source, status, length and mark. Days are the client's
+        own: `time_zone` in the answer names their time zone.
 
         GET /clients/{client}/calls/calls
         Who can use it: anyone signed in.
 
         Args:
             start_date: First day, YYYY-MM-DD (default 29 days before end_date).
-            end_date: Last day, YYYY-MM-DD (default today, UTC).
+            end_date: Last day, YYYY-MM-DD (default the client's today).
             number_id: Only calls to this tracking number.
             status: ringing, answered, missed, voicemail, blocked or closed.
             mark: qualified, junk, spam or unmarked.
@@ -25195,7 +25402,7 @@ class AdminClient(BaseClient):
 
         Args:
             start_date: First day, YYYY-MM-DD (default 29 days before end_date).
-            end_date: Last day, YYYY-MM-DD (default today, UTC).
+            end_date: Last day, YYYY-MM-DD (default the client's today).
             number_id: Only calls to this tracking number.
             status: ringing, answered, missed, voicemail, blocked or closed.
             mark: qualified, junk, spam or unmarked.
@@ -25246,16 +25453,17 @@ class AdminClient(BaseClient):
         Texts (SMS and MMS) received by the client's tracking numbers, newest first, kept 90 days: when, the
         sender (in full for admins, masked for users; their area), the number texted, the website and marketing
         it was matched to, how many pictures or files it had (never kept), whether it was emailed
-        (`email_status`: sent, off, over_limit, no_address, no_mail or sending) and whether it came past the
-        client's daily texts limit. The message itself is in `message`, also for AI apps on /mcp; a channel that
-        may not read it gets `message_hidden: true`. Nobody is texted back.
+        (`email_status`: sent, unsure (the mail service never answered), off, over_limit, no_address, no_mail or
+        sending) and whether it came past the client's daily texts limit. The message itself is in `message`,
+        also for AI apps on /mcp; a channel that may not read it gets `message_hidden: true`. Nobody is texted
+        back. Days are the client's own: `time_zone` in the answer names their time zone.
 
         GET /clients/{client}/calls/texts
         Who can use it: anyone signed in.
 
         Args:
             start_date: First day, YYYY-MM-DD (default 29 days before end_date).
-            end_date: Last day, YYYY-MM-DD (default today, UTC).
+            end_date: Last day, YYYY-MM-DD (default the client's today).
             number_id: Only texts to this tracking number.
             website: Only texts matched to visitors of this tracked website (MS-...).
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
@@ -25288,7 +25496,7 @@ class AdminClient(BaseClient):
 
         Args:
             start_date: First day, YYYY-MM-DD (default 29 days before end_date).
-            end_date: Last day, YYYY-MM-DD (default today, UTC).
+            end_date: Last day, YYYY-MM-DD (default the client's today).
             number_id: Only texts to this tracking number.
             website: Only texts matched to visitors of this tracked website (MS-...).
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
@@ -25638,7 +25846,14 @@ class AdminClient(BaseClient):
         (recording_notice_off and, when it is off, recording_notice_ack: who accepted the warning and when;
         recording_notice_warning is the warning's text), transcripts, AI notes, topics, how long recordings are
         kept, whether texts are emailed and to whom (text_forward, text_emails), whether they are forwarded by
-        text to the people who asked (text_sms) and (admins only) blocked numbers.
+        text to the people who asked (text_sms), where offered whether the websites' 'Text us' links use
+        tracking numbers (swap_text_links, with text_price, dollars per text received, and text_numbers, how
+        many website numbers can take texts) and (admins only) blocked numbers. `timezone` is for business hours
+        and call flows; `days_time_zone` is the time zone calls are counted in, `reporting_time_zone` the
+        client's choice for all its reports (changed with PATCH /clients/{client}/details), and
+        `days_follow_reporting` says whether calls follow it. prices holds the list prices in force (currency,
+        client_fee and, per metric, price and included), not what this client's plan or discount makes of them;
+        null when they can't be read.
 
         GET /clients/{client}/calls/settings
         Who can use it: anyone signed in.
@@ -25678,6 +25893,7 @@ class AdminClient(BaseClient):
         ai_notes: bool | NotGiven = NOT_GIVEN,
         keywords: list[str] | NotGiven = NOT_GIVEN,
         keep_recordings_days: int | NotGiven = NOT_GIVEN,
+        swap_text_links: bool | NotGiven = NOT_GIVEN,
         sales_window_days: int | NotGiven = NOT_GIVEN,
         blocked_numbers: list[str] | NotGiven = NOT_GIVEN,
         text_forward: bool | NotGiven = NOT_GIVEN,
@@ -25738,6 +25954,10 @@ class AdminClient(BaseClient):
                 suggestion).
             keywords: Topics to spot in transcripts (up to 30).
             keep_recordings_days: Delete recordings after this many days (0 keeps them until deleted).
+            swap_text_links: Offered only where get_call_settings shows it, off by default. true: the
+                websites' 'Text us' (sms:) links text the visitor's tracking number, for numbers that can
+                take texts, so those texts arrive in Call Tracking instead of on the business's own phone
+                and each is billed as a text received.
             sales_window_days: Sales from callers (get_calls_sales): count orders by the same customer
                 placed within this many days after a call (default 30).
             blocked_numbers: Callers to turn away.
@@ -25764,7 +25984,7 @@ class AdminClient(BaseClient):
             'PATCH',
             '/clients/{client}/calls/settings',
             path={'client': client},
-            body={'forward_to': forward_to, 'timezone': timezone, 'hours': hours, 'closed_action': closed_action, 'closed_message': closed_message, 'missed_message': missed_message, 'whisper': whisper, 'spam_block': spam_block, 'spam_challenge': spam_challenge, 'spam_challenge_message': spam_challenge_message, 'missed_action': missed_action, 'record_calls': record_calls, 'recording_notice': recording_notice, 'recording_notice_off': recording_notice_off, 'recording_notice_acknowledged': recording_notice_acknowledged, 'transcribe': transcribe, 'outside_transcripts': outside_transcripts, 'ai_notes': ai_notes, 'keywords': keywords, 'keep_recordings_days': keep_recordings_days, 'sales_window_days': sales_window_days, 'blocked_numbers': blocked_numbers, 'text_forward': text_forward, 'text_sms': text_sms, 'text_emails': text_emails, 'send_again': send_again, 'call_value_rule': call_value_rule, 'call_value_cents': call_value_cents, 'call_value_min_seconds': call_value_min_seconds, 'call_value_currency': call_value_currency}, has_body=True,
+            body={'forward_to': forward_to, 'timezone': timezone, 'hours': hours, 'closed_action': closed_action, 'closed_message': closed_message, 'missed_message': missed_message, 'whisper': whisper, 'spam_block': spam_block, 'spam_challenge': spam_challenge, 'spam_challenge_message': spam_challenge_message, 'missed_action': missed_action, 'record_calls': record_calls, 'recording_notice': recording_notice, 'recording_notice_off': recording_notice_off, 'recording_notice_acknowledged': recording_notice_acknowledged, 'transcribe': transcribe, 'outside_transcripts': outside_transcripts, 'ai_notes': ai_notes, 'keywords': keywords, 'keep_recordings_days': keep_recordings_days, 'swap_text_links': swap_text_links, 'sales_window_days': sales_window_days, 'blocked_numbers': blocked_numbers, 'text_forward': text_forward, 'text_sms': text_sms, 'text_emails': text_emails, 'send_again': send_again, 'call_value_rule': call_value_rule, 'call_value_cents': call_value_cents, 'call_value_min_seconds': call_value_min_seconds, 'call_value_currency': call_value_currency}, has_body=True,
             extra=extra,
         ))
 
@@ -25832,14 +26052,15 @@ class AdminClient(BaseClient):
         """Get tags and topics heard in calls.
 
         The tags and keyword topics of the calls in the days, in total and per week (`weeks`, Monday first), and
-        how many calls have a transcript. Own calls only.
+        how many calls have a transcript. Own calls only. Days are the client's own: `time_zone` in the answer
+        names their time zone.
 
         GET /clients/{client}/calls/insights
         Who can use it: anyone signed in.
 
         Args:
             start_date: First day, YYYY-MM-DD (default 29 days before end_date).
-            end_date: Last day, YYYY-MM-DD (default today, UTC).
+            end_date: Last day, YYYY-MM-DD (default the client's today).
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
         """
@@ -26029,7 +26250,7 @@ class AdminClient(BaseClient):
         Args:
             question: The question, in plain words.
             start_date: First day, YYYY-MM-DD (default 29 days before end_date).
-            end_date: Last day, YYYY-MM-DD (default today, UTC).
+            end_date: Last day, YYYY-MM-DD (default the client's today).
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.AskAcrossCallsResponse', self._call(
@@ -27650,7 +27871,8 @@ class AdminClient(BaseClient):
 
         The client's tracked websites with their number swapping settings (the page's own numbers to swap, CSS
         classes, hold time), their pool and source numbers, the last 30 days (visitors given a number, visitors
-        who found the pool full, most numbers held at once) and a suggested pool size.
+        who found the pool full, most numbers held at once) and a suggested pool size; prices holds the list
+        prices in force, as in Get call tracking settings.
 
         GET /clients/{client}/calls/websites
         Who can use it: anyone signed in.
@@ -27857,9 +28079,10 @@ class AdminClient(BaseClient):
         (rule.send.not_marketing); anything else sends those as unticked. Buyers from marketplaces and TikTok
         Shop are held (marketplace_blocked) from a destination that could be used for marketing.
         rule.when.events ["fact.order_refunded"] starts the rule when the warehouse shows more money refunded on
-        an order (the source types in get_mapper_catalog's facts, empty while switched off); such a rule only
-        updates a record another rule already sent for that order, so it has no match and needs no required
-        fields.
+        an order (the source types in get_mapper_catalog's facts, empty while switched off), and
+        ["fact.order_returned"] when a Mirakl marketplace order has a new return (not one that may only be the
+        same as another); such a rule only updates a record another rule already sent for that order, so it has
+        no match and needs no required fields.
 
         POST /clients/{client}/mapper/rules
         Who can use it: anyone signed in.
@@ -28597,8 +28820,9 @@ class AdminClient(BaseClient):
         where given, matches: what the platform matches on, help: what each destination field is and where to
         find it, corrections: why the platform takes no corrections), and the client's ad connections and data
         sources. A Salesforce data source has `ads_agreement`, whether a client admin agreed to sending its data
-        to ad platforms: `yes`, `no`, `again` (they must agree again), `disconnected` or `unknown` (it couldn't
-        be read). Nothing from it is sent unless it is `yes`. Only a client admin can agree, on the admin page.
+        to ad platforms: `yes`, `no`, `again` (they must agree again), `storage` (the agreement to store its
+        data is missing or withdrawn, and sending needs both), `disconnected` or `unknown` (it couldn't be
+        read). Nothing from it is sent unless it is `yes`. Only a client admin can agree, on the admin page.
 
         GET /clients/{client}/conversions/catalog
         Who can use it: anyone signed in.
@@ -28739,8 +28963,12 @@ class AdminClient(BaseClient):
         description?, trigger: {events, sources?}, conditions?: {match: all|any, items: [{field, op, value}]},
         value?: {mode, amount, min, max, currency, after_fees?, min_coverage?}, hold_hours?, corrections? (send
         corrections: true unless false; a change that leaves it out keeps it), retract_cancelled? (Calendly:
-        take a sent booking back when it is cancelled, never when rescheduled; true unless false, needs
-        corrections on; a change that leaves it out keeps it), limits?: {daily_sends, daily_value},
+        take a sent booking back from Google Ads and Microsoft Ads when it is cancelled, never when rescheduled,
+        once the platform offers it (the catalog's calendly_cancels); true unless false, needs corrections on; a
+        change that leaves it out keeps it), retract_lost? (Salesforce and NetSuite: take a sent conversion back
+        7 days after the deal is lost or the sales order cancelled, when it still is, once the platform offers
+        it (the catalog's crm_take_backs); off unless true, needs corrections on; a change that leaves it out
+        keeps it; a conversion taken back can't be given back), limits?: {daily_sends, daily_value},
         destinations: [{platform, connection, account_id, action}]}. Value `mode` record, fixed, multiply, lead
         or none; `profit` (the order's revenue less its cost from the store's cost book) only while sending
         profit is switched on for the platform (Get conversions profit: `available`) and only for Shopify order
@@ -29314,15 +29542,18 @@ class AdminClient(BaseClient):
         """Get offline conversions settings.
 
         Whether sending is paused for the client, whether only visitors who said yes to ads are sent, whether a
-        Meta test code is saved, and the instant lead notices (`lead_notices`). For admins,
-        `lead_notice_addresses` says where each other address stands: pending (its owner hasn't confirmed yet,
-        so it gets nothing), confirmed or unsubscribed. Profit sending: `share_margins` ({on, by, at}: whether
-        the client shares profit margins with ad platforms, who changed it and when), `profit_available`
-        (whether sending profit is switched on for the platform), `can_share_margins` (whether you may turn
-        sharing on) and `share_margins_wording` (the text the setting shows). ChatGPT Ads: `openai_sending`
-        ({available, on, by, at, confirm_again, legal_intake, can_allow, wording}: whether the platform offers
-        sending to it, whether a client admin allowed it and who, whether a legal intake data source added later
-        needs a new yes, whether you may allow it, and what that confirms).
+        Meta test code is saved, and the instant lead notices (`lead_notices`). For admins, `crm_brake_count`
+        and `crm_brake_share` (when more lost Salesforce deals and cancelled NetSuite orders than this come due
+        in a day, or this percent of recent sends and at least 3, all wait for a person) and `crm_held` (how
+        many are waiting for that decision now). For admins, `lead_notice_addresses` says where each other
+        address stands: pending (its owner hasn't confirmed yet, so it gets nothing), confirmed or unsubscribed.
+        Profit sending: `share_margins` ({on, by, at}: whether the client shares profit margins with ad
+        platforms, who changed it and when), `profit_available` (whether sending profit is switched on for the
+        platform), `can_share_margins` (whether you may turn sharing on) and `share_margins_wording` (the text
+        the setting shows). ChatGPT Ads: `openai_sending` ({available, on, by, at, confirm_again, legal_intake,
+        can_allow, wording}: whether the platform offers sending to it, whether a client admin allowed it and
+        who, whether a legal intake data source added later needs a new yes, whether you may allow it, and what
+        that confirms).
 
         GET /clients/{client}/conversions/settings
         Who can use it: anyone signed in.
@@ -29347,25 +29578,30 @@ class AdminClient(BaseClient):
         test_event_code: str | NotGiven = NOT_GIVEN,
         openai_sending: bool | NotGiven = NOT_GIVEN,
         share_margins: bool | NotGiven = NOT_GIVEN,
+        crm_brake_count: int | NotGiven = NOT_GIVEN,
+        crm_brake_share: int | NotGiven = NOT_GIVEN,
+        crm_held: Literal['let_through', 'keep'] | NotGiven = NOT_GIVEN,
         lead_notices: t.UpdateConversionsSettingsLeadNotices | NotGiven = NOT_GIVEN,
         extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """Change offline conversions settings.
 
         Admins only. Send only what changes: paused, require_consent, test_event_code, lead_notices,
-        share_margins. `share_margins` true (share profit margins with ad platforms, for profit rules) is
-        refused here with 403 `client_admin_in_person`: only one of the client's own admins, signed in on the
-        admin page, can turn it on; it answers 409 `profit_off` while sending profit is switched off for the
-        platform. Any admin may send false, which stops profit sends at once. `openai_sending` true (allow
-        sending to ChatGPT Ads: the client confirms it sends no health, children's or legal case information) is
-        refused here the same way, and answers 409 `openai_off` while the platform doesn't offer it; any admin
-        may send false, which stops it at once, also for waiting events. Lead notices email the chosen people
-        (sign-in names of people in the client) and addresses the moment a website form sends a new lead (which
-        form, page, where the visitor came from and when; never contact details; spam sends nothing). At most 30
-        leads an hour and 200 a day are emailed one by one; then one email says notices are paused. An address
-        in `emails` is first sent a confirmation email and gets lead notices only after its owner said yes;
-        every notice to it has a link to stop them. Switching notices on or adding an address needs REST, not an
-        AI app on /mcp.
+        share_margins, crm_brake_count, crm_brake_share, crm_held. An AI app may only lower the two brake
+        numbers, and `crm_held` `let_through` (take back the held conversions, which can't be undone) needs a
+        person; `keep` leaves them as sent. `share_margins` true (share profit margins with ad platforms, for
+        profit rules) is refused here with 403 `client_admin_in_person`: only one of the client's own admins,
+        signed in on the admin page, can turn it on; it answers 409 `profit_off` while sending profit is
+        switched off for the platform. Any admin may send false, which stops profit sends at once.
+        `openai_sending` true (allow sending to ChatGPT Ads: the client confirms it sends no health, children's
+        or legal case information) is refused here the same way, and answers 409 `openai_off` while the platform
+        doesn't offer it; any admin may send false, which stops it at once, also for waiting events. Lead
+        notices email the chosen people (sign-in names of people in the client) and addresses the moment a
+        website form sends a new lead (which form, page, where the visitor came from and when; never contact
+        details; spam sends nothing). At most 30 leads an hour and 200 a day are emailed one by one; then one
+        email says notices are paused. An address in `emails` is first sent a confirmation email and gets lead
+        notices only after its owner said yes; every notice to it has a link to stop them. Switching notices on
+        or adding an address needs REST, not an AI app on /mcp.
 
         PATCH /clients/{client}/conversions/settings
         Who can use it: anyone signed in.
@@ -29378,6 +29614,9 @@ class AdminClient(BaseClient):
                 API (403 client_admin_in_person).
             share_margins: Share profit margins with ad platforms. false turns it off; true is refused
                 through this API (403 client_admin_in_person).
+            crm_brake_count: More take-backs than this due in a day wait for a person.
+            crm_brake_share: The same, as a percent of recent sends (at least 3).
+            crm_held: Decide the take-backs that are waiting.
             lead_notices: Instant lead notices. Replaces the saved setting.
             extra: Further fields for the body.
         """
@@ -29385,7 +29624,7 @@ class AdminClient(BaseClient):
             'PATCH',
             '/clients/{client}/conversions/settings',
             path={'client': client},
-            body={'paused': paused, 'require_consent': require_consent, 'test_event_code': test_event_code, 'openai_sending': openai_sending, 'share_margins': share_margins, 'lead_notices': lead_notices}, has_body=True,
+            body={'paused': paused, 'require_consent': require_consent, 'test_event_code': test_event_code, 'openai_sending': openai_sending, 'share_margins': share_margins, 'crm_brake_count': crm_brake_count, 'crm_brake_share': crm_brake_share, 'crm_held': crm_held, 'lead_notices': lead_notices}, has_body=True,
             extra=extra,
         ))
 
@@ -31151,7 +31390,8 @@ class AdminClient(BaseClient):
     ) -> t.SeoGetProjectResponse:
         """Get an SEO project.
 
-        One project's settings.
+        One project's settings. Where its alerts and report are sent is shown to the client's admins only: for
+        anyone else those fields are empty, and recipients_set and webhook_set say whether there are any.
 
         GET /clients/{client}/seo/get-project
         Who can use it: anyone signed in.
@@ -34599,7 +34839,8 @@ class AdminClient(BaseClient):
     ) -> t.SeoVerifyProspectResponse:
         """Verify a prospect's link.
 
-        Check the prospect's link_page links to the site (marks it won when found).
+        Check the prospect's link_page links to the site. A found link marks it won and saved is true; with
+        read-only access nothing is kept and saved is false.
 
         GET /clients/{client}/seo/verify-prospect
         Who can use it: anyone signed in.
@@ -35867,7 +36108,8 @@ class AdminClient(BaseClient):
 
         Args:
             day: The day to show, YYYY-MM-DD in UTC (default today).
-            limit: Most rows to return (default 200). The answer says truncated when there may be more.
+            limit: Most rows to return (default 200, at most 1000). The answer says truncated when there
+                may be more.
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
         """
@@ -37470,7 +37712,8 @@ class AdminClient(BaseClient):
         Args:
             host: Only this scanned website's findings (from nms_security_overview)
             severity: Only events of this severity.
-            limit: Most rows to return (default 200). The answer says truncated when there may be more.
+            limit: Most rows to return (default 200, at most 1000). The answer says truncated when there
+                may be more.
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
         """
@@ -37500,7 +37743,8 @@ class AdminClient(BaseClient):
 
         Args:
             host: A scanned website's host, from nms_security_overview
-            limit: Most rows to return (default 100). The answer says truncated when there may be more.
+            limit: Most rows to return (default 100, at most 500). The answer says truncated when there
+                may be more.
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
         """

@@ -438,6 +438,12 @@
      "sample": "x"
     },
     {
+     "arg": "device",
+     "wire": "device",
+     "where": "query",
+     "sample": "x"
+    },
+    {
      "arg": "fields",
      "wire": "fields",
      "where": "query",
@@ -1200,6 +1206,42 @@
    ],
    "iterator": "iter_agency_scheduled_deletions",
    "list_key": "scheduled_deletions"
+  },
+  {
+   "name": "get_agency_closure",
+   "method": "GET",
+   "path": "/agencies/{agency}/closure",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "open_closed_account",
+   "method": "POST",
+   "path": "/agencies/{agency}/closure/open",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    }
+   ]
   },
   {
    "name": "list_my_scheduled_deletions",
@@ -3748,6 +3790,12 @@
      "sample": true
     },
     {
+     "arg": "margin_figures",
+     "wire": "margin_figures",
+     "where": "body",
+     "sample": true
+    },
+    {
      "arg": "tiktok_permission",
      "wire": "tiktok_permission",
      "where": "body",
@@ -3886,6 +3934,12 @@
     {
      "arg": "personal_plain",
      "wire": "personal_plain",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "margin_figures",
+     "wire": "margin_figures",
      "where": "body",
      "sample": true
     },
@@ -21869,6 +21923,12 @@
      "wire": "sender",
      "where": "body",
      "sample": {}
+    },
+    {
+     "arg": "sign_in",
+     "wire": "sign_in",
+     "where": "body",
+     "sample": true
     }
    ]
   },
@@ -21884,6 +21944,104 @@
      "wire": "agency",
      "where": "path",
      "sample": "agency-1"
+    }
+   ]
+  },
+  {
+   "name": "list_client_portal_sign_ins",
+   "method": "GET",
+   "path": "/agencies/{agency}/client-portal/sign-ins",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_client_portal_sign_ins",
+   "list_key": null
+  },
+  {
+   "name": "end_client_portal_sign_ins",
+   "method": "DELETE",
+   "path": "/agencies/{agency}/client-portal/sign-ins",
+   "takes_key": false,
+   "no_content": true,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    }
+   ]
+  },
+  {
+   "name": "end_client_portal_sign_in",
+   "method": "DELETE",
+   "path": "/agencies/{agency}/client-portal/sign-ins/{sign_in}",
+   "takes_key": false,
+   "no_content": true,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "sign_in",
+     "wire": "sign_in",
+     "where": "path",
+     "sample": "sign_in-1"
+    }
+   ]
+  },
+  {
+   "name": "send_client_portal_link",
+   "method": "POST",
+   "path": "/agencies/{agency}/client-portal/clients/{client}/people/{username}/link",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "username",
+     "wire": "username",
+     "where": "path",
+     "sample": "username-1"
     }
    ]
   },
@@ -25958,6 +26116,12 @@
      "sample": 1
     },
     {
+     "arg": "swap_text_links",
+     "wire": "swap_text_links",
+     "where": "body",
+     "sample": true
+    },
+    {
      "arg": "sales_window_days",
      "wire": "sales_window_days",
      "where": "body",
@@ -29416,6 +29580,24 @@
      "wire": "share_margins",
      "where": "body",
      "sample": true
+    },
+    {
+     "arg": "crm_brake_count",
+     "wire": "crm_brake_count",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "crm_brake_share",
+     "wire": "crm_brake_share",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "crm_held",
+     "wire": "crm_held",
+     "where": "body",
+     "sample": "let_through"
     },
     {
      "arg": "lead_notices",

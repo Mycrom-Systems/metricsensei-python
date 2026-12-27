@@ -14,7 +14,7 @@ so an API change never surprises your code. Python 3.11 or newer; the only depen
 
 The package is not on PyPI yet, so install it from this repository:
 
-    pip install "metricsensei @ git+https://github.com/Mycrom-Systems/metricsensei-python@v2026.1217.0"
+    pip install "metricsensei @ git+https://github.com/Mycrom-Systems/metricsensei-python@v2026.1217.1"
 
 ## Five-minute quickstart
 
@@ -99,7 +99,7 @@ The package is not on PyPI yet, so install it from this repository:
 
 The same two APIs with `await`, for asyncio code. Install the extra (it adds `httpx`):
 
-    pip install "metricsensei[async] @ git+https://github.com/Mycrom-Systems/metricsensei-python@v2026.1217.0"
+    pip install "metricsensei[async] @ git+https://github.com/Mycrom-Systems/metricsensei-python@v2026.1217.1"
 
 ```python
 import asyncio

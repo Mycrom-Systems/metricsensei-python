@@ -190,3 +190,21 @@ def test_the_default_transport_speaks_httpx():
     assert run(flow()) == {"clients": []}
     assert str(seen[0].url) == AdminClient.DEFAULT_BASE_URL + "/clients?limit=1"
     assert seen[0].headers["Authorization"] == "Bearer msst_test"
+
+
+def test_a_query_already_in_the_address_is_sent():
+    """A signed request and a job's status address carry their query in the address, with no params."""
+    httpx = pytest.importorskip("httpx")
+    from metricsensei.aio import HttpxTransport
+
+    seen = []
+
+    def answer(request: Any) -> Any:
+        """Keep the address httpx would send."""
+        seen.append(str(request.url))
+        return httpx.Response(200, json={})
+
+    transport = HttpxTransport(httpx.AsyncClient(transport=httpx.MockTransport(answer)))
+    address = "https://api.example.com/clients?limit=5&cursor=abc"
+    run(transport("GET", address, {}, [], None, 5.0))
+    assert seen == [address]

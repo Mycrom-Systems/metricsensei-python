@@ -458,7 +458,7 @@ class CallText(TypedDict, total=False):
     visit: dict[str, Any]
     # no_caller_id, no_visitor, limit_reached ...
     signals: list[str]
-    # sent, off, over_limit, no_address, no_mail or sending.
+    # sent, unsure (the mail service never answered), off, over_limit, no_address, no_mail or sending.
     email_status: str
     # How many addresses the email went to.
     emailed_to: int
@@ -2268,6 +2268,9 @@ class DataSharingDestination(_DataSharingDestinationRequired, total=False):
     personal_hashes: bool
     # Personal details as plain values; only a person on the page can tick it
     personal_plain: bool
+    # Send item costs and other margin figures (what products cost, QuickBooks account balances and
+    # profit and loss); left out without it, and only a person on the page can tick it
+    margin_figures: bool
     # The seller gave written permission to send TikTok Shop data here; only a person on the page can
     # tick it
     tiktok_permission: bool
@@ -2932,6 +2935,10 @@ class CurrentUsageClientsItem(TypedDict, total=False):
     projected: str
     # What wasn't charged while the agency was paused; left out when it wasn't.
     paused: str
+    # When the client wasn't charged because it was disabled; left out when it wasn't.
+    disabled: str
+    # When nothing was charged because the account was closed; left out when it wasn't.
+    closed: str
 
 
 class CurrentUsage(TypedDict, total=False):
@@ -3121,6 +3128,10 @@ class ClientCurrentUsage(TypedDict, total=False):
     projected: str
     # What wasn't charged while the agency was paused; left out when it wasn't.
     paused: str
+    # When the client wasn't charged because it was disabled; left out when it wasn't.
+    disabled: str
+    # When nothing was charged because the account was closed; left out when it wasn't.
+    closed: str
     services: list[ClientCurrentUsageServicesItem]
 
 
@@ -3612,6 +3623,29 @@ class ScheduledDeletion(TypedDict, total=False):
     example: bool
 
 
+class AgencyClosure(TypedDict, total=False):
+    """Whether an agency's account is closed, and its dates."""
+
+    # The agency's ID.
+    agency: str
+    # `warned`: it closes on `closes_at`. `closed`: its data is kept until `keep_until`.
+    # `handed_over`: its deletion waits out its 7 days.
+    status: Literal['open', 'warned', 'closed', 'handed_over'] | str
+    # An unpaid invoice, a free trial that ended without a card, or closed by Metric Sensei.
+    reason: Literal['unpaid', 'trial', 'ended'] | str
+    # The unpaid invoices and their amount in words. Empty when nothing is owed.
+    unpaid: str
+    closes_at: str
+    closed_at: str
+    keep_until: str
+    # When everything is deleted for good.
+    deletes_at: str
+    # While the account is open for an export: when that ends. Else empty.
+    open_until: str
+    # Whether its admins can open it for an export now.
+    can_open: bool
+
+
 class ScheduledDeletionList(TypedDict, total=False):
     """The ScheduledDeletionList object."""
 
@@ -3866,7 +3900,8 @@ class DataSource(TypedDict, total=False):
     # When its sign-in was removed with Disconnect (empty while connected)
     disconnected_at: str
     # Salesforce only: when the agreement to store its data was withdrawn (empty while agreed). Its
-    # stored data is hidden everywhere until a client admin agrees again; the connection stays.
+    # stored data and live events are hidden everywhere, nothing new is stored and no conversion made
+    # from them is sent until a client admin agrees again; the connection stays.
     storage_withdrawn_at: str
     # True when reports, alerts and feeds are no longer sent to it, because an agency the client has
     # left signed it in. Signing in again with the client's own login or address starts them again.
@@ -5154,7 +5189,8 @@ class SaveDataSource_supermetrics(_SaveDataSource_supermetricsRequired, total=Fa
     api_key: str
     # Supermetrics only: connector IDs to offer, for example `["AW", "FA"]` (Google Ads, Facebook
     # Ads). Needed when the API key can't list the team's logins (no `ds_logins_read` scope). Can be
-    # sent without `api_key` to change the list and keep the saved key.
+    # sent without `api_key` to change the list and keep the saved key; a new `api_key` sent without
+    # it keeps the saved list.
     connectors: list[str]
     # A display name, for example "Agency Google account".
     label: str
@@ -7991,22 +8027,36 @@ class ListAgencyClientsResponse(_ListAgencyClientsResponseRequired, total=False)
     has_more: bool
 
 
-class ListAgencyClientsResponseClientsItem(TypedDict):
+class _ListAgencyClientsResponseClientsItemRequired(TypedDict):
+    """The fields of ListAgencyClientsResponseClientsItem that are always there."""
+
+    client: str
+    client_name: str
+    # The client's reporting currency, or empty when not set.
+    currency: str
+
+
+class ListAgencyClientsResponseClientsItem(_ListAgencyClientsResponseClientsItemRequired, total=False):
     """The ListAgencyClientsResponseClientsItem object."""
 
+    # The agency's own labels for the client. Only for the agency's own people.
+    labels: list[str]
+
+
+class _ListAgencyClientsItemRequired(TypedDict):
+    """The fields of ListAgencyClientsItem that are always there."""
+
     client: str
     client_name: str
     # The client's reporting currency, or empty when not set.
     currency: str
 
 
-class ListAgencyClientsItem(TypedDict):
+class ListAgencyClientsItem(_ListAgencyClientsItemRequired, total=False):
     """The ListAgencyClientsItem object."""
 
-    client: str
-    client_name: str
-    # The client's reporting currency, or empty when not set.
-    currency: str
+    # The agency's own labels for the client. Only for the agency's own people.
+    labels: list[str]
 
 
 class ListAgencyActivityResponse(TypedDict, total=False):
@@ -8733,6 +8783,9 @@ class ListDatasetJoinsResponsePeople(TypedDict, total=False):
 
     looks_marketplace: bool
     confirmed: bool
+    # A manager took the confirmation back, and the rows matched before are being taken off their
+    # customers (within about an hour).
+    unlinking: bool
 
 
 class ListDatasetJoinsItem(TypedDict, total=False):
@@ -12367,6 +12420,8 @@ class ListCallTextsResponse(TypedDict, total=False):
     start: str
     # Last day (YYYY-MM-DD).
     end: str
+    # The time zone the days are in, such as America/New_York.
+    time_zone: str
     # True while there is a next page.
     has_more: bool
 
@@ -12710,6 +12765,8 @@ class SeoListProjectsResponseItemAlerts(_SeoListProjectsResponseItemAlertsRequir
     ai_demand: bool
     broken_links: bool
     search_interest: bool
+    recipients_set: bool
+    webhook_set: bool
 
 
 class SeoListProjectsResponseItemBusiness(TypedDict, total=False):
@@ -12737,8 +12794,8 @@ class SeoListProjectsResponseItemLocationsItem(TypedDict):
     name: str
 
 
-class SeoListProjectsResponseItemReport(TypedDict):
-    """The SeoListProjectsResponseItemReport object."""
+class _SeoListProjectsResponseItemReportRequired(TypedDict):
+    """The fields of SeoListProjectsResponseItemReport that are always there."""
 
     frequency: str
     recipients: list[str]
@@ -12747,6 +12804,12 @@ class SeoListProjectsResponseItemReport(TypedDict):
     sections: list[str]
     notes: str
     ai_summary: bool
+
+
+class SeoListProjectsResponseItemReport(_SeoListProjectsResponseItemReportRequired, total=False):
+    """The SeoListProjectsResponseItemReport object."""
+
+    recipients_set: bool
 
 
 class SeoListProjectsResponseItemSources(TypedDict, total=False):
@@ -12925,6 +12988,8 @@ class SeoGetProjectResponseAlerts(_SeoGetProjectResponseAlertsRequired, total=Fa
     ai_demand: bool
     broken_links: bool
     search_interest: bool
+    recipients_set: bool
+    webhook_set: bool
 
 
 class SeoGetProjectResponseBusiness(TypedDict, total=False):
@@ -12952,8 +13017,8 @@ class SeoGetProjectResponseLocationsItem(TypedDict):
     name: str
 
 
-class SeoGetProjectResponseReport(TypedDict):
-    """The SeoGetProjectResponseReport object."""
+class _SeoGetProjectResponseReportRequired(TypedDict):
+    """The fields of SeoGetProjectResponseReport that are always there."""
 
     frequency: str
     recipients: list[str]
@@ -12962,6 +13027,12 @@ class SeoGetProjectResponseReport(TypedDict):
     sections: list[str]
     notes: str
     ai_summary: bool
+
+
+class SeoGetProjectResponseReport(_SeoGetProjectResponseReportRequired, total=False):
+    """The SeoGetProjectResponseReport object."""
+
+    recipients_set: bool
 
 
 class SeoGetProjectResponseSources(TypedDict, total=False):
@@ -13490,6 +13561,8 @@ class SeoOverviewResponseProjectAlerts(_SeoOverviewResponseProjectAlertsRequired
     ai_demand: bool
     broken_links: bool
     search_interest: bool
+    recipients_set: bool
+    webhook_set: bool
 
 
 class SeoOverviewResponseProjectBusiness(TypedDict, total=False):
@@ -13517,8 +13590,8 @@ class SeoOverviewResponseProjectLocationsItem(TypedDict):
     name: str
 
 
-class SeoOverviewResponseProjectReport(TypedDict):
-    """The SeoOverviewResponseProjectReport object."""
+class _SeoOverviewResponseProjectReportRequired(TypedDict):
+    """The fields of SeoOverviewResponseProjectReport that are always there."""
 
     frequency: str
     recipients: list[str]
@@ -13527,6 +13600,12 @@ class SeoOverviewResponseProjectReport(TypedDict):
     sections: list[str]
     notes: str
     ai_summary: bool
+
+
+class SeoOverviewResponseProjectReport(_SeoOverviewResponseProjectReportRequired, total=False):
+    """The SeoOverviewResponseProjectReport object."""
+
+    recipients_set: bool
 
 
 class SeoOverviewResponseProjectSources(TypedDict, total=False):
@@ -16653,7 +16732,18 @@ class _SeoSiteFactsResponseOffersRequired(TypedDict):
 class SeoSiteFactsResponseOffers(_SeoSiteFactsResponseOffersRequired, total=False):
     """The SeoSiteFactsResponseOffers object."""
 
+    ads_stored: SeoSiteFactsResponseOffersAdsStored | None
     read_at: str | None
+
+
+class SeoSiteFactsResponseOffersAdsStored(TypedDict, total=False):
+    """The SeoSiteFactsResponseOffersAdsStored object."""
+
+    as_of: str
+    incomplete_days: list[str]
+    old: bool
+    older: bool
+    reason: str
 
 
 class SeoSiteFactsResponseOffersIssuesItem(TypedDict):
@@ -16957,7 +17047,18 @@ class _SeoSetSiteFactsResponseOffersRequired(TypedDict):
 class SeoSetSiteFactsResponseOffers(_SeoSetSiteFactsResponseOffersRequired, total=False):
     """The SeoSetSiteFactsResponseOffers object."""
 
+    ads_stored: SeoSetSiteFactsResponseOffersAdsStored | None
     read_at: str | None
+
+
+class SeoSetSiteFactsResponseOffersAdsStored(TypedDict, total=False):
+    """The SeoSetSiteFactsResponseOffersAdsStored object."""
+
+    as_of: str
+    incomplete_days: list[str]
+    old: bool
+    older: bool
+    reason: str
 
 
 class SeoSetSiteFactsResponseOffersIssuesItem(TypedDict):
@@ -17261,7 +17362,18 @@ class _SeoCheckSiteFactsResponseOffersRequired(TypedDict):
 class SeoCheckSiteFactsResponseOffers(_SeoCheckSiteFactsResponseOffersRequired, total=False):
     """The SeoCheckSiteFactsResponseOffers object."""
 
+    ads_stored: SeoCheckSiteFactsResponseOffersAdsStored | None
     read_at: str | None
+
+
+class SeoCheckSiteFactsResponseOffersAdsStored(TypedDict, total=False):
+    """The SeoCheckSiteFactsResponseOffersAdsStored object."""
+
+    as_of: str
+    incomplete_days: list[str]
+    old: bool
+    older: bool
+    reason: str
 
 
 class SeoCheckSiteFactsResponseOffersIssuesItem(TypedDict):
@@ -17565,7 +17677,18 @@ class _SeoLookupListingsResponseOption1OffersRequired(TypedDict):
 class SeoLookupListingsResponseOption1Offers(_SeoLookupListingsResponseOption1OffersRequired, total=False):
     """The SeoLookupListingsResponseOption1Offers object."""
 
+    ads_stored: SeoLookupListingsResponseOption1OffersAdsStored | None
     read_at: str | None
+
+
+class SeoLookupListingsResponseOption1OffersAdsStored(TypedDict, total=False):
+    """The SeoLookupListingsResponseOption1OffersAdsStored object."""
+
+    as_of: str
+    incomplete_days: list[str]
+    old: bool
+    older: bool
+    reason: str
 
 
 class SeoLookupListingsResponseOption1OffersIssuesItem(TypedDict):
@@ -17881,7 +18004,18 @@ class _SeoFindOldDetailsResponseOption1OffersRequired(TypedDict):
 class SeoFindOldDetailsResponseOption1Offers(_SeoFindOldDetailsResponseOption1OffersRequired, total=False):
     """The SeoFindOldDetailsResponseOption1Offers object."""
 
+    ads_stored: SeoFindOldDetailsResponseOption1OffersAdsStored | None
     read_at: str | None
+
+
+class SeoFindOldDetailsResponseOption1OffersAdsStored(TypedDict, total=False):
+    """The SeoFindOldDetailsResponseOption1OffersAdsStored object."""
+
+    as_of: str
+    incomplete_days: list[str]
+    old: bool
+    older: bool
+    reason: str
 
 
 class SeoFindOldDetailsResponseOption1OffersIssuesItem(TypedDict):
@@ -19834,6 +19968,7 @@ class SeoVerifyProspectResponse(_SeoVerifyProspectResponseRequired, total=False)
     """The SeoVerifyProspectResponse object."""
 
     checked_at: str
+    saved: bool
 
 
 class SeoVerifyProspectResponseLinksItem(TypedDict):
@@ -21453,14 +21588,20 @@ class NmsLogSourcesResponseSettings(TypedDict):
     wef: dict[str, str]
 
 
-class NmsCollectorReleaseResponse(TypedDict):
-    """The NmsCollectorReleaseResponse object."""
+class _NmsCollectorReleaseResponseRequired(TypedDict):
+    """The fields of NmsCollectorReleaseResponse that are always there."""
 
     appliance: None | NmsCollectorReleaseResponseAppliance
     channel: str
     collectors: list[NmsCollectorReleaseResponseCollectorsItem]
     image: str
     release: None | NmsCollectorReleaseResponseRelease
+
+
+class NmsCollectorReleaseResponse(_NmsCollectorReleaseResponseRequired, total=False):
+    """The NmsCollectorReleaseResponse object."""
+
+    prices: None | NmsCollectorReleaseResponsePrices
 
 
 class NmsCollectorReleaseResponseAppliance(TypedDict, total=False):
@@ -21486,6 +21627,21 @@ class NmsCollectorReleaseResponseCollectorsItem(TypedDict):
     update_last: Any
     update_now: bool
     version: str
+
+
+class NmsCollectorReleaseResponsePrices(TypedDict, total=False):
+    """The NmsCollectorReleaseResponsePrices object."""
+
+    client_fee: float
+    currency: str
+    metrics: dict[str, NmsCollectorReleaseResponsePricesMetricsValue]
+
+
+class NmsCollectorReleaseResponsePricesMetricsValue(TypedDict, total=False):
+    """The NmsCollectorReleaseResponsePricesMetricsValue object."""
+
+    included: float
+    price: float
 
 
 class NmsCollectorReleaseResponseRelease(TypedDict, total=False):
@@ -26547,6 +26703,9 @@ class NmsSaveRuleStepsItemChannelsItem(_NmsSaveRuleStepsItemChannelsItemRequired
     url: str
     # pagerduty: the routing key (a secret; left empty keeps the saved one).
     routing_key: str
+    # Shown on a rule's channel that has a saved URL or key; send it back with an empty url or
+    # routing_key to keep that channel's own.
+    saved: str
 
 
 class _NmsSaveRuleResponseRequired(TypedDict):
@@ -30729,6 +30888,22 @@ class NmsListApiSecretsResponse(TypedDict, total=False):
     """The NmsListApiSecretsResponse object."""
 
     names: list[str]
+    prices: None | NmsListApiSecretsResponsePrices
+
+
+class NmsListApiSecretsResponsePrices(TypedDict, total=False):
+    """The NmsListApiSecretsResponsePrices object."""
+
+    client_fee: float
+    currency: str
+    metrics: dict[str, NmsListApiSecretsResponsePricesMetricsValue]
+
+
+class NmsListApiSecretsResponsePricesMetricsValue(TypedDict, total=False):
+    """The NmsListApiSecretsResponsePricesMetricsValue object."""
+
+    included: float
+    price: float
 
 
 class NmsSaveApiSecretResponse(TypedDict, total=False):

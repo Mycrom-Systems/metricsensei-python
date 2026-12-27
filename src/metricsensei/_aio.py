@@ -70,10 +70,12 @@ class HttpxTransport:
         timeout: float,
     ) -> RawResponse:
         """Send one request with the client."""
-        query: list[tuple[str, Any]] = list(params)  # httpx types its query pairs' values more widely
+        # httpx types its query pairs' values more widely. Given any list, even an empty one, it replaces the
+        # address's own query (a signed request's, a job's status address), so none is given as None.
+        query: list[tuple[str, Any]] = list(params)
         try:
             answer = await self.client.request(
-                method, url, headers=dict(headers), params=query, content=body, timeout=timeout
+                method, url, headers=dict(headers), params=query or None, content=body, timeout=timeout
             )
         except self._errors as exc:
             raise ApiConnectionError(str(exc)) from exc
