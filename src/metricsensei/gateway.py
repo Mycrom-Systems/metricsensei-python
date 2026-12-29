@@ -185,6 +185,7 @@ class GatewayClient(BaseClient):
         *,
         start_date: str | NotGiven = NOT_GIVEN,
         end_date: str | NotGiven = NOT_GIVEN,
+        all_dates: bool | NotGiven = NOT_GIVEN,
         dimensions: list[str] | NotGiven = NOT_GIVEN,
         metrics: list[Any] | NotGiven = NOT_GIVEN,
         filters: list[t.DataQueryFiltersItem] | NotGiven = NOT_GIVEN,
@@ -200,8 +201,12 @@ class GatewayClient(BaseClient):
 
         Args:
             dataset: The dataset to read.
-            start_date: First day, YYYY-MM-DD.
+            start_date: First day, YYYY-MM-DD. For a table with needs_dates in data_datasets, leaving it
+                out gives the last 28 full days.
             end_date: Last day (included), YYYY-MM-DD.
+            all_dates: True reads the table's whole history, without a start date or for more than 800
+                days. Ask for the days you need instead whenever you can: it is slower and reads (and
+                counts) far more data.
             dimensions: Columns to group by.
             metrics: Metric names (summed), or {column, agg, alias} with agg one of sum, min, max,
                 count. A level kept per day (stock value, products after a sync, keywords in the top 10)
@@ -230,6 +235,7 @@ class GatewayClient(BaseClient):
             'dataset': dataset,
             'start_date': start_date,
             'end_date': end_date,
+            'all_dates': all_dates,
             'dimensions': dimensions,
             'metrics': metrics,
             'filters': filters,
@@ -248,6 +254,7 @@ class GatewayClient(BaseClient):
         *,
         start_date: str | NotGiven = NOT_GIVEN,
         end_date: str | NotGiven = NOT_GIVEN,
+        all_dates: bool | NotGiven = NOT_GIVEN,
         dimensions: list[str] | NotGiven = NOT_GIVEN,
         metrics: list[Any] | NotGiven = NOT_GIVEN,
         filters: list[t.DataQueryFiltersItem] | NotGiven = NOT_GIVEN,
@@ -263,6 +270,7 @@ class GatewayClient(BaseClient):
             'dataset': dataset,
             'start_date': start_date,
             'end_date': end_date,
+            'all_dates': all_dates,
             'dimensions': dimensions,
             'metrics': metrics,
             'filters': filters,

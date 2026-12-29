@@ -2261,6 +2261,12 @@
      "sample": 1
     },
     {
+     "arg": "range",
+     "wire": "range",
+     "where": "query",
+     "sample": "x"
+    },
+    {
      "arg": "fields",
      "wire": "fields",
      "where": "query",
@@ -2286,6 +2292,12 @@
      "wire": "days",
      "where": "query",
      "sample": 1
+    },
+    {
+     "arg": "range",
+     "wire": "range",
+     "where": "query",
+     "sample": "x"
     },
     {
      "arg": "fields",
@@ -2319,6 +2331,12 @@
      "wire": "lazy",
      "where": "query",
      "sample": "skip"
+    },
+    {
+     "arg": "range",
+     "wire": "range",
+     "where": "query",
+     "sample": "last_28_days"
     },
     {
      "arg": "fields",
@@ -2475,6 +2493,12 @@
      "wire": "lazy",
      "where": "query",
      "sample": "skip"
+    },
+    {
+     "arg": "range",
+     "wire": "range",
+     "where": "query",
+     "sample": "last_28_days"
     },
     {
      "arg": "fields",
@@ -3480,6 +3504,54 @@
      "sample": [
       "x"
      ]
+    }
+   ]
+  },
+  {
+   "name": "get_sql_settings",
+   "method": "GET",
+   "path": "/clients/{client}/sql-settings",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "update_sql_settings",
+   "method": "PATCH",
+   "path": "/clients/{client}/sql-settings",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "who",
+     "wire": "who",
+     "where": "body",
+     "sample": "everyone"
+    },
+    {
+     "arg": "downloads",
+     "wire": "downloads",
+     "where": "body",
+     "sample": true
     }
    ]
   },
@@ -9355,6 +9427,54 @@
    ]
   },
   {
+   "name": "get_agency_sql_settings",
+   "method": "GET",
+   "path": "/agencies/{agency}/sql-settings",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "update_agency_sql_settings",
+   "method": "PATCH",
+   "path": "/agencies/{agency}/sql-settings",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "who",
+     "wire": "who",
+     "where": "body",
+     "sample": "everyone"
+    },
+    {
+     "arg": "downloads",
+     "wire": "downloads",
+     "where": "body",
+     "sample": true
+    }
+   ]
+  },
+  {
    "name": "get_agency_chat_apps",
    "method": "GET",
    "path": "/agencies/{agency}/chat-apps",
@@ -9403,6 +9523,54 @@
    ]
   },
   {
+   "name": "get_sensitive_data",
+   "method": "GET",
+   "path": "/clients/{client}/settings/sensitive-data",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "set_sensitive_data",
+   "method": "PUT",
+   "path": "/clients/{client}/settings/sensitive-data",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "kind",
+     "wire": "kind",
+     "where": "body",
+     "sample": "medical"
+    },
+    {
+     "arg": "confirm",
+     "wire": "confirm",
+     "where": "body",
+     "sample": true
+    }
+   ]
+  },
+  {
    "name": "get_client_benchmarks",
    "method": "GET",
    "path": "/clients/{client}/benchmarks",
@@ -9447,6 +9615,89 @@
      "wire": "included",
      "where": "body",
      "sample": true
+    }
+   ]
+  },
+  {
+   "name": "get_client_brand_searches",
+   "method": "GET",
+   "path": "/clients/{client}/brand-searches",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "set_client_brand_searches",
+   "method": "PUT",
+   "path": "/clients/{client}/brand-searches",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "names",
+     "wire": "names",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "not_us",
+     "wire": "not_us",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "preview_client_brand_searches",
+   "method": "POST",
+   "path": "/clients/{client}/brand-searches/preview",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "names",
+     "wire": "names",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "not_us",
+     "wire": "not_us",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
     }
    ]
   },
@@ -10382,6 +10633,66 @@
      "wire": "fields",
      "where": "query",
      "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "get_shopify_cart_once",
+   "method": "GET",
+   "path": "/clients/{client}/tracked-sites/{website}/shopify-cart-once",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "website",
+     "wire": "website",
+     "where": "path",
+     "sample": "website-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "set_shopify_cart_once",
+   "method": "PUT",
+   "path": "/clients/{client}/tracked-sites/{website}/shopify-cart-once",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "website",
+     "wire": "website",
+     "where": "path",
+     "sample": "website-1"
+    },
+    {
+     "arg": "on",
+     "wire": "on",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "tested",
+     "wire": "tested",
+     "where": "body",
+     "sample": true
     }
    ]
   },
@@ -20814,6 +21125,33 @@
    ]
   },
   {
+   "name": "get_analytics_ga4_link",
+   "method": "GET",
+   "path": "/clients/{client}/tracked-sites/{website}/analytics/ga4-link",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "website",
+     "wire": "website",
+     "where": "path",
+     "sample": "website-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
    "name": "get_analytics_audience",
    "method": "GET",
    "path": "/clients/{client}/tracked-sites/{website}/analytics/audience",
@@ -22665,6 +23003,80 @@
      "wire": "decision",
      "where": "body",
      "sample": "confirmed"
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "list_optimizer_allowed_words",
+   "method": "GET",
+   "path": "/clients/{client}/optimizer/allowed-words",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_optimizer_allowed_words",
+   "list_key": null
+  },
+  {
+   "name": "change_optimizer_allowed_words",
+   "method": "POST",
+   "path": "/clients/{client}/optimizer/allowed-words",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "add",
+     "wire": "add",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "remove",
+     "wire": "remove",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
     },
     {
      "arg": "extra",
@@ -25538,6 +25950,12 @@
      "wire": "first",
      "where": "query",
      "sample": true
+    },
+    {
+     "arg": "lead",
+     "wire": "lead",
+     "where": "query",
+     "sample": "yes"
     },
     {
      "arg": "include",
@@ -28878,6 +29296,12 @@
      "sample": 1
     },
     {
+     "arg": "range",
+     "wire": "range",
+     "where": "query",
+     "sample": "today"
+    },
+    {
      "arg": "fields",
      "wire": "fields",
      "where": "query",
@@ -29924,6 +30348,34 @@
        "source": "x",
        "source_type": "x",
        "event_id": "x"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "mark_conversion_lead_staff",
+   "method": "POST",
+   "path": "/clients/{client}/conversions/lead-staff",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "leads",
+     "wire": "leads",
+     "where": "body",
+     "sample": [
+      {
+       "source": "x",
+       "event_id": "x",
+       "received_at": "x",
+       "staff": true
       }
      ]
     }
@@ -43210,6 +43662,11 @@
      "arg": "end_date",
      "wire": "end_date",
      "sample": "x"
+    },
+    {
+     "arg": "all_dates",
+     "wire": "all_dates",
+     "sample": true
     },
     {
      "arg": "dimensions",

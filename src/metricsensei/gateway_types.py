@@ -101,8 +101,8 @@ class ToolList(TypedDict):
 class _ErrorErrorRequired(TypedDict):
     """The fields of ErrorError that are always there."""
 
-    # A machine code, for example client_header_required, connection_required, invalid_arguments,
-    # invalid_cursor, invalid_request, unknown_version.
+    # A machine code, for example client_header_required, connection_required, dates_required,
+    # invalid_arguments, invalid_cursor, invalid_request.
     code: str
     # What went wrong, in plain English.
     message: str
