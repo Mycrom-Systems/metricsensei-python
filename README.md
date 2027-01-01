@@ -14,12 +14,12 @@ so an API change never surprises your code. Python 3.11 or newer; the only depen
 
 The package is not on PyPI yet, so install it from this repository:
 
-    pip install "metricsensei @ git+https://github.com/Mycrom-Systems/metricsensei-python@v2026.1228.0"
+    pip install "metricsensei @ git+https://github.com/Mycrom-Systems/metricsensei-python@v2026.1228.1"
 
 ## Five-minute quickstart
 
-1. **Create a key.** Sign in to the admin page, open **Admin API keys** (bottom of the left menu) and
-   choose **Create Admin API key**. Copy its key ID (`msk_u_...`) and secret: the secret is shown only once.
+1. **Create a key.** Sign in to the admin page, open your account menu (your picture at the top right),
+   choose **API Keys**, then **Create API key**. Copy its key ID (`msk_u_...`) and secret: the secret is shown only once.
 
 2. **Make a call** (with the key in `METRICSENSEI_KEY_ID` and `METRICSENSEI_SECRET`, `MetricSensei()` finds
    it by itself).
@@ -99,7 +99,7 @@ The package is not on PyPI yet, so install it from this repository:
 
 The same two APIs with `await`, for asyncio code. Install the extra (it adds `httpx`):
 
-    pip install "metricsensei[async] @ git+https://github.com/Mycrom-Systems/metricsensei-python@v2026.1228.0"
+    pip install "metricsensei[async] @ git+https://github.com/Mycrom-Systems/metricsensei-python@v2026.1228.1"
 
 ```python
 import asyncio

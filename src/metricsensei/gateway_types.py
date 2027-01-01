@@ -17,7 +17,7 @@ class _ConnectionRequired(TypedDict):
     name: str
     # The service's tools use it when no connection is named.
     default: bool
-    # Write tools may use it (when your access allows).
+    # API keys and AI apps may run write tools on it (when your access allows).
     allow_write: bool
     # What you may do with it: read, or write too.
     access: Literal['read', 'write'] | str

@@ -8,6 +8,56 @@ from __future__ import annotations
 from typing import Any, Literal, TypedDict  # noqa: F401
 
 
+class ServiceWritesKindsItem(TypedDict, total=False):
+    """The ServiceWritesKindsItem object."""
+
+    key: str
+    words: str
+
+
+class ServiceWrites(TypedDict, total=False):
+    """Whether one of our services may write to one connection."""
+
+    # The service
+    writer: str
+    label: str
+    # The connection's service
+    service: str
+    # The connection's name
+    name: str
+    data_source: str
+    data_source_label: str
+    on: bool
+    # False when the connection now uses another data source
+    current: bool
+    # What it may do
+    kinds: list[ServiceWritesKindsItem]
+    # Who turned it on, or off when it is off
+    changed_by: str
+    changed_at: str
+    # True when our support turned it on while logged into the client
+    by_support: bool
+    # True for writes that already ran before this list existed
+    carried_over: bool
+
+
+class RunningWrite(TypedDict, total=False):
+    """A rule or audience of Offline Conversions that writes to one connection by itself."""
+
+    kind: Literal['rule', 'audience'] | str
+    id: str
+    name: str
+    # The connection's service
+    service: str
+    # The connection's name
+    connection: str
+    data_source_label: str
+    # True for a rule in test mode
+    test: bool
+    # True for an older Attribution mapping
+    mapping: bool
+
+
 class ShopifyCartOnceWaiting(TypedDict, total=False):
     """The ShopifyCartOnceWaiting object."""
 
@@ -261,6 +311,137 @@ class Annotation(_AnnotationRequired, total=False):
     can_edit: bool
     # In lists: whether you may delete this note.
     can_delete: bool
+
+
+class _LiveStateRequired(TypedDict):
+    """The fields of LiveState that are always there."""
+
+    # The report's `tool`, from `list_live_reports`.
+    tool: str
+    # The connection to read from.
+    connection: str
+
+
+class LiveState(_LiveStateRequired, total=False):
+    """A live report with its choices."""
+
+    # The report's choices by field name. For days that stay the same, also `start_date` and
+    # `end_date` (YYYY-MM-DD).
+    args: dict[str, Any]
+    # A period that moves along, such as `last_28_days` or `this_month`. Leave it out with fixed days,
+    # and for a report without dates.
+    date_range: str
+
+
+class LiveQuery(TypedDict):
+    """A saved live query."""
+
+    id: str
+    screen: str
+    name: str
+    # Shown to everyone in the client.
+    shared: bool
+    # Who saved it.
+    by: str
+    # A live report with its choices.
+    state: LiveState
+    updated_at: str
+
+
+class LiveReportsDateRangesItem(TypedDict):
+    """The LiveReportsDateRangesItem object."""
+
+    value: str
+    label: str
+
+
+class LiveReportsReportsItem(TypedDict):
+    """The LiveReportsReportsItem object."""
+
+    tool: str
+    # The data source's name.
+    source: str
+    title: str
+    help: str
+    # Whether it takes a period; without one it covers the days the source keeps.
+    dated: bool
+    # The stored table with the same figures; empty when there is none.
+    stored: str
+    fields: list[LiveReportsReportsItemFieldsItem]
+    connections: list[LiveReportsReportsItemConnectionsItem]
+
+
+class LiveReportsReportsItemFieldsItem(TypedDict):
+    """The LiveReportsReportsItemFieldsItem object."""
+
+    name: str
+    title: str
+    kind: Literal['one', 'many', 'account'] | str
+    options: list[LiveReportsReportsItemFieldsItemOptionsItem]
+    default: str | list[str]
+    # The most values that can be picked.
+    most: int
+    required: bool
+
+
+class LiveReportsReportsItemFieldsItemOptionsItem(TypedDict):
+    """The LiveReportsReportsItemFieldsItemOptionsItem object."""
+
+    value: str
+    label: str
+
+
+class LiveReportsReportsItemConnectionsItem(TypedDict):
+    """The LiveReportsReportsItemConnectionsItem object."""
+
+    name: str
+    default: bool
+    # For each `account` field: its default, the accounts to pick from, and whether another ID can be
+    # typed (`any`).
+    accounts: dict[str, LiveReportsReportsItemConnectionsItemAccountsValue]
+
+
+class LiveReportsReportsItemConnectionsItemAccountsValue(TypedDict):
+    """The LiveReportsReportsItemConnectionsItemAccountsValue object."""
+
+    default: str
+    options: list[str]
+    any: bool
+
+
+class LiveReports(TypedDict):
+    """The live reports somebody can read."""
+
+    # The periods that move along, for `date_range`.
+    date_ranges: list[LiveReportsDateRangesItem]
+    # The most rows one run shows.
+    shown_rows: int
+    reports: list[LiveReportsReportsItem]
+
+
+class LiveRowsColumnsItem(TypedDict):
+    """The LiveRowsColumnsItem object."""
+
+    name: str
+    type: Literal['text', 'number', 'bool', 'date', 'datetime'] | str
+
+
+class LiveRows(TypedDict):
+    """The first rows of a live report."""
+
+    tool: str
+    title: str
+    columns: list[LiveRowsColumnsItem]
+    rows: list[list[Any]]
+    row_count: int
+    # The report has more rows than are shown.
+    has_more: bool
+    start_date: str | None
+    end_date: str | None
+    # When the figures were true.
+    as_of: str
+    # The currency of its money, when the source says one.
+    note: str
 
 
 class SavedView(TypedDict):
@@ -1164,7 +1345,7 @@ class TrackingSiteInput(TypedDict, total=False):
     count_submits: bool
     # Also count submits from embedded forms and booking widgets (Calendly, Typeform, Jotform, Chili
     # Piper, Acuity Scheduling, Klaviyo sign-up forms). Default true; takes effect while submits are
-    # counted and the platform has widget counting turned on.
+    # counted and widget counting is available.
     count_widgets: bool
     # Pass the visitor's campaign (utm_source, utm_medium, utm_campaign, utm_content and utm_term
     # only, never a click ID or visitor ID) into Calendly and Typeform embeds and links on the
@@ -1177,7 +1358,7 @@ class TrackingSiteInput(TypedDict, total=False):
     pass_campaign_widgets: bool | None
     # Join a buyer's other browsers into this website's touch paths where a login, email or phone
     # links them (cross-device paths; see get_cross_device_status). Default true; takes effect while
-    # the platform has cross-device paths turned on. Turning it off removes paths already joined.
+    # cross-device paths are available. Turning it off removes paths already joined.
     cross_device: bool
     # On form submit, hash (SHA-256, in the visitor's browser) the name, address, email and phone
     # fields and send only the hashes. Email and phone hashes link a visitor's devices to one person.
@@ -1228,8 +1409,8 @@ class TrackingSiteInput(TypedDict, total=False):
     # Analytics' _ga. ids: _fbp and _ga only, no ad click IDs. "off": none. Only for visitors whose
     # consent allows it: never after a "no", with Global Privacy Control where a law binds it, for a
     # client set as Medical or Legal, or in a strict region without a yes (the "off" strict-region
-    # choice doesn't change that). Works once the platform turns it on (get_site_proxy
-    # `ad_cookies_on`). Say in the website's privacy policy that its server keeps these cookies.
+    # choice doesn't change that). Works once it is available (get_site_proxy `ad_cookies_on`). Say in
+    # the website's privacy policy that its server keeps these cookies.
     ad_cookies: Literal['all', 'ids', 'off'] | str
     # Recognising a returning visitor by their device signals after their cookies were cleared. auto:
     # every kind of match the measured accuracy allows (browsers that blur their signals, such as
@@ -1242,8 +1423,8 @@ class TrackingSiteInput(TypedDict, total=False):
     # customer's browsers under one person (a keyed hash of Shopify's customer ID, never the ID
     # itself; browser IDs are never merged). Unset (null) means on. Only for visitors whose consent
     # allows it: never after a "no", with Global Privacy Control where a law binds it, or in a strict
-    # region without a yes. Works once the platform turns it on. Say in the store's privacy policy
-    # that signed-in visits are linked for analytics.
+    # region without a yes. Works once it is available. Say in the store's privacy policy that
+    # signed-in visits are linked for analytics.
     shopify_customer_match: bool | None
     # Websites hosted on a Shopify store only. Put a random token (new each visit, not the browser ID)
     # on the cart as the hidden attribute __msa_t, so the order links to the visit exactly. The
@@ -1554,7 +1735,7 @@ class TrackingSite(TypedDict, total=False):
     count_submits: bool
     # Also count submits from embedded forms and booking widgets (Calendly, Typeform, Jotform, Chili
     # Piper, Acuity Scheduling, Klaviyo sign-up forms). Default true; takes effect while submits are
-    # counted and the platform has widget counting turned on.
+    # counted and widget counting is available.
     count_widgets: bool
     # Pass the visitor's campaign (utm_source, utm_medium, utm_campaign, utm_content and utm_term
     # only, never a click ID or visitor ID) into Calendly and Typeform embeds and links on the
@@ -1567,7 +1748,7 @@ class TrackingSite(TypedDict, total=False):
     pass_campaign_widgets: bool | None
     # Join a buyer's other browsers into this website's touch paths where a login, email or phone
     # links them (cross-device paths; see get_cross_device_status). Default true; takes effect while
-    # the platform has cross-device paths turned on. Turning it off removes paths already joined.
+    # cross-device paths are available. Turning it off removes paths already joined.
     cross_device: bool
     # On form submit, hash (SHA-256, in the visitor's browser) the name, address, email and phone
     # fields and send only the hashes. Email and phone hashes link a visitor's devices to one person.
@@ -1618,8 +1799,8 @@ class TrackingSite(TypedDict, total=False):
     # Analytics' _ga. ids: _fbp and _ga only, no ad click IDs. "off": none. Only for visitors whose
     # consent allows it: never after a "no", with Global Privacy Control where a law binds it, for a
     # client set as Medical or Legal, or in a strict region without a yes (the "off" strict-region
-    # choice doesn't change that). Works once the platform turns it on (get_site_proxy
-    # `ad_cookies_on`). Say in the website's privacy policy that its server keeps these cookies.
+    # choice doesn't change that). Works once it is available (get_site_proxy `ad_cookies_on`). Say in
+    # the website's privacy policy that its server keeps these cookies.
     ad_cookies: Literal['all', 'ids', 'off'] | str
     # Recognising a returning visitor by their device signals after their cookies were cleared. auto:
     # every kind of match the measured accuracy allows (browsers that blur their signals, such as
@@ -1632,8 +1813,8 @@ class TrackingSite(TypedDict, total=False):
     # customer's browsers under one person (a keyed hash of Shopify's customer ID, never the ID
     # itself; browser IDs are never merged). Unset (null) means on. Only for visitors whose consent
     # allows it: never after a "no", with Global Privacy Control where a law binds it, or in a strict
-    # region without a yes. Works once the platform turns it on. Say in the store's privacy policy
-    # that signed-in visits are linked for analytics.
+    # region without a yes. Works once it is available. Say in the store's privacy policy that
+    # signed-in visits are linked for analytics.
     shopify_customer_match: bool | None
     # Websites hosted on a Shopify store only. Put a random token (new each visit, not the browser ID)
     # on the cart as the hidden attribute __msa_t, so the order links to the visit exactly. The
@@ -2342,6 +2523,68 @@ class ModeledConversions(TypedDict):
     method: str
 
 
+class SpreadsheetAddonCounts(TypedDict, total=False):
+    """The spreadsheet add-ons of one client in a month, in numbers."""
+
+    period: str
+    # People signed in now.
+    people: int
+    # Sign-ins now (one person can use both add-ons).
+    sign_ins: int
+    # Every call this month, failed ones too.
+    calls: int
+    # How many of them failed.
+    failed_calls: int
+    # How many of them a schedule made.
+    scheduled_calls: int
+    # Stored data the queries read.
+    read_gb: float
+    # Questions to Ask Sensei, those without a query too. What was asked is never kept.
+    questions: int
+    # How many of them ended without a query.
+    unanswered_questions: int
+    # Scheduled queries.
+    schedules: int
+    # Scheduled queries whose last run failed or that stopped.
+    schedules_failing: int
+    schedules_paused: int
+    # Scheduled refreshes that failed in the last 14 days (200 at most).
+    failed_refreshes: int
+    # True when more refreshes failed than failed_refreshes says.
+    failures_cut_short: bool
+    # True when failed refreshes couldn't be read now (failed_refreshes is then 0).
+    failures_unread: bool
+
+
+class SpreadsheetAddonSchedule(TypedDict, total=False):
+    """One query that a spreadsheet add-on refreshes by itself."""
+
+    id: str
+    person: str
+    # Whose schedule it is.
+    name: str
+    email: str
+    agency: bool
+    app: Literal['sheets', 'excel'] | str
+    query_name: str
+    file_name: str
+    every: Literal['hourly', 'daily', 'on_open'] | str
+    # The hour of a daily one, 0 to 23, in the spreadsheet's time zone.
+    hour: int | None
+    last_run: str
+    next_run: str
+    # `stopped`: the add-on gave up after five failed runs in a row.
+    state: Literal['ok', 'failing', 'stopped', 'paused'] | str
+    # Failed runs in a row.
+    failures: int
+    # True when the add-on gave up on it, also while it is paused. Only its owner can turn it back on,
+    # in the spreadsheet.
+    stopped: bool
+    updated_at: str
+    paused_at: str
+    paused_by: str
+
+
 class _DataSharingDestinationRequired(TypedDict):
     """The fields of DataSharingDestination that are always there."""
 
@@ -2433,8 +2676,7 @@ class Agency(TypedDict, total=False):
     runaway_per_minute_default: int
     runaway_per_minute_min: int
     runaway_per_minute_max: int
-    # False on a Free or trial plan: the agency can't set more than the default (20); only a super
-    # admin can (pricing round 8).
+    # False on a Free or trial plan: the agency can't set more than the default (20).
     runaway_raise_allowed: bool
     # New clients start with AI Services on (`set_agency_ai_new_clients`; default true).
     ai_new_clients: bool
@@ -2509,11 +2751,8 @@ class AgencyAiUsageClientsItem(TypedDict, total=False):
     share_pct: int | None
     # Free and trials only.
     stop_pct: int | None
-    # Free and trials only: a Metric Sensei admin raised this client's stop.
+    # Free and trials only: Metric Sensei raised this client's stop.
     stop_raised: bool
-    # Free and trials only: the stop in dollars of our cost; Metric Sensei admins only (null for
-    # others).
-    stop_usd: int | None
 
 
 class AgencyAiUsageNotice(TypedDict, total=False):
@@ -2589,6 +2828,16 @@ class ClientAiServicesFeaturesItem(TypedDict, total=False):
     units: int
 
 
+class ClientAiServicesTurnOff(TypedDict, total=False):
+    """What turning AI Services off changes for this client."""
+
+    # What stops, by service the client has on.
+    stops: list[str]
+    # What keeps working.
+    stays: list[str]
+    note: str
+
+
 class ClientAiServices(TypedDict, total=False):
     """The ClientAiServices object."""
 
@@ -2597,8 +2846,7 @@ class ClientAiServices(TypedDict, total=False):
     on: bool
     # A person turned AI Services off
     keep_off: bool
-    # Who kept AI Services off; empty for a client admin (only the agency's admins and super admins
-    # see it).
+    # Who kept AI Services off; empty for a client admin (only the agency's admins see it).
     keep_off_by: str
     keep_off_at: str
     sandbox: bool
@@ -2615,13 +2863,13 @@ class ClientAiServices(TypedDict, total=False):
     units: dict[str, int]
     features: list[ClientAiServicesFeaturesItem]
     stop_pct: int | None
-    # A Metric Sensei admin raised this client's monthly stop.
+    # Metric Sensei raised this client's monthly stop.
     stop_raised: bool
-    # The monthly stop in dollars of our cost: Metric Sensei admins only, Free and trials only.
-    stop_usd: int | None
     stopped: str
     switch_on: bool
     money_shown: bool
+    # What turning AI Services off changes for this client.
+    turn_off: ClientAiServicesTurnOff
 
 
 class RunawayLimit(TypedDict, total=False):
@@ -2634,8 +2882,7 @@ class RunawayLimit(TypedDict, total=False):
     runaway_per_minute_default: int
     runaway_per_minute_min: int
     runaway_per_minute_max: int
-    # False on a Free or trial plan: the agency can't set more than the default (20); only a super
-    # admin can (pricing round 8).
+    # False on a Free or trial plan: the agency can't set more than the default (20).
     runaway_raise_allowed: bool
 
 
@@ -2693,16 +2940,13 @@ class AgencyPlans(TypedDict, total=False):
 class BillingPlan(TypedDict, total=False):
     """How an agency is billed. `standard`: each service's monthly base fee per agency (with clients
     included), a fee per extra client, pooled usage allowances and usage above them per unit, with the
-    agency's tier per service. `cost_plus`: only usage, every unit at our cost plus `markup_pct`
-    percent, with no base fee. `free`: nothing is charged (usage still shows, at 0); only a Metric
-    Sensei admin can assign it.
+    agency's tier per service. `cost_plus`: only usage, at an agreed markup, with no base fee. `free`:
+    nothing is charged (usage still shows, at 0).
     """
 
     plan: str
     label: str
     kind: Literal['standard', 'cost_plus', 'free'] | str
-    # Super admins only. cost_plus: percent added to our unit cost.
-    markup_pct: str
     # True if agency admins may pick it themselves.
     selectable: bool
     # Standard plans: the tier every service is billed at (empty = core).
@@ -2766,7 +3010,7 @@ class AgencyUser(TypedDict, total=False):
 class InvoiceGroup(TypedDict, total=False):
     """One bill group of a client's invoice lines (billing plan B9)."""
 
-    group: Literal['warehouse', 'services', 'api_mcp', 'plan'] | str
+    group: Literal['warehouse', 'services', 'ai', 'api_mcp', 'plan'] | str
     label: str
     subtotal: str
     lines: list[InvoiceLine]
@@ -2822,15 +3066,16 @@ class InvoiceClientsItem(TypedDict, total=False):
     subtotal: str
     lines: list[InvoiceLine]
     # This client's lines in bill groups, in this order: `warehouse` (Data warehouse: stored data, new
-    # or changed rows imported, data read, data sharing), `services`, `api_mcp` (API/MCP Gateway) and
-    # `plan` (plan fees, clients above those included). Only groups with lines.
+    # or changed rows imported, data read, data sharing), `services`, `ai` (AI Services and every AI
+    # charge other services count), `api_mcp` (API/MCP Gateway) and `plan` (plan fees, clients above
+    # those included). Only groups with lines.
     groups: list[InvoiceGroup]
 
 
 class InvoiceGroupTotalsItem(TypedDict, total=False):
     """The InvoiceGroupTotalsItem object."""
 
-    group: Literal['warehouse', 'services', 'api_mcp', 'plan'] | str
+    group: Literal['warehouse', 'services', 'ai', 'api_mcp', 'plan'] | str
     label: str
     subtotal: str
 
@@ -2844,6 +3089,9 @@ class InvoicePaymentsItem(TypedDict, total=False):
     created_at: str
     method: str
     provider: Literal['braintree', 'manual'] | str
+    # For a payment recorded by hand (`provider` is `manual`): what it was. Left out when that isn't
+    # known.
+    kind: Literal['wire', 'check', 'credit'] | str
     message: str
 
 
@@ -2864,6 +3112,14 @@ class Invoice(TypedDict, total=False):
     price_version: str
     issued_at: str
     due_at: str
+    # The state of the billing address when the invoice was issued. Left out when none was given.
+    bill_state: str
+    # The ZIP or postal code of the billing address when the invoice was issued.
+    bill_zip: str
+    # The country of the billing address when the invoice was issued.
+    bill_country: str
+    # The service was delivered electronically.
+    electronic: bool
     total: str
     paid: str
     balance: str
@@ -2956,6 +3212,9 @@ class CurrentUsageMetric(TypedDict, total=False):
     metric: str
     label: str
     unit: str
+    # The service the bill and the usage screens list it under when it isn't the one here: `ai` for
+    # every AI charge. Empty otherwise.
+    shown_under: str
     # Billed by how long things exist (devices
     gauge: bool
     # The allowance this month, pooled across clients (null: Free plan, all included).
@@ -3057,8 +3316,8 @@ class CurrentUsage(TypedDict, total=False):
     """The CurrentUsage object."""
 
     agency: AgencyId
-    # 90 while the agency is on an unpaid trial or the Free plan: data sources import that many days
-    # of history, the rest when it upgrades. Null: all of it.
+    # 90 while the agency is on an unpaid free trial: data sources import that many days of history,
+    # the rest when it upgrades. Null: all of it.
     history_days: int | None
     # The first day of history imported while `history_days` applies (today minus 90 days). Null: all
     # of it.
@@ -3141,6 +3400,8 @@ class PlanComparisonPlansItemServicesItemMetricsItem(TypedDict, total=False):
     metric: str
     label: str
     unit: str
+    # The service it is listed under when it isn't this one: `ai` for every AI charge.
+    shown_under: str
     gauge: bool
     # The pooled allowance on this plan (null: everything included).
     included: str | None
@@ -3186,6 +3447,8 @@ class ClientCurrentUsageServicesItemMetricsItem(TypedDict, total=False):
     metric: str
     label: str
     unit: str
+    # The service it is listed under when it isn't this one: `ai` for every AI charge.
+    shown_under: str
     gauge: bool
     # The agency's pooled allowance.
     included: str | None
@@ -3216,8 +3479,8 @@ class ClientCurrentUsage(TypedDict, total=False):
     """The ClientCurrentUsage object."""
 
     agency: AgencyId
-    # 90 while the agency is on an unpaid trial or the Free plan: data sources import that many days
-    # of history, the rest when it upgrades. Null: all of it.
+    # 90 while the agency is on an unpaid free trial: data sources import that many days of history,
+    # the rest when it upgrades. Null: all of it.
     history_days: int | None
     # The first day of history imported while `history_days` applies (today minus 90 days). Null: all
     # of it.
@@ -3252,9 +3515,7 @@ class PriceBookAiServices(TypedDict, total=False):
     client with AI Services and at least one counted service adds `included_per_client` to the agency's
     pool; a client with only AI Services adds nothing unless `ai_only_add_credit`. AI Services is free
     on the Free plan. A trial's AI stops at its `trial_limits`; on Free and trials a client's AI also
-    stops for the month at a fixed amount (`monthly_stop`). Metric Sensei admins also get that amount
-    (`stop_usd`, our cost), the most it can be raised to for one client, and round 8's switch-on record
-    (`round`).
+    stops for the month at a fixed amount (`monthly_stop`).
     """
 
     included_per_client: str
@@ -3262,19 +3523,6 @@ class PriceBookAiServices(TypedDict, total=False):
     free_plan: str
     trial_limits: dict[str, int]
     monthly_stop: bool
-    stop_usd: int
-    stop_raise_max_usd: int
-    round: PriceBookAiServicesRound
-
-
-class PriceBookAiServicesRound(TypedDict, total=False):
-    """The PriceBookAiServicesRound object."""
-
-    id: str
-    state: str
-    prices_from: str
-    done_at: str
-    switch_on: bool
 
 
 class PriceBookBundlesItem(TypedDict, total=False):
@@ -3297,7 +3545,7 @@ class PriceBookServicesItem(_PriceBookServicesItemRequired, total=False):
 
     label: str
     # `agency`: base fee per agency with clients included (current prices). `client`: an old
-    # per-client price book.
+    # per-client price list.
     pricing: Literal['agency', 'client'] | str
     # Monthly base fee (per agency; per client on an old per-client book). 0 for included services.
     base_fee: str
@@ -3310,12 +3558,6 @@ class PriceBookServicesItem(_PriceBookServicesItemRequired, total=False):
     # Money of usage included each month (AI Services): per client when `allowance` is client, else
     # per agency.
     credit: str
-    # Super admins only: what keeping a client on the service costs us a month (charged on cost-plus
-    # plans).
-    client_cost: str
-    # Super admins only. Old per-client books: the free usage may cost us at most this percent of the
-    # base fee.
-    free_cost_pct: str
     free_units: dict[str, int]
     metrics: list[PriceBookServicesItemMetricsItem]
 
@@ -3331,14 +3573,13 @@ class PriceBookServicesItemMetricsItem(_PriceBookServicesItemMetricsItemRequired
 
     label: str
     unit: str
-    # Super admins only: what one unit costs us.
-    unit_cost: str
     # Price per unit above the allowance (core tier).
     unit_price: str
     # Units each billable client adds to the pooled allowance.
     included: str
-    # Super admins only: share (0-1) of the free budget spent on this metric.
-    free_share: str
+    # The service bills and usage screens list this price under when it isn't this one: `ai` for every
+    # AI charge. Absent otherwise.
+    shown_under: str
 
 
 class PriceBookTrial(TypedDict, total=False):
@@ -3380,9 +3621,7 @@ class PriceBook(_PriceBookRequired, total=False):
     # A client with AI Services and at least one counted service adds `included_per_client` to the
     # agency's pool; a client with only AI Services adds nothing unless `ai_only_add_credit`. AI
     # Services is free on the Free plan. A trial's AI stops at its `trial_limits`; on Free and trials
-    # a client's AI also stops for the month at a fixed amount (`monthly_stop`). Metric Sensei admins
-    # also get that amount (`stop_usd`, our cost), the most it can be raised to for one client, and
-    # round 8's switch-on record (`round`).
+    # a client's AI also stops for the month at a fixed amount (`monthly_stop`).
     ai_services: PriceBookAiServices
     # Bundles chosen only when a client is created (`bundle` on create_client), so they are not in
     # `services`. `everything` takes the place of the `client_fee` of the four `services` it lists.
@@ -3735,6 +3974,33 @@ class ScheduledDeletion(TypedDict, total=False):
     example: bool
 
 
+class BillingAddressAddress(TypedDict, total=False):
+    """The BillingAddressAddress object."""
+
+    company: str
+    line1: str
+    line2: str
+    city: str
+    # The state (two letters in the United States) or region.
+    region: str
+    postal_code: str
+    # Two-letter country code.
+    country: str
+    # A VAT or GST number outside the United States.
+    tax_id: str
+
+
+class BillingAddress(TypedDict, total=False):
+    """The company name and address an agency is billed at."""
+
+    # The agency's ID.
+    agency_id: str
+    # Null until one of the agency's admins gave it.
+    address: BillingAddressAddress | None
+    # When it was last changed.
+    updated_at: str
+
+
 class AgencyClosure(TypedDict, total=False):
     """Whether an agency's account is closed, and its dates."""
 
@@ -3824,8 +4090,8 @@ class Client(TypedDict, total=False):
     # A person turned AI Services off for the client, so nothing turns it back on by itself (see
     # `get_client_ai_services`).
     ai_keep_off: bool
-    # Who kept AI Services off (an agency admin's email); empty unless you are a super admin or an
-    # admin of the client's agency.
+    # Who kept AI Services off (an agency admin's email); empty unless you are an admin of the
+    # client's agency.
     ai_keep_off_by: str
     ai_keep_off_at: str
     # The names people search the client by, as saved with `set_client_brand_searches`; empty when
@@ -3970,8 +4236,8 @@ class SandboxClient(_SandboxClientRequired, total=False):
     # A person turned AI Services off for the client, so nothing turns it back on by itself (see
     # `get_client_ai_services`).
     ai_keep_off: bool
-    # Who kept AI Services off (an agency admin's email); empty unless you are a super admin or an
-    # admin of the client's agency.
+    # Who kept AI Services off (an agency admin's email); empty unless you are an admin of the
+    # client's agency.
     ai_keep_off_by: str
     ai_keep_off_at: str
     # The names people search the client by, as saved with `set_client_brand_searches`; empty when
@@ -4000,6 +4266,7 @@ class Connection(TypedDict, total=False):
     service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'openai_ads', 'x_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'calendly', 'typeform', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'] | str
     name: str
     default: bool
+    # Whether API keys and AI apps may change data through it.
     allow_write: bool
     auth_type: str
     description: str
@@ -4477,7 +4744,7 @@ class ActivityEntry(TypedDict, total=False):
     via: Literal['page', 'api', 'gateway', 'cli', 'sign-in', 'system'] | str
     # Where it came from, in words, e.g. "Admin API"
     via_label: str
-    # What it is: a change, a sign-in, a super admin log-in to an account, or a deploy
+    # What it is: a change, a sign-in, a Metric Sensei support log-in to an account, or a deploy
     kind: Literal['change', 'sign-in', 'session', 'deploy'] | str
     # The kind in words, e.g. "Sign-in"
     kind_label: str
@@ -4517,7 +4784,7 @@ class SupportRequest(_SupportRequestRequired, total=False):
 
     # The status in words
     status_text: str
-    type: Literal['question', 'problem', 'billing', 'idea', 'security'] | str
+    type: Literal['broken', 'numbers', 'source', 'billing', 'sign_in', 'how_to', 'idea', 'security', 'question', 'problem'] | str
     # Who opened it
     username: str
     # Their name
@@ -4551,6 +4818,15 @@ class SupportRequestPage(TypedDict, total=False):
 SupportRequestDetailMessagesItem = TypedDict('SupportRequestDetailMessagesItem', {'from': "Literal['you', 'support'] | str", 'text': 'str', 'created_at': 'str'}, total=False)
 
 
+class SupportRequestDetailFilesItem(TypedDict, total=False):
+    """The SupportRequestDetailFilesItem object."""
+
+    name: str
+    # `checking`: being scanned; `attached`: support has it; `refused`: it wasn't clean, couldn't be
+    # scanned or isn't a kind of file we take
+    state: Literal['checking', 'attached', 'refused'] | str
+
+
 class _SupportRequestDetailRequired(TypedDict):
     """The fields of SupportRequestDetail that are always there."""
 
@@ -4568,7 +4844,7 @@ class SupportRequestDetail(_SupportRequestDetailRequired, total=False):
 
     # The status in words
     status_text: str
-    type: Literal['question', 'problem', 'billing', 'idea', 'security'] | str
+    type: Literal['broken', 'numbers', 'source', 'billing', 'sign_in', 'how_to', 'idea', 'security', 'question', 'problem'] | str
     # Who opened it
     username: str
     # Their name
@@ -4591,12 +4867,13 @@ class SupportRequestDetail(_SupportRequestDetailRequired, total=False):
     messages: list[SupportRequestDetailMessagesItem] | None
     # Why the conversation isn't shown
     note: str
+    # The files uploaded with it
+    files: list[SupportRequestDetailFilesItem]
 
 
 class _NewSupportRequestRequired(TypedDict):
     """The fields of NewSupportRequest that are always there."""
 
-    subject: str
     # What you need
     message: str
 
@@ -4604,9 +4881,28 @@ class _NewSupportRequestRequired(TypedDict):
 class NewSupportRequest(_NewSupportRequestRequired, total=False):
     """The NewSupportRequest object."""
 
-    # `idea` is a feature request or idea; `security` a security vulnerability or abuse report (high
-    # priority)
-    type: Literal['question', 'problem', 'billing', 'idea', 'security'] | str
+    # One line; without it the start of the message is used
+    subject: str
+    # `broken` something isn't working; `numbers` numbers look wrong; `source` connecting a data
+    # source; `sign_in` sign-in or access; `how_to` how do I; `question` and `problem` are older words
+    # that still work; `idea` is a feature request or idea; `security` a security vulnerability or
+    # abuse report (high priority)
+    type: Literal['broken', 'numbers', 'source', 'billing', 'sign_in', 'how_to', 'idea', 'security', 'question', 'problem'] | str
+    # Which part of Metric Sensei it is about
+    area: Literal['home', 'dashboards', 'attribution', 'analytics', 'seo', 'ad_planner', 'optimizer', 'calls', 'conversions', 'network', 'products', 'mapper', 'ai', 'customers', 'data_warehouse', 'data_sources', 'tracking', 'api', 'people', 'billing', 'settings', 'profile', 'other'] | str
+    # How much it holds you up: `blocked` you can't work; `slowed` it slows you down; `minor`
+    impact: Literal['blocked', 'slowed', 'minor'] | str
+    # For `numbers`: which number, which dates and what you compared it with. For `source`: which data
+    # source. For `billing`: which invoice
+    detail: str
+    # Which form of the admin page it came from
+    source: Literal['button', 'help'] | str
+    # The upload IDs of files you uploaded first (create_support_upload), at most 5 files and 15 MB
+    # together
+    uploads: list[str]
+    # What the admin page notes for support by itself (the browser, the last screens, recent errors
+    # and failed requests). Leave it out
+    diagnostics: dict[str, Any]
     # The admin page address it is about (e.g. `/clients/acme/data-sources`)
     page: str
     # Your own support PIN (from Get support PIN, single-use, 10 minutes): the request is marked PIN
@@ -4614,6 +4910,10 @@ class NewSupportRequest(_NewSupportRequestRequired, total=False):
     support_pin: str
     # Up to 3 pictures (PNG, JPEG, GIF or WebP), 4 MB together, attached for support
     screenshots: list[SupportScreenshot]
+    # The ID of your own Sensei chat, sent to support as a file with the request (support sees it, and
+    # nobody else in your account). The admin page only: AI apps, the assistant and API keys are
+    # refused
+    include_chat: str
 
 
 class _SupportScreenshotRequired(TypedDict):
@@ -4638,6 +4938,23 @@ class SupportRequestOpened(TypedDict, total=False):
     sent_by_email: bool
     # The request's reference when it was emailed
     reference: str
+    # `pending`: your files are being scanned (get_support_request says how each went); `none`: no
+    # files went with it
+    files: Literal['pending', 'none'] | str
+    # What happened to `include_chat`: the request is sent either way, and `not_attached` means the
+    # chat didn't go with it
+    chat: Literal['attached', 'not_attached', 'none'] | str
+
+
+class SupportUpload(TypedDict):
+    """The SupportUpload object."""
+
+    # Name it in `uploads` when you open the request
+    upload_id: str
+    # Where to post the form
+    url: str
+    # The form's fields
+    fields: dict[str, str]
 
 
 class SupportRequestChanged(TypedDict, total=False):
@@ -4765,6 +5082,93 @@ class ApiKey(TypedDict, total=False):
     margins: bool
     # Only in the answer to a change on the admin page that turned `margins` on or off.
     margins_changed: Literal['on', 'off'] | str
+
+
+class TeamKeyUsage(TypedDict, total=False):
+    """The TeamKeyUsage object."""
+
+    days: int
+    # Calls today (UTC); null when it couldn't be read
+    today: int | None
+    calls: int | None
+    clients: list[TeamKeyUsageClientsItem]
+
+
+class TeamKeyUsageClientsItem(TypedDict, total=False):
+    """The TeamKeyUsageClientsItem object."""
+
+    client: str
+    name: str
+    calls: int
+
+
+class TeamKey(TypedDict, total=False):
+    """A team key's settings, state and use. Never holds its secret."""
+
+    # The key's ID (starts with msk_t_)
+    key_id: str
+    kind: Literal['team'] | str
+    name: str
+    created_at: str
+    created_by: str
+    expires_at: str
+    # Whose key it is
+    scope: Literal['client', 'agency'] | str
+    scope_id: str
+    # Team keys only read
+    access: Literal['read'] | str
+    # Only these services' data (empty: all)
+    services: list[str]
+    # An agency key's clients
+    clients: list[str]
+    # An agency key that reads all of the agency's clients, also ones added later
+    all_clients: bool
+    # Where it may be used from: Claude's addresses, the ones in `ips`, or anywhere
+    network: Literal['claude', 'own', 'any'] | str
+    ips: list[str]
+    # For `network: any`: suspend the key or only email when it is used from somewhere new
+    new_networks: str
+    # Calls a day (UTC)
+    day_limit: int
+    # "May read item costs and margins". Off by default.
+    margins: bool
+    last_used_at: str
+    rotated_at: str
+    # Until when the secret before the newest one still works
+    old_until: str
+    suspended: dict[str, Any]
+    status: Literal['active', 'suspended', 'expired'] | str
+    usage: TeamKeyUsage
+
+
+class AgencyTeamKeyHere(TypedDict, total=False):
+    """One of the agency's team keys, as a client it reads sees it."""
+
+    key_id: str
+    name: str
+    status: Literal['active', 'suspended', 'expired'] | str
+    created_at: str
+    expires_at: str
+    last_used_at: str
+    # Whether it may read item costs and margins
+    margins: bool
+    # Whether it reads all of the agency's clients
+    all_clients: bool
+    days: int
+    # Its calls about this client in the last `days` days
+    calls: int | None
+
+
+class TeamKeyCall(TypedDict, total=False):
+    """The TeamKeyCall object."""
+
+    at: str
+    tool: str
+    # The client it read (empty for calls about no single client)
+    client: str
+    client_name: str
+    # ok, failed, refused or over the day's limit
+    result: str
 
 
 class ConnectedApp(TypedDict, total=False):
@@ -4901,6 +5305,25 @@ class MyAccessClientsItem(TypedDict, total=False):
     agency: str
     # True when you reach the client only through its agency.
     through_agency: bool
+    # The product the client's account is on. Left out when that is Metric Sensei itself.
+    product: MyAccessClientsItemProduct
+
+
+class MyAccessClientsItemProduct(TypedDict, total=False):
+    """The product the client's account is on. Left out when that is Metric Sensei itself."""
+
+    # What the product is called.
+    name: str
+    # Where its admin page is.
+    address: str
+    # The services and parts it offers.
+    includes: list[str]
+    # Whose product it is, in one line. Empty when nothing says so.
+    line: str
+    # The address of its logo.
+    logo: str
+    # Its main color, such as "#27368F".
+    color: str
 
 
 class MyAccessToken(TypedDict, total=False):
@@ -6574,7 +6997,7 @@ class SaveDataSource_calendly(_SaveDataSource_calendlyRequired, total=False):
     users:read, organizations:read, event_types:read, scheduled_events:read and webhooks:write; it is
     tried before saving. An owner's or admin's token reads every member's bookings, a member's only
     their own. Or connect with Connect Calendly (`start_data_source_sign_in`). Offered only once
-    Calendly is turned on for the platform.
+    Calendly is available.
     """
 
     # A Calendly Personal Access Token (Calendly > Integrations & apps > API and webhooks). Never
@@ -6630,8 +7053,7 @@ class _SaveDataSource_typeformRequired(TypedDict):
 class SaveDataSource_typeform(_SaveDataSource_typeformRequired, total=False):
     """Send a Typeform personal access token as `token` (or `credentials`), made with the scopes
     accounts:read, forms:read, responses:read, webhooks:read and webhooks:write; each is tried before
-    saving. Or use Connect Typeform (`start_data_source_sign_in`). Offered while platform switch
-    widget_sources is on.
+    saving. Or use Connect Typeform (`start_data_source_sign_in`). Offered only once it is available.
     """
 
     # A Typeform personal access token (Typeform > Account > Your settings > Personal tokens) with
@@ -7619,7 +8041,8 @@ class GetMetaResponseOauth(TypedDict, total=False):
     """The API/MCP Gateway's sign-in for AI apps."""
 
     enabled: bool
-    # The API/MCP Gateway's MCP address ("" when it isn't deployed here).
+    # The API/MCP Gateway's own MCP address ("" when it isn't deployed here). AI apps use
+    # `api.mcp_url`.
     mcp_url: str
 
 
@@ -7629,6 +8052,7 @@ class GetMetaResponseApi(TypedDict, total=False):
     enabled: bool
     url: str
     versions_url: str
+    # The one Metric Sensei MCP address AI apps connect to.
     mcp_url: str
     docs_url: str
     tracking_docs_url: str
@@ -8357,6 +8781,51 @@ class ListClientServerKeysResponse(TypedDict, total=False):
     has_more: bool
 
 
+class ListClientTeamKeysResponse(TypedDict, total=False):
+    """The ListClientTeamKeysResponse object."""
+
+    keys: list[TeamKey]
+    # The agency's team keys that read this client too
+    agency_keys: list[AgencyTeamKeyHere]
+    # Whether team keys can read this client now
+    readable: bool
+    # Why they can't (AI Services is off, or the client accepts signed requests only); empty when they
+    # can
+    blocked_reason: str
+    # What team keys are for
+    note: str
+    # Whether you may make and change team keys here (only an admin of the account
+    changeable: bool
+    # Why you may not (only when `changeable` is false)
+    change_reason: str
+    # The name of a key's `margins` permission
+    margins_permission: str
+    # What the permission lets a key read
+    margins_help: str
+    # The most calls a day a key may be allowed
+    max_day_limit: int
+    # The addresses a key with `network: claude` may be used from
+    claude_networks: list[str]
+    # The day that list was last checked
+    claude_networks_checked: str
+    # Only when the list may be out of date
+    claude_networks_note: str
+    # Pass as `cursor` to get the next page; null on the last page.
+    next_cursor: str | None
+    # True while there is a next page.
+    has_more: bool
+
+
+class ListClientTeamKeyCallsResponse(TypedDict):
+    """The ListClientTeamKeyCallsResponse object."""
+
+    calls: list[TeamKeyCall]
+    # Pass as `cursor` to get the next page; null on the last page.
+    next_cursor: str | None
+    # True while there is a next page.
+    has_more: bool
+
+
 class GetClientKeyRuleResponse(TypedDict, total=False):
     """The GetClientKeyRuleResponse object."""
 
@@ -8479,7 +8948,7 @@ class _GetShopifyProxyStatusResponseRequired(TypedDict):
 
     # The store's myshopify.com address
     shop: str
-    # Whether it is switched on for the platform
+    # Whether it is available
     switch_on: bool
     in_use: bool
     state: Literal['in_use', 'switch_off', 'custom_app', 'no_website', 'not_store_host', 'own_proxy', 'analytics_off', 'embed_not_active', 'unknown'] | str
@@ -8525,7 +8994,7 @@ class _GetShopifyCheckoutStatusResponseRequired(TypedDict):
 
     # The store's myshopify.com address
     shop: str
-    # Whether checkout recording is on for the platform
+    # Whether checkout recording is available
     switch_on: bool
     # The website's shopify_checkout Analytics setting
     setting_on: bool
@@ -8647,6 +9116,96 @@ class GetOutsideDataResponseLimits(TypedDict, total=False):
     max_term_chars: int
 
 
+class _ListLiveReportsResponseRequired(TypedDict):
+    """The fields of ListLiveReportsResponse that are always there."""
+
+    # The periods that move along, for `date_range`.
+    date_ranges: list[ListLiveReportsResponseDateRangesItem]
+    # The most rows one run shows.
+    shown_rows: int
+    reports: list[ListLiveReportsResponseReportsItem]
+
+
+class ListLiveReportsResponse(_ListLiveReportsResponseRequired, total=False):
+    """The ListLiveReportsResponse object."""
+
+    # Pass as `cursor` to get the next page; null on the last page.
+    next_cursor: str | None
+    # True while there is a next page.
+    has_more: bool
+
+
+class ListLiveReportsResponseDateRangesItem(TypedDict):
+    """The ListLiveReportsResponseDateRangesItem object."""
+
+    value: str
+    label: str
+
+
+class ListLiveReportsResponseReportsItem(TypedDict):
+    """The ListLiveReportsResponseReportsItem object."""
+
+    tool: str
+    # The data source's name.
+    source: str
+    title: str
+    help: str
+    # Whether it takes a period; without one it covers the days the source keeps.
+    dated: bool
+    # The stored table with the same figures; empty when there is none.
+    stored: str
+    fields: list[ListLiveReportsResponseReportsItemFieldsItem]
+    connections: list[ListLiveReportsResponseReportsItemConnectionsItem]
+
+
+class ListLiveReportsResponseReportsItemFieldsItem(TypedDict):
+    """The ListLiveReportsResponseReportsItemFieldsItem object."""
+
+    name: str
+    title: str
+    kind: Literal['one', 'many', 'account'] | str
+    options: list[ListLiveReportsResponseReportsItemFieldsItemOptionsItem]
+    default: str | list[str]
+    # The most values that can be picked.
+    most: int
+    required: bool
+
+
+class ListLiveReportsResponseReportsItemFieldsItemOptionsItem(TypedDict):
+    """The ListLiveReportsResponseReportsItemFieldsItemOptionsItem object."""
+
+    value: str
+    label: str
+
+
+class ListLiveReportsResponseReportsItemConnectionsItem(TypedDict):
+    """The ListLiveReportsResponseReportsItemConnectionsItem object."""
+
+    name: str
+    default: bool
+    # For each `account` field: its default, the accounts to pick from, and whether another ID can be
+    # typed (`any`).
+    accounts: dict[str, ListLiveReportsResponseReportsItemConnectionsItemAccountsValue]
+
+
+class ListLiveReportsResponseReportsItemConnectionsItemAccountsValue(TypedDict):
+    """The ListLiveReportsResponseReportsItemConnectionsItemAccountsValue object."""
+
+    default: str
+    options: list[str]
+    any: bool
+
+
+class ListLiveQueriesResponse(TypedDict):
+    """The ListLiveQueriesResponse object."""
+
+    queries: list[LiveQuery]
+    # Pass as `cursor` to get the next page; null on the last page.
+    next_cursor: str | None
+    # True while there is a next page.
+    has_more: bool
+
+
 class _GetDataHealthResponseRequired(TypedDict):
     """The fields of GetDataHealthResponse that are always there."""
 
@@ -8665,8 +9224,6 @@ class _GetDataHealthResponseRequired(TypedDict):
 class GetDataHealthResponse(_GetDataHealthResponseRequired, total=False):
     """The GetDataHealthResponse object."""
 
-    # Rows carry `internal` (super admins)
-    ops: bool
     # Built tables, worst first (admins only; empty otherwise and with `source`)
     builds: list[GetDataHealthResponseBuildsItem]
     backups_kept: bool
@@ -8729,8 +9286,6 @@ class GetDataHealthResponseSourcesItem(_GetDataHealthResponseSourcesItemRequired
     # join IDs, `suggested` found joins waiting for a decision (list_dataset_joins).
     joins: GetDataHealthResponseSourcesItemJoins
     import_state: GetDataHealthResponseSourcesItemImportState
-    # Super admins only
-    internal: dict[str, Any]
 
 
 class GetDataHealthResponseSourcesItemJoins(TypedDict, total=False):
@@ -9851,27 +10406,14 @@ class ListClientUsersResponseAgencyPeopleItem(TypedDict, total=False):
     gateway_access: bool
 
 
-class _InviteClientUserResponseRequired(TypedDict):
-    """The fields of InviteClientUserResponse that are always there."""
+class InviteClientUserResponse(TypedDict):
+    """The InviteClientUserResponse object."""
 
     # The person's login ID.
     username: str
     email: str
     client: str
     role: Literal['manager', 'user'] | str
-
-
-class InviteClientUserResponse(_InviteClientUserResponseRequired, total=False):
-    """The InviteClientUserResponse object."""
-
-    # Only in Metric Sensei staff's answers. For everyone, the people list shows it.
-    status: str
-    # Only in Metric Sensei staff's answers. For everyone, the people list shows it.
-    enabled: bool
-    # Only in Metric Sensei staff's answers.
-    created_at: str
-    # Only in Metric Sensei staff's answers: true if the account is new and was emailed an invitation.
-    invited: bool
 
 
 class RemindClientPeoplePasskeyResponse(TypedDict, total=False):
@@ -10036,6 +10578,272 @@ class ListConnectedAppsResponse(TypedDict, total=False):
     has_more: bool
 
 
+class _GetSpreadsheetAddonsResponseRequired(TypedDict):
+    """The fields of GetSpreadsheetAddonsResponse that are always there."""
+
+    # True while people may use the add-ons for this client.
+    on: bool
+    # Who changed it last ("" if nobody ever has).
+    updated_by: str
+    # The spreadsheet add-ons of one client in a month, in numbers.
+    month: SpreadsheetAddonCounts
+    ask_sensei: GetSpreadsheetAddonsResponseAskSensei
+    install: list[GetSpreadsheetAddonsResponseInstallItem]
+
+
+class GetSpreadsheetAddonsResponse(_GetSpreadsheetAddonsResponseRequired, total=False):
+    """The GetSpreadsheetAddonsResponse object."""
+
+    # When it was last changed: UTC, ISO 8601 ("" if never).
+    updated_at: str
+
+
+class GetSpreadsheetAddonsResponseAskSensei(TypedDict, total=False):
+    """The GetSpreadsheetAddonsResponseAskSensei object."""
+
+    # True while the client has AI Services.
+    on: bool
+    # Questions one person may ask in an hour.
+    per_person_per_hour: int
+
+
+class GetSpreadsheetAddonsResponseInstallItem(TypedDict, total=False):
+    """The GetSpreadsheetAddonsResponseInstallItem object."""
+
+    app: Literal['sheets', 'excel'] | str
+    name: str
+    url: str
+
+
+class _SetSpreadsheetAddonsResponseRequired(TypedDict):
+    """The fields of SetSpreadsheetAddonsResponse that are always there."""
+
+    on: bool
+    updated_by: str
+
+
+class SetSpreadsheetAddonsResponse(_SetSpreadsheetAddonsResponseRequired, total=False):
+    """The SetSpreadsheetAddonsResponse object."""
+
+    updated_at: str
+
+
+class ListSpreadsheetAddonPeopleResponse(TypedDict, total=False):
+    """The ListSpreadsheetAddonPeopleResponse object."""
+
+    people: list[ListSpreadsheetAddonPeopleResponsePeopleItem]
+    # Pass as `cursor` to get the next page; null on the last page.
+    next_cursor: str | None
+    # True while there is a next page.
+    has_more: bool
+
+
+class ListSpreadsheetAddonPeopleResponsePeopleItem(TypedDict, total=False):
+    """The ListSpreadsheetAddonPeopleResponsePeopleItem object."""
+
+    # The sign-in's ID
+    session: str
+    # The same value for the same person in every list.
+    person: str
+    name: str
+    email: str
+    # True for someone who works at the client's agency.
+    agency: bool
+    app: Literal['sheets', 'excel'] | str
+    # The add-on version seen last ("" when not known).
+    version: str
+    signed_in_at: str
+    last_used_at: str
+    # The day this sign-in ends however much it is used.
+    expires_at: str
+
+
+class ListSpreadsheetAddonPeopleItem(TypedDict, total=False):
+    """The ListSpreadsheetAddonPeopleItem object."""
+
+    # The sign-in's ID
+    session: str
+    # The same value for the same person in every list.
+    person: str
+    name: str
+    email: str
+    # True for someone who works at the client's agency.
+    agency: bool
+    app: Literal['sheets', 'excel'] | str
+    # The add-on version seen last ("" when not known).
+    version: str
+    signed_in_at: str
+    last_used_at: str
+    # The day this sign-in ends however much it is used.
+    expires_at: str
+
+
+class _GetSpreadsheetAddonUsageResponseRequired(TypedDict):
+    """The fields of GetSpreadsheetAddonUsageResponse that are always there."""
+
+    period: str
+    rows: list[GetSpreadsheetAddonUsageResponseRowsItem]
+    total: GetSpreadsheetAddonUsageResponseTotal
+    # Days with at least one call.
+    days: list[GetSpreadsheetAddonUsageResponseDaysItem]
+
+
+class GetSpreadsheetAddonUsageResponse(_GetSpreadsheetAddonUsageResponseRequired, total=False):
+    """The GetSpreadsheetAddonUsageResponse object."""
+
+    csv: str
+
+
+class GetSpreadsheetAddonUsageResponseRowsItem(TypedDict, total=False):
+    """The GetSpreadsheetAddonUsageResponseRowsItem object."""
+
+    person: str
+    name: str
+    email: str
+    agency: bool
+    app: Literal['sheets', 'excel'] | str
+    run: Literal['manual', 'scheduled'] | str
+    # Every call, failed ones too.
+    calls: int
+    # How many of them failed.
+    failed_calls: int
+    # Stored data the queries read.
+    read_gb: float
+    # Questions to Ask Sensei, those without a query too. What was asked is never kept.
+    questions: int
+    # How many of them ended without a query.
+    unanswered_questions: int
+
+
+class GetSpreadsheetAddonUsageResponseTotal(TypedDict, total=False):
+    """The GetSpreadsheetAddonUsageResponseTotal object."""
+
+    # Every call, failed ones too.
+    calls: int
+    # How many of them failed.
+    failed_calls: int
+    read_gb: float
+    # Questions to Ask Sensei, those without a query too. What was asked is never kept.
+    questions: int
+    # How many of them ended without a query.
+    unanswered_questions: int
+
+
+class GetSpreadsheetAddonUsageResponseDaysItem(TypedDict, total=False):
+    """The GetSpreadsheetAddonUsageResponseDaysItem object."""
+
+    day: str
+    # Every call, failed ones too.
+    calls: int
+    # How many of them failed.
+    failed_calls: int
+    # How many of them a schedule made.
+    scheduled_calls: int
+
+
+class ListSpreadsheetAddonProblemsResponse(TypedDict, total=False):
+    """The ListSpreadsheetAddonProblemsResponse object."""
+
+    days: int
+    cut_short: bool
+    problems: list[ListSpreadsheetAddonProblemsResponseProblemsItem]
+    # Pass as `cursor` to get the next page; null on the last page.
+    next_cursor: str | None
+    # True while there is a next page.
+    has_more: bool
+
+
+class ListSpreadsheetAddonProblemsResponseProblemsItem(TypedDict, total=False):
+    """The ListSpreadsheetAddonProblemsResponseProblemsItem object."""
+
+    at: str
+    person: str
+    name: str
+    email: str
+    agency: bool
+    app: str
+    version: str
+    step: str
+    # What was being read ("" when not known).
+    dataset: str
+    code: str
+    reason: str
+    what_to_do: str
+    reference: str
+
+
+class ListSpreadsheetAddonProblemsItem(TypedDict, total=False):
+    """The ListSpreadsheetAddonProblemsItem object."""
+
+    at: str
+    person: str
+    name: str
+    email: str
+    agency: bool
+    app: str
+    version: str
+    step: str
+    # What was being read ("" when not known).
+    dataset: str
+    code: str
+    reason: str
+    what_to_do: str
+    reference: str
+
+
+class ListSpreadsheetAddonSchedulesResponse(TypedDict, total=False):
+    """The ListSpreadsheetAddonSchedulesResponse object."""
+
+    schedules: list[SpreadsheetAddonSchedule]
+    # Pass as `cursor` to get the next page; null on the last page.
+    next_cursor: str | None
+    # True while there is a next page.
+    has_more: bool
+
+
+class GetAgencySpreadsheetAddonsResponse(TypedDict):
+    """The GetAgencySpreadsheetAddonsResponse object."""
+
+    period: str
+    clients: list[GetAgencySpreadsheetAddonsResponseClientsItem]
+
+
+class GetAgencySpreadsheetAddonsResponseClientsItem(TypedDict, total=False):
+    """The GetAgencySpreadsheetAddonsResponseClientsItem object."""
+
+    client: str
+    client_name: str
+    on: bool
+    period: str
+    # People signed in now.
+    people: int
+    # Sign-ins now (one person can use both add-ons).
+    sign_ins: int
+    # Every call this month, failed ones too.
+    calls: int
+    # How many of them failed.
+    failed_calls: int
+    # How many of them a schedule made.
+    scheduled_calls: int
+    # Stored data the queries read.
+    read_gb: float
+    # Questions to Ask Sensei, those without a query too. What was asked is never kept.
+    questions: int
+    # How many of them ended without a query.
+    unanswered_questions: int
+    # Scheduled queries.
+    schedules: int
+    # Scheduled queries whose last run failed or that stopped.
+    schedules_failing: int
+    schedules_paused: int
+    # Scheduled refreshes that failed in the last 14 days (200 at most).
+    failed_refreshes: int
+    # True when more refreshes failed than failed_refreshes says.
+    failures_cut_short: bool
+    # True when failed refreshes couldn't be read now (failed_refreshes is then 0).
+    failures_unread: bool
+
+
 class _ListWebsiteProofsResponseRequired(TypedDict):
     """The fields of ListWebsiteProofsResponse that are always there."""
 
@@ -10101,6 +10909,44 @@ class ListAgencyServerKeysResponse(TypedDict, total=False):
     has_more: bool
 
 
+class ListAgencyTeamKeysResponse(TypedDict, total=False):
+    """The ListAgencyTeamKeysResponse object."""
+
+    keys: list[TeamKey]
+    # What team keys are for
+    note: str
+    # Whether you may make and change team keys here (only an admin of the account
+    changeable: bool
+    # Why you may not (only when `changeable` is false)
+    change_reason: str
+    # The name of a key's `margins` permission
+    margins_permission: str
+    # What the permission lets a key read
+    margins_help: str
+    # The most calls a day a key may be allowed
+    max_day_limit: int
+    # The addresses a key with `network: claude` may be used from
+    claude_networks: list[str]
+    # The day that list was last checked
+    claude_networks_checked: str
+    # Only when the list may be out of date
+    claude_networks_note: str
+    # Pass as `cursor` to get the next page; null on the last page.
+    next_cursor: str | None
+    # True while there is a next page.
+    has_more: bool
+
+
+class ListAgencyTeamKeyCallsResponse(TypedDict):
+    """The ListAgencyTeamKeyCallsResponse object."""
+
+    calls: list[TeamKeyCall]
+    # Pass as `cursor` to get the next page; null on the last page.
+    next_cursor: str | None
+    # True while there is a next page.
+    has_more: bool
+
+
 class ListBillingPlansResponse(TypedDict, total=False):
     """The ListBillingPlansResponse object."""
 
@@ -10141,27 +10987,14 @@ class ListAgencyUsersResponse(TypedDict, total=False):
     has_more: bool
 
 
-class _InviteAgencyUserResponseRequired(TypedDict):
-    """The fields of InviteAgencyUserResponse that are always there."""
+class InviteAgencyUserResponse(TypedDict):
+    """The InviteAgencyUserResponse object."""
 
     # The person's login ID.
     username: str
     email: str
     agency: str
     role: Literal['agency_admin', 'agency_user'] | str
-
-
-class InviteAgencyUserResponse(_InviteAgencyUserResponseRequired, total=False):
-    """The InviteAgencyUserResponse object."""
-
-    # Only in Metric Sensei staff's answers. For everyone, the people list shows it.
-    status: str
-    # Only in Metric Sensei staff's answers. For everyone, the people list shows it.
-    enabled: bool
-    # Only in Metric Sensei staff's answers.
-    created_at: str
-    # Only in Metric Sensei staff's answers: true if the account is new and was emailed an invitation.
-    invited: bool
 
 
 class RemindAgencyPeoplePasskeyResponse(TypedDict, total=False):
@@ -10271,8 +11104,8 @@ class SetClientServiceResponse(TypedDict, total=False):
     # A person turned AI Services off for the client, so nothing turns it back on by itself (see
     # `get_client_ai_services`).
     ai_keep_off: bool
-    # Who kept AI Services off (an agency admin's email); empty unless you are a super admin or an
-    # admin of the client's agency.
+    # Who kept AI Services off (an agency admin's email); empty unless you are an admin of the
+    # client's agency.
     ai_keep_off_by: str
     ai_keep_off_at: str
     # The names people search the client by, as saved with `set_client_brand_searches`; empty when
@@ -10283,6 +11116,18 @@ class SetClientServiceResponse(TypedDict, total=False):
     # When the client moved here from another agency: its agency is billed for it from then on, and
     # the agency before for the time up to it. Empty for a client that didn't move.
     billed_from: str
+
+
+class ListServiceWritesResponse(TypedDict, total=False):
+    """The ListServiceWritesResponse object."""
+
+    services: list[ServiceWrites]
+    # Null when it couldn't be read just now
+    running: list[RunningWrite] | None
+    # Pass as `cursor` to get the next page; null on the last page.
+    next_cursor: str | None
+    # True while there is a next page.
+    has_more: bool
 
 
 class GetBillingOverviewResponse(TypedDict):
@@ -10374,8 +11219,7 @@ class GetAgencyBillingResponse(_GetAgencyBillingResponseRequired, total=False):
     runaway_per_minute_default: int
     runaway_per_minute_min: int
     runaway_per_minute_max: int
-    # False on a Free or trial plan: the limit can't go above the default (20) unless a super admin
-    # sets it.
+    # False on a Free or trial plan: the limit can't go above the default (20).
     runaway_raise_allowed: bool
     # New clients start with AI Services on (`set_agency_ai_new_clients`).
     ai_new_clients: bool
@@ -12750,6 +13594,36 @@ class ReviewAdAccountsNowResponse(TypedDict, total=False):
     job: Job
 
 
+PrepareStoreChangeOpsItem = TypedDict('PrepareStoreChangeOpsItem', {'field': 'str', 'how': "Literal['set', 'clear', 'before', 'after', 'replace', 'percent', 'add_tags', 'remove_tags', 'add', 'fill_texts'] | str", 'value': 'Any', 'with': 'str', 'variant': 'str'}, total=False)
+
+
+class _PrepareStoreChangeNewItemRequired(TypedDict):
+    """The fields of PrepareStoreChangeNewItem that are always there."""
+
+    title: str
+    # The variations, at most 100, like {"values": ["S"], "price": "19.99", "compare_at_price": "",
+    # "sku": "TEE-S", "barcode": ""}: a value of each option, in the options' order.
+    variants: list[dict[str, Any]]
+
+
+class PrepareStoreChangeNewItem(_PrepareStoreChangeNewItemRequired, total=False):
+    """The PrepareStoreChangeNewItem object."""
+
+    # HTML, without scripts.
+    description: str
+    vendor: str
+    product_type: str
+    # Words with commas between them.
+    tags: str
+    seo_title: str
+    seo_description: str
+    # At most 3, like {"name": "Size", "values": ["S", "M"]}. Left out: a product with one variation.
+    options: list[dict[str, Any]]
+    # At most 20, like {"url": "https://...", "alt": "Front"}. The store fetches them, so the address
+    # has to open for everybody.
+    pictures: list[dict[str, Any]]
+
+
 class RebuildConversionsCostBookResponse(TypedDict, total=False):
     """The RebuildConversionsCostBookResponse object."""
 
@@ -12891,8 +13765,8 @@ class GetSandboxClientResponse(_GetSandboxClientResponseRequired, total=False):
     # A person turned AI Services off for the client, so nothing turns it back on by itself (see
     # `get_client_ai_services`).
     ai_keep_off: bool
-    # Who kept AI Services off (an agency admin's email); empty unless you are a super admin or an
-    # admin of the client's agency.
+    # Who kept AI Services off (an agency admin's email); empty unless you are an admin of the
+    # client's agency.
     ai_keep_off_by: str
     ai_keep_off_at: str
     # The names people search the client by, as saved with `set_client_brand_searches`; empty when
@@ -13530,9 +14404,11 @@ class _SeoOverviewResponseAuditRequired(TypedDict):
     compare: SeoOverviewResponseAuditCompare
     errors: float
     finished: str
-    # Share of crawled pages with no error (0-100). Always 0 when `no_pages_read` is true: then there
-    # is no health to tell. With `stopped_early` it is only for the pages that were read, not the
-    # site's health.
+    # Site health (0-100). Since `health_rule` 3 it is the average of the pages' scores: a page with
+    # an error scores 0, any other page loses 10 points for each kind of warning on it, and 100 means
+    # no errors or warnings. Audits with an older `health_rule` keep their own number. Always 0 when
+    # `no_pages_read` is true: then there is no health to tell. With `stopped_early` it is only for
+    # the pages that were read, not the site's health.
     health: float
     indexable: float
     max_pages: float
@@ -13554,8 +14430,9 @@ class SeoOverviewResponseAudit(_SeoOverviewResponseAuditRequired, total=False):
     """The SeoOverviewResponseAudit object."""
 
     sitemap_complete: bool
-    # Which rule the health was worked out by: 2 is the share of crawled pages with no error. Missing
-    # on audits saved before 2026-11-25 that haven't been worked out again.
+    # Which rule the health was worked out by: 3 also lowers it a little for warnings; 2 is the share
+    # of crawled pages with no error, so its numbers read higher. Missing on audits saved before
+    # 2026-11-25 that haven't been worked out again.
     health_rule: int
     # An older audit's health as first saved, under the rule that also counted warnings, when it was
     # worked out again.
@@ -13604,6 +14481,9 @@ class SeoOverviewResponseAuditTrendItem(_SeoOverviewResponseAuditTrendItemRequir
 
     # True when the audit was ended before it had read every page it found. Left out otherwise.
     stopped_early: bool
+    # Which rule the health was worked out by. A step between 2 and 3 is the change of rule, not of
+    # the site.
+    health_rule: int
 
 
 class SeoOverviewResponseAverages(TypedDict):
@@ -16211,9 +17091,11 @@ class _SeoListAuditsResponseItemRequired(TypedDict):
     compare: SeoListAuditsResponseItemCompare
     errors: float
     finished: str
-    # Share of crawled pages with no error (0-100). Always 0 when `no_pages_read` is true: then there
-    # is no health to tell. With `stopped_early` it is only for the pages that were read, not the
-    # site's health.
+    # Site health (0-100). Since `health_rule` 3 it is the average of the pages' scores: a page with
+    # an error scores 0, any other page loses 10 points for each kind of warning on it, and 100 means
+    # no errors or warnings. Audits with an older `health_rule` keep their own number. Always 0 when
+    # `no_pages_read` is true: then there is no health to tell. With `stopped_early` it is only for
+    # the pages that were read, not the site's health.
     health: float
     indexable: float
     max_pages: float
@@ -16235,8 +17117,9 @@ class SeoListAuditsResponseItem(_SeoListAuditsResponseItemRequired, total=False)
     """The SeoListAuditsResponseItem object."""
 
     sitemap_complete: bool
-    # Which rule the health was worked out by: 2 is the share of crawled pages with no error. Missing
-    # on audits saved before 2026-11-25 that haven't been worked out again.
+    # Which rule the health was worked out by: 3 also lowers it a little for warnings; 2 is the share
+    # of crawled pages with no error, so its numbers read higher. Missing on audits saved before
+    # 2026-11-25 that haven't been worked out again.
     health_rule: int
     # An older audit's health as first saved, under the rule that also counted warnings, when it was
     # worked out again.
@@ -16282,9 +17165,11 @@ class _SeoAuditResponseRequired(TypedDict):
     compare: SeoAuditResponseCompare
     errors: float
     finished: str
-    # Share of crawled pages with no error (0-100). Always 0 when `no_pages_read` is true: then there
-    # is no health to tell. With `stopped_early` it is only for the pages that were read, not the
-    # site's health.
+    # Site health (0-100). Since `health_rule` 3 it is the average of the pages' scores: a page with
+    # an error scores 0, any other page loses 10 points for each kind of warning on it, and 100 means
+    # no errors or warnings. Audits with an older `health_rule` keep their own number. Always 0 when
+    # `no_pages_read` is true: then there is no health to tell. With `stopped_early` it is only for
+    # the pages that were read, not the site's health.
     health: float
     indexable: float
     issues: list[SeoAuditResponseIssuesItem]
@@ -16307,8 +17192,9 @@ class SeoAuditResponse(_SeoAuditResponseRequired, total=False):
     """The SeoAuditResponse object."""
 
     sitemap_complete: bool
-    # Which rule the health was worked out by: 2 is the share of crawled pages with no error. Missing
-    # on audits saved before 2026-11-25 that haven't been worked out again.
+    # Which rule the health was worked out by: 3 also lowers it a little for warnings; 2 is the share
+    # of crawled pages with no error, so its numbers read higher. Missing on audits saved before
+    # 2026-11-25 that haven't been worked out again.
     health_rule: int
     # An older audit's health as first saved, under the rule that also counted warnings, when it was
     # worked out again.
@@ -16534,9 +17420,11 @@ class _SeoCrawlSummaryResponseAuditRequired(TypedDict):
     compare: SeoCrawlSummaryResponseAuditCompare
     errors: float
     finished: str
-    # Share of crawled pages with no error (0-100). Always 0 when `no_pages_read` is true: then there
-    # is no health to tell. With `stopped_early` it is only for the pages that were read, not the
-    # site's health.
+    # Site health (0-100). Since `health_rule` 3 it is the average of the pages' scores: a page with
+    # an error scores 0, any other page loses 10 points for each kind of warning on it, and 100 means
+    # no errors or warnings. Audits with an older `health_rule` keep their own number. Always 0 when
+    # `no_pages_read` is true: then there is no health to tell. With `stopped_early` it is only for
+    # the pages that were read, not the site's health.
     health: float
     indexable: float
     max_pages: float
@@ -16558,8 +17446,9 @@ class SeoCrawlSummaryResponseAudit(_SeoCrawlSummaryResponseAuditRequired, total=
     """The SeoCrawlSummaryResponseAudit object."""
 
     sitemap_complete: bool
-    # Which rule the health was worked out by: 2 is the share of crawled pages with no error. Missing
-    # on audits saved before 2026-11-25 that haven't been worked out again.
+    # Which rule the health was worked out by: 3 also lowers it a little for warnings; 2 is the share
+    # of crawled pages with no error, so its numbers read higher. Missing on audits saved before
+    # 2026-11-25 that haven't been worked out again.
     health_rule: int
     # An older audit's health as first saved, under the rule that also counted warnings, when it was
     # worked out again.
@@ -19793,12 +20682,20 @@ class SeoAiClicksResponseOption2(_SeoAiClicksResponseOption2Required, total=Fals
     source: str
 
 
-class SeoAiVisibilityResponse(TypedDict):
-    """The SeoAiVisibilityResponse object."""
+class _SeoAiVisibilityResponseRequired(TypedDict):
+    """The fields of SeoAiVisibilityResponse that are always there."""
 
     history: list[SeoAiVisibilityResponseHistoryItem]
     latest: SeoAiVisibilityResponseLatest | None
     overviews: SeoAiVisibilityResponseOverviews
+
+
+class SeoAiVisibilityResponse(_SeoAiVisibilityResponseRequired, total=False):
+    """The SeoAiVisibilityResponse object."""
+
+    # Only while AI Services is off for the client: no new check runs, and the answers are the last
+    # ones made.
+    waiting: Literal['ai_off'] | str
 
 
 class SeoAiVisibilityResponseHistoryItem(TypedDict):

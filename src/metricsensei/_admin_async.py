@@ -157,8 +157,8 @@ class AsyncAdminClient(AsyncBaseClient):
     async def get_my_access(self, *, fields: str | NotGiven = NOT_GIVEN) -> t.MyAccess:
         """Show what you can use.
 
-        Your clients, your role in each, and the connections and tools you can use there. A Metric Sensei
-        administrator (`global_admin`) gets only the clients they belong to here, like anyone else.
+        Your clients, your role in each, and the connections and tools you can use there. Only clients you
+        belong to are listed.
 
         GET /me
         Who can use it: anyone signed in.
@@ -632,9 +632,9 @@ class AsyncAdminClient(AsyncBaseClient):
     ) -> t.ListClientsResponse:
         """List clients.
 
-        Global admins see every client. Client admins see the clients they manage. Client users see every client
-        they are a member of, with `my_services` saying which services' connections a client admin let them
-        manage there (empty when none); they can read their clients' Attribution dashboards and Custom data.
+        Client admins see the clients they manage. Client users see every client they are a member of, with
+        `my_services` saying which services' connections a client admin let them manage there (empty when none);
+        they can read their clients' Attribution dashboards and Custom data.
 
         GET /clients
         Who can use it: the client's admins, client users with admin service access.
@@ -683,8 +683,7 @@ class AsyncAdminClient(AsyncBaseClient):
     ) -> t.Client:
         """Create a client.
 
-        Global admins can create a client in any agency, or leave out `agency` to give it a solo agency of its
-        own. Agency admins create clients in an agency they manage (`agency` may be left out if they manage only
+        Agency admins create clients in an agency they manage (`agency` may be left out if they manage only
         one).
 
         POST /clients
@@ -1456,9 +1455,9 @@ class AsyncAdminClient(AsyncBaseClient):
         """See who changed what in a client.
 
         Every change made in the admin page (its own screens and the paid services' screens), through this API
-        or by an API/MCP Gateway write tool, and every super admin log-in to the client, newest first. Normal
-        reads aren't logged. Kept for a year. Secrets are never logged. Filter by person, source, kind, action,
-        role and dates, and search the words with `q`.
+        or by an API/MCP Gateway write tool, and every Metric Sensei support log-in to the client, newest first.
+        Normal reads aren't logged. Kept for a year. Secrets are never logged. Filter by person, source, kind,
+        action, role and dates, and search the words with `q`.
 
         GET /clients/{client}/activity
         Who can use it: the client's admins.
@@ -1467,12 +1466,12 @@ class AsyncAdminClient(AsyncBaseClient):
             actor: Only entries by this person (their email).
             via: Only entries from here (the admin page, this API, the API/MCP Gateway, the command
                 line, the sign-in page, or the platform itself).
-            kind: Only changes, sign-ins, super admin log-ins to accounts (`session`) or deploys.
+            kind: Only changes, sign-ins, Metric Sensei support log-ins to accounts (`session`) or
+                deploys.
             action: Only this action, by its stable name (e.g. `set_client_service`, `sign_in`,
                 `tool:<gateway tool>`).
             role: Only entries made in this role, in the same words people's roles use (`manager` or
-                `user` in a client, `agency_admin`; `admin` is Metric Sensei staff logged into an account,
-                `global` other staff work).
+                `user` in a client, `agency_admin`; `admin` and `global` are Metric Sensei's own work).
             q: Text search over the summary, person, action, target, client and agency, ignoring case.
                 Every word must appear.
             since: Only entries on or after this day (UTC).
@@ -1513,12 +1512,12 @@ class AsyncAdminClient(AsyncBaseClient):
             actor: Only entries by this person (their email).
             via: Only entries from here (the admin page, this API, the API/MCP Gateway, the command
                 line, the sign-in page, or the platform itself).
-            kind: Only changes, sign-ins, super admin log-ins to accounts (`session`) or deploys.
+            kind: Only changes, sign-ins, Metric Sensei support log-ins to accounts (`session`) or
+                deploys.
             action: Only this action, by its stable name (e.g. `set_client_service`, `sign_in`,
                 `tool:<gateway tool>`).
             role: Only entries made in this role, in the same words people's roles use (`manager` or
-                `user` in a client, `agency_admin`; `admin` is Metric Sensei staff logged into an account,
-                `global` other staff work).
+                `user` in a client, `agency_admin`; `admin` and `global` are Metric Sensei's own work).
             q: Text search over the summary, person, action, target, client and agency, ignoring case.
                 Every word must appear.
             since: Only entries on or after this day (UTC).
@@ -1816,12 +1815,12 @@ class AsyncAdminClient(AsyncBaseClient):
             actor: Only entries by this person (their email).
             via: Only entries from here (the admin page, this API, the API/MCP Gateway, the command
                 line, the sign-in page, or the platform itself).
-            kind: Only changes, sign-ins, super admin log-ins to accounts (`session`) or deploys.
+            kind: Only changes, sign-ins, Metric Sensei support log-ins to accounts (`session`) or
+                deploys.
             action: Only this action, by its stable name (e.g. `set_client_service`, `sign_in`,
                 `tool:<gateway tool>`).
             role: Only entries made in this role, in the same words people's roles use (`manager` or
-                `user` in a client, `agency_admin`; `admin` is Metric Sensei staff logged into an account,
-                `global` other staff work).
+                `user` in a client, `agency_admin`; `admin` and `global` are Metric Sensei's own work).
             q: Text search over the summary, person, action, target, client and agency, ignoring case.
                 Every word must appear.
             since: Only entries on or after this day (UTC).
@@ -1863,12 +1862,12 @@ class AsyncAdminClient(AsyncBaseClient):
             actor: Only entries by this person (their email).
             via: Only entries from here (the admin page, this API, the API/MCP Gateway, the command
                 line, the sign-in page, or the platform itself).
-            kind: Only changes, sign-ins, super admin log-ins to accounts (`session`) or deploys.
+            kind: Only changes, sign-ins, Metric Sensei support log-ins to accounts (`session`) or
+                deploys.
             action: Only this action, by its stable name (e.g. `set_client_service`, `sign_in`,
                 `tool:<gateway tool>`).
             role: Only entries made in this role, in the same words people's roles use (`manager` or
-                `user` in a client, `agency_admin`; `admin` is Metric Sensei staff logged into an account,
-                `global` other staff work).
+                `user` in a client, `agency_admin`; `admin` and `global` are Metric Sensei's own work).
             q: Text search over the summary, person, action, target, client and agency, ignoring case.
                 Every word must appear.
             since: Only entries on or after this day (UTC).
@@ -1919,12 +1918,12 @@ class AsyncAdminClient(AsyncBaseClient):
             actor: Only entries by this person (their email).
             via: Only entries from here (the admin page, this API, the API/MCP Gateway, the command
                 line, the sign-in page, or the platform itself).
-            kind: Only changes, sign-ins, super admin log-ins to accounts (`session`) or deploys.
+            kind: Only changes, sign-ins, Metric Sensei support log-ins to accounts (`session`) or
+                deploys.
             action: Only this action, by its stable name (e.g. `set_client_service`, `sign_in`,
                 `tool:<gateway tool>`).
             role: Only entries made in this role, in the same words people's roles use (`manager` or
-                `user` in a client, `agency_admin`; `admin` is Metric Sensei staff logged into an account,
-                `global` other staff work).
+                `user` in a client, `agency_admin`; `admin` and `global` are Metric Sensei's own work).
             q: Text search over the summary, person, action, target, client and agency, ignoring case.
                 Every word must appear.
             since: Only entries on or after this day (UTC).
@@ -1963,12 +1962,12 @@ class AsyncAdminClient(AsyncBaseClient):
             actor: Only entries by this person (their email).
             via: Only entries from here (the admin page, this API, the API/MCP Gateway, the command
                 line, the sign-in page, or the platform itself).
-            kind: Only changes, sign-ins, super admin log-ins to accounts (`session`) or deploys.
+            kind: Only changes, sign-ins, Metric Sensei support log-ins to accounts (`session`) or
+                deploys.
             action: Only this action, by its stable name (e.g. `set_client_service`, `sign_in`,
                 `tool:<gateway tool>`).
             role: Only entries made in this role, in the same words people's roles use (`manager` or
-                `user` in a client, `agency_admin`; `admin` is Metric Sensei staff logged into an account,
-                `global` other staff work).
+                `user` in a client, `agency_admin`; `admin` and `global` are Metric Sensei's own work).
             q: Text search over the summary, person, action, target, client and agency, ignoring case.
                 Every word must appear.
             since: Only entries on or after this day (UTC).
@@ -2046,12 +2045,19 @@ class AsyncAdminClient(AsyncBaseClient):
     async def create_my_support_request(
         self,
         *,
-        subject: str,
         message: str,
-        type: Literal['question', 'problem', 'billing', 'idea', 'security'] | NotGiven = NOT_GIVEN,
+        subject: str | NotGiven = NOT_GIVEN,
+        type: Literal['broken', 'numbers', 'source', 'billing', 'sign_in', 'how_to', 'idea', 'security', 'question', 'problem'] | NotGiven = NOT_GIVEN,
+        area: Literal['home', 'dashboards', 'attribution', 'analytics', 'seo', 'ad_planner', 'optimizer', 'calls', 'conversions', 'network', 'products', 'mapper', 'ai', 'customers', 'data_warehouse', 'data_sources', 'tracking', 'api', 'people', 'billing', 'settings', 'profile', 'other'] | NotGiven = NOT_GIVEN,
+        impact: Literal['blocked', 'slowed', 'minor'] | NotGiven = NOT_GIVEN,
+        detail: str | NotGiven = NOT_GIVEN,
+        source: Literal['button', 'help'] | NotGiven = NOT_GIVEN,
+        uploads: list[str] | NotGiven = NOT_GIVEN,
+        diagnostics: dict[str, Any] | NotGiven = NOT_GIVEN,
         page: str | NotGiven = NOT_GIVEN,
         support_pin: str | NotGiven = NOT_GIVEN,
         screenshots: list[t.SupportScreenshot] | NotGiven = NOT_GIVEN,
+        include_chat: str | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.SupportRequestOpened:
         """Ask support for help.
@@ -2065,18 +2071,67 @@ class AsyncAdminClient(AsyncBaseClient):
 
         Args:
             message: What you need
-            type: `idea` is a feature request or idea; `security` a security vulnerability or abuse
-                report (high priority)
+            subject: One line; without it the start of the message is used
+            type: `broken` something isn't working; `numbers` numbers look wrong; `source` connecting a
+                data source; `sign_in` sign-in or access; `how_to` how do I; `question` and `problem` are
+                older words that still work; `idea` is a feature request or idea; `security` a security
+                vulnerability or abuse report (high priority)
+            area: Which part of Metric Sensei it is about
+            impact: How much it holds you up: `blocked` you can't work; `slowed` it slows you down;
+                `minor`
+            detail: For `numbers`: which number, which dates and what you compared it with. For
+                `source`: which data source. For `billing`: which invoice
+            source: Which form of the admin page it came from
+            uploads: The upload IDs of files you uploaded first (create_support_upload), at most 5 files
+                and 15 MB together
+            diagnostics: What the admin page notes for support by itself (the browser, the last screens,
+                recent errors and failed requests). Leave it out
             page: The admin page address it is about (e.g. `/clients/acme/data-sources`)
             support_pin: Your own support PIN (from Get support PIN, single-use, 10 minutes): the
                 request is marked PIN verified, so support knows it is really you
             screenshots: Up to 3 pictures (PNG, JPEG, GIF or WebP), 4 MB together, attached for support
+            include_chat: The ID of your own Sensei chat, sent to support as a file with the request
+                (support sees it, and nobody else in your account). The admin page only: AI apps, the
+                assistant and API keys are refused
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.SupportRequestOpened', await self._call(
             'POST',
             '/me/support-requests',
-            body={'subject': subject, 'message': message, 'type': type, 'page': page, 'support_pin': support_pin, 'screenshots': screenshots}, has_body=True,
+            body={'message': message, 'subject': subject, 'type': type, 'area': area, 'impact': impact, 'detail': detail, 'source': source, 'uploads': uploads, 'diagnostics': diagnostics, 'page': page, 'support_pin': support_pin, 'screenshots': screenshots, 'include_chat': include_chat}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    async def create_support_upload(
+        self,
+        *,
+        name: str,
+        size: int,
+        type: str | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> t.SupportUpload:
+        """Start uploading a file for a support request.
+
+        Answers a form for one file: post it to `url` as multipart/form-data with every one of `fields`, then
+        the file as `file` last, within 10 minutes. Then name the `upload_id` in `uploads` when you open the
+        request (within a day). Each file is scanned for malware and checked by its contents, and support gets
+        it when it is clean; get_support_request says how each file went. PNG, JPEG, GIF, WebP, HEIC, PDF, CSV,
+        TXT, LOG, XLSX, DOCX, MP4, MOV and WebM; office files with macros are refused. At most 5 files and 15 MB
+        a request, 20 uploads an hour.
+
+        POST /me/support-requests/uploads
+        Who can use it: anyone signed in.
+
+        Args:
+            name: The file's name; its ending says what kind of file it is
+            size: The file's size in bytes
+            type: The file's media type as you know it (the name decides)
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('t.SupportUpload', await self._call(
+            'POST',
+            '/me/support-requests/uploads',
+            body={'name': name, 'size': size, 'type': type}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -2162,12 +2217,19 @@ class AsyncAdminClient(AsyncBaseClient):
         self,
         client: t.ClientId,
         *,
-        subject: str,
         message: str,
-        type: Literal['question', 'problem', 'billing', 'idea', 'security'] | NotGiven = NOT_GIVEN,
+        subject: str | NotGiven = NOT_GIVEN,
+        type: Literal['broken', 'numbers', 'source', 'billing', 'sign_in', 'how_to', 'idea', 'security', 'question', 'problem'] | NotGiven = NOT_GIVEN,
+        area: Literal['home', 'dashboards', 'attribution', 'analytics', 'seo', 'ad_planner', 'optimizer', 'calls', 'conversions', 'network', 'products', 'mapper', 'ai', 'customers', 'data_warehouse', 'data_sources', 'tracking', 'api', 'people', 'billing', 'settings', 'profile', 'other'] | NotGiven = NOT_GIVEN,
+        impact: Literal['blocked', 'slowed', 'minor'] | NotGiven = NOT_GIVEN,
+        detail: str | NotGiven = NOT_GIVEN,
+        source: Literal['button', 'help'] | NotGiven = NOT_GIVEN,
+        uploads: list[str] | NotGiven = NOT_GIVEN,
+        diagnostics: dict[str, Any] | NotGiven = NOT_GIVEN,
         page: str | NotGiven = NOT_GIVEN,
         support_pin: str | NotGiven = NOT_GIVEN,
         screenshots: list[t.SupportScreenshot] | NotGiven = NOT_GIVEN,
+        include_chat: str | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.SupportRequestOpened:
         """Ask support for help with a client.
@@ -2181,19 +2243,35 @@ class AsyncAdminClient(AsyncBaseClient):
 
         Args:
             message: What you need
-            type: `idea` is a feature request or idea; `security` a security vulnerability or abuse
-                report (high priority)
+            subject: One line; without it the start of the message is used
+            type: `broken` something isn't working; `numbers` numbers look wrong; `source` connecting a
+                data source; `sign_in` sign-in or access; `how_to` how do I; `question` and `problem` are
+                older words that still work; `idea` is a feature request or idea; `security` a security
+                vulnerability or abuse report (high priority)
+            area: Which part of Metric Sensei it is about
+            impact: How much it holds you up: `blocked` you can't work; `slowed` it slows you down;
+                `minor`
+            detail: For `numbers`: which number, which dates and what you compared it with. For
+                `source`: which data source. For `billing`: which invoice
+            source: Which form of the admin page it came from
+            uploads: The upload IDs of files you uploaded first (create_support_upload), at most 5 files
+                and 15 MB together
+            diagnostics: What the admin page notes for support by itself (the browser, the last screens,
+                recent errors and failed requests). Leave it out
             page: The admin page address it is about (e.g. `/clients/acme/data-sources`)
             support_pin: Your own support PIN (from Get support PIN, single-use, 10 minutes): the
                 request is marked PIN verified, so support knows it is really you
             screenshots: Up to 3 pictures (PNG, JPEG, GIF or WebP), 4 MB together, attached for support
+            include_chat: The ID of your own Sensei chat, sent to support as a file with the request
+                (support sees it, and nobody else in your account). The admin page only: AI apps, the
+                assistant and API keys are refused
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.SupportRequestOpened', await self._call(
             'POST',
             '/clients/{client}/support-requests',
             path={'client': client},
-            body={'subject': subject, 'message': message, 'type': type, 'page': page, 'support_pin': support_pin, 'screenshots': screenshots}, has_body=True,
+            body={'message': message, 'subject': subject, 'type': type, 'area': area, 'impact': impact, 'detail': detail, 'source': source, 'uploads': uploads, 'diagnostics': diagnostics, 'page': page, 'support_pin': support_pin, 'screenshots': screenshots, 'include_chat': include_chat}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -2256,12 +2334,19 @@ class AsyncAdminClient(AsyncBaseClient):
         self,
         agency: t.AgencyId,
         *,
-        subject: str,
         message: str,
-        type: Literal['question', 'problem', 'billing', 'idea', 'security'] | NotGiven = NOT_GIVEN,
+        subject: str | NotGiven = NOT_GIVEN,
+        type: Literal['broken', 'numbers', 'source', 'billing', 'sign_in', 'how_to', 'idea', 'security', 'question', 'problem'] | NotGiven = NOT_GIVEN,
+        area: Literal['home', 'dashboards', 'attribution', 'analytics', 'seo', 'ad_planner', 'optimizer', 'calls', 'conversions', 'network', 'products', 'mapper', 'ai', 'customers', 'data_warehouse', 'data_sources', 'tracking', 'api', 'people', 'billing', 'settings', 'profile', 'other'] | NotGiven = NOT_GIVEN,
+        impact: Literal['blocked', 'slowed', 'minor'] | NotGiven = NOT_GIVEN,
+        detail: str | NotGiven = NOT_GIVEN,
+        source: Literal['button', 'help'] | NotGiven = NOT_GIVEN,
+        uploads: list[str] | NotGiven = NOT_GIVEN,
+        diagnostics: dict[str, Any] | NotGiven = NOT_GIVEN,
         page: str | NotGiven = NOT_GIVEN,
         support_pin: str | NotGiven = NOT_GIVEN,
         screenshots: list[t.SupportScreenshot] | NotGiven = NOT_GIVEN,
+        include_chat: str | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.SupportRequestOpened:
         """Ask support for help with an agency.
@@ -2274,19 +2359,35 @@ class AsyncAdminClient(AsyncBaseClient):
 
         Args:
             message: What you need
-            type: `idea` is a feature request or idea; `security` a security vulnerability or abuse
-                report (high priority)
+            subject: One line; without it the start of the message is used
+            type: `broken` something isn't working; `numbers` numbers look wrong; `source` connecting a
+                data source; `sign_in` sign-in or access; `how_to` how do I; `question` and `problem` are
+                older words that still work; `idea` is a feature request or idea; `security` a security
+                vulnerability or abuse report (high priority)
+            area: Which part of Metric Sensei it is about
+            impact: How much it holds you up: `blocked` you can't work; `slowed` it slows you down;
+                `minor`
+            detail: For `numbers`: which number, which dates and what you compared it with. For
+                `source`: which data source. For `billing`: which invoice
+            source: Which form of the admin page it came from
+            uploads: The upload IDs of files you uploaded first (create_support_upload), at most 5 files
+                and 15 MB together
+            diagnostics: What the admin page notes for support by itself (the browser, the last screens,
+                recent errors and failed requests). Leave it out
             page: The admin page address it is about (e.g. `/clients/acme/data-sources`)
             support_pin: Your own support PIN (from Get support PIN, single-use, 10 minutes): the
                 request is marked PIN verified, so support knows it is really you
             screenshots: Up to 3 pictures (PNG, JPEG, GIF or WebP), 4 MB together, attached for support
+            include_chat: The ID of your own Sensei chat, sent to support as a file with the request
+                (support sees it, and nobody else in your account). The admin page only: AI apps, the
+                assistant and API keys are refused
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.SupportRequestOpened', await self._call(
             'POST',
             '/agencies/{agency}/support-requests',
             path={'agency': agency},
-            body={'subject': subject, 'message': message, 'type': type, 'page': page, 'support_pin': support_pin, 'screenshots': screenshots}, has_body=True,
+            body={'message': message, 'subject': subject, 'type': type, 'area': area, 'impact': impact, 'detail': detail, 'source': source, 'uploads': uploads, 'diagnostics': diagnostics, 'page': page, 'support_pin': support_pin, 'screenshots': screenshots, 'include_chat': include_chat}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
@@ -2427,15 +2528,12 @@ class AsyncAdminClient(AsyncBaseClient):
     ) -> t.ListAuditLogResponse:
         """See the audit log you're allowed to see.
 
-        The audit log, newest first, scoped to you. Super admins see everyone's: every person's sign-ins, super
-        admins' log-ins to clients and agencies, every change in any client or agency, platform settings, and
-        each stack deploy in both Regions (and can narrow it with `client` or `agency`). Agency admins see their
-        agency's trail, which includes all its clients (`client` narrows it to one; with more than one agency,
-        `agency` picks which). Client admins see their client's trail (with more than one client, `client` picks
-        which). Anyone else sees only their own sign-ins and changes. Asking for a client or agency you can't
-        see is refused. Without dates a super admin's view covers the last year; one request looks at a limited
-        number of entries, so a narrow search may return a short (even empty) page with a `next_cursor`: keep
-        going until it is null.
+        The audit log, newest first, scoped to you.  Agency admins see their agency's trail, which includes all
+        its clients (`client` narrows it to one; with more than one agency, `agency` picks which). Client admins
+        see their client's trail (with more than one client, `client` picks which). Anyone else sees only their
+        own sign-ins and changes. Asking for a client or agency you can't see is refused. One request looks at a
+        limited number of entries, so a narrow search may return a short (even empty) page with a `next_cursor`:
+        keep going until it is null.
 
         GET /audit
         Who can use it: anyone signed in.
@@ -2444,12 +2542,12 @@ class AsyncAdminClient(AsyncBaseClient):
             actor: Only entries by this person (their email).
             via: Only entries from here (the admin page, this API, the API/MCP Gateway, the command
                 line, the sign-in page, or the platform itself).
-            kind: Only changes, sign-ins, super admin log-ins to accounts (`session`) or deploys.
+            kind: Only changes, sign-ins, Metric Sensei support log-ins to accounts (`session`) or
+                deploys.
             action: Only this action, by its stable name (e.g. `set_client_service`, `sign_in`,
                 `tool:<gateway tool>`).
             role: Only entries made in this role, in the same words people's roles use (`manager` or
-                `user` in a client, `agency_admin`; `admin` is Metric Sensei staff logged into an account,
-                `global` other staff work).
+                `user` in a client, `agency_admin`; `admin` and `global` are Metric Sensei's own work).
             q: Text search over the summary, person, action, target, client and agency, ignoring case.
                 Every word must appear.
             since: Only entries on or after this day (UTC).
@@ -2492,12 +2590,12 @@ class AsyncAdminClient(AsyncBaseClient):
             actor: Only entries by this person (their email).
             via: Only entries from here (the admin page, this API, the API/MCP Gateway, the command
                 line, the sign-in page, or the platform itself).
-            kind: Only changes, sign-ins, super admin log-ins to accounts (`session`) or deploys.
+            kind: Only changes, sign-ins, Metric Sensei support log-ins to accounts (`session`) or
+                deploys.
             action: Only this action, by its stable name (e.g. `set_client_service`, `sign_in`,
                 `tool:<gateway tool>`).
             role: Only entries made in this role, in the same words people's roles use (`manager` or
-                `user` in a client, `agency_admin`; `admin` is Metric Sensei staff logged into an account,
-                `global` other staff work).
+                `user` in a client, `agency_admin`; `admin` and `global` are Metric Sensei's own work).
             q: Text search over the summary, person, action, target, client and agency, ignoring case.
                 Every word must appear.
             since: Only entries on or after this day (UTC).
@@ -2600,9 +2698,9 @@ class AsyncAdminClient(AsyncBaseClient):
         One entry per Home tile, only for the paid services the client has on: API/MCP Gateway calls per day for
         the 28 days ending yesterday (UTC; `range=today` for today alone), Attribution sessions, submits and
         people identified, data sources and how many need a new sign-in, live events received, Dashboards and AI
-        Services usage this month. Agency admins (and super admins) also get the client's share of this month's
-        bill so far (`client_bill`, an estimate until the month closes). Tiles with nothing to show are left
-        out; a tile that couldn't be read has `error` and no `data`.
+        Services usage this month. Agency admins also get the client's share of this month's bill so far
+        (`client_bill`, an estimate until the month closes). Tiles with nothing to show are left out; a tile
+        that couldn't be read has `error` and no `data`.
 
         GET /clients/{client}/summary
         Who can use it: the client's admins.
@@ -2742,14 +2840,14 @@ class AsyncAdminClient(AsyncBaseClient):
 
         For each data source the client has (display name and type, never stored table names), `limits`: one
         line per kind of keep limit with the display titles of the datasets it `covers` and a `cleanup` of
-        `daily` or `unknown` (unknown where the delete waits for an ops setting this answer can't read). Kinds:
-        `limit_last_stored` (the provider lets us keep rows this many days after they were last stored),
-        `limit_row_day` (our own limit counted from the row's own day), `limit_message_text` (message text is
-        emptied after this many days, the record stays) and `kept` (no limit: kept until the data source or its
-        data is deleted). Also per source: `personal` (when buyer or customer details are deleted, counted from
-        the record or the delivery day, and the location kept in plain words), `after_disconnect_days` and
-        `disconnected` (the due and deleted days and the sentence readers show, for a source that is hidden and
-        then deleted), and the "keep text" choice (`text`).
+        `daily` or `unknown` (unknown where this answer can't tell). Kinds: `limit_last_stored` (the provider
+        lets us keep rows this many days after they were last stored), `limit_row_day` (our own limit counted
+        from the row's own day), `limit_message_text` (message text is emptied after this many days, the record
+        stays) and `kept` (no limit: kept until the data source or its data is deleted). Also per source:
+        `personal` (when buyer or customer details are deleted, counted from the record or the delivery day, and
+        the location kept in plain words), `after_disconnect_days` and `disconnected` (the due and deleted days
+        and the sentence readers show, for a source that is hidden and then deleted), and the "keep text" choice
+        (`text`).
 
         Beside the sources: `shared` (LinkedIn's limit inside tables several platforms share),
         `health_data_mode` (whether the client is set as Medical or Legal: true, false, or null when it can't be
@@ -2852,6 +2950,112 @@ class AsyncAdminClient(AsyncBaseClient):
         """
         return self._paginate(self.list_client_server_keys, 'keys', {
             'client': client,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    async def list_client_team_keys(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> t.ListClientTeamKeysResponse:
+        """List a client's team keys for AI apps.
+
+        Shared keys that let a whole team's AI app read this client's data through one connection, with their
+        use in the last 30 days. They only read. Never a secret. They are made and changed on the admin page
+        only.
+
+        GET /clients/{client}/team-keys
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('t.ListClientTeamKeysResponse', await self._call(
+            'GET',
+            '/clients/{client}/team-keys',
+            path={'client': client},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_client_team_keys(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[Any]:
+        """Every item of list_client_team_keys, fetching page after page (List a client's team keys for AI apps).
+
+        GET /clients/{client}/team-keys
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_client_team_keys, None, {'client': client, 'fields': fields, 'limit': limit})
+
+    async def list_client_team_key_calls(
+        self,
+        client: t.ClientId,
+        team_key: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> t.ListClientTeamKeyCallsResponse:
+        """List a team key's calls.
+
+        The key's calls, newest first, kept for a year. A call says when, which client, which tool and how it
+        ended, never what was asked or answered. It can't say which person on the team asked.
+
+        GET /clients/{client}/team-keys/{team_key}/calls
+        Who can use it: the client's admins.
+
+        Args:
+            team_key: The team key's ID (`key_id` in the list)
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('t.ListClientTeamKeyCallsResponse', await self._call(
+            'GET',
+            '/clients/{client}/team-keys/{team_key}/calls',
+            path={'client': client, 'team_key': team_key},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_client_team_key_calls(
+        self,
+        client: t.ClientId,
+        team_key: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[t.TeamKeyCall]:
+        """Every item of list_client_team_key_calls, fetching page after page (List a team key's calls).
+
+        GET /clients/{client}/team-keys/{team_key}/calls
+
+        Args:
+            team_key: The team key's ID (`key_id` in the list)
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_client_team_key_calls, 'calls', {
+            'client': client,
+            'team_key': team_key,
             'fields': fields,
             'limit': limit,
         })
@@ -3128,14 +3332,13 @@ class AsyncAdminClient(AsyncBaseClient):
         Calendly link (`type: calendly`) opens Calendly's sign-in for our app; approve it as an owner or admin
         of the Calendly organization to read every member's bookings (a member reads only their own). Metric
         Sensei only reads bookings and adds its own webhook subscription. Calendly is offered only once it is
-        turned on for the platform. A Typeform link (`type: typeform`, only while the platform switch
-        `widget_sources` is on) opens Typeform's sign-in for our app, asking to read the account, forms and
-        responses and to read and add webhooks (plus `offline`); its access tokens last a week and Metric Sensei
-        renews them. A Faire link (`type: faire`) opens Faire's sign-in for our app: the brand's owner approves
-        reading orders, retailers, products, inventory, shipments and reviews, and the three changes Faire tools
-        offer (accept an order, add a shipment, set on-hand stock; each still needs `allow_write` and
-        `confirm`). Faire's sign-ins don't expire. When you finish, the data source is created (or its
-        credentials replaced). The link works once and expires.
+        available. A Typeform link (`type: typeform`, only once it is available) opens Typeform's sign-in for
+        our app, asking to read the account, forms and responses and to read and add webhooks (plus `offline`);
+        its access tokens last a week and Metric Sensei renews them. A Faire link (`type: faire`) opens Faire's
+        sign-in for our app: the brand's owner approves reading orders, retailers, products, inventory,
+        shipments and reviews, and the three changes Faire tools offer (accept an order, add a shipment, set
+        on-hand stock; each still needs `allow_write` and `confirm`). Faire's sign-ins don't expire. When you
+        finish, the data source is created (or its credentials replaced). The link works once and expires.
 
         POST /clients/{client}/data-sources/{data_source}/sign-in
         Who can use it: the client's admins.
@@ -3247,7 +3450,7 @@ class AsyncAdminClient(AsyncBaseClient):
         """Install the Metric Sensei app on a WordPress site, Shopify store, HubSpot, Gorgias or Klaviyo account or
         Salesforce org.
 
-        Returns a link (`url`) for the platform's admin to open. WordPress (`site_url`): the site's own
+        Returns a link (`url`) for that platform's administrator to open. WordPress (`site_url`): the site's own
         Authorize Application screen; after Approve, Metric Sensei saves the data source, installs and activates
         the Metric Sensei plugin (from WordPress.org), connects it and adds the tracking tag, and with
         `auto_update` (default true) switches WordPress's automatic updates for it on. If the site can't install
@@ -3269,7 +3472,8 @@ class AsyncAdminClient(AsyncBaseClient):
             domain: Gorgias only. The account name, the acme in acme.gorgias.com.
             site_url: WordPress only. The site's address, for example https://www.example.com
             auto_update: WordPress only. Let WordPress update the plugin automatically.
-            write: WordPress and Shopify. AI tools may also make changes.
+            write: WordPress and Shopify. API keys and AI apps may also make changes. For Shopify it
+                also asks for the permissions that Metric Sensei's own services need to make changes there.
             shop: Shopify only. The store, for example my-store.myshopify.com
             tracking: Shopify only. Also turn on the tracking pixel.
             login: Salesforce only.
@@ -3437,18 +3641,17 @@ class AsyncAdminClient(AsyncBaseClient):
     ) -> t.GetShopifyProxyStatusResponse:
         """Whether a Shopify store sends its tracking through the store's own address.
 
-        With all tracking through the store's own address on for the platform, a Shopify store's tag sends its
+        Where all tracking through the store's own address is available, a Shopify store's tag sends its
         Analytics batches through the store's own address (Shopify's app proxy) as well as its visitor ID call.
         `in_use` is true when batches came through it in the last 7 days. `counts` gives the batches served, the
         batches refused by status over the same 7 days (`errors`: 400 broken body, 403 another store's website,
         404 unknown website, 413 too large, 429 too many a second, 503 hand-over refused; each refused batch
         went to the tracking address once instead, so nothing was lost) and `last_served_at`. `state` is
-        `in_use` or the first reason it isn't: `switch_off` (not switched on for the platform yet), `custom_app`
-        (the store uses its own custom app), `no_website`, `not_store_host` (the store isn't one of its
-        website's hosts), `own_proxy` (the website uses its own first-party proxy), `analytics_off`,
-        `embed_not_active` (nothing came through in 7 days: check the theme app embed) or `unknown` (the counts
-        couldn't be read). `reasons` lists every reason that applies with its message. Shopify isn't called and
-        nothing changes.
+        `in_use` or the first reason it isn't: `switch_off` (not available yet), `custom_app` (the store uses
+        its own custom app), `no_website`, `not_store_host` (the store isn't one of its website's hosts),
+        `own_proxy` (the website uses its own first-party proxy), `analytics_off`, `embed_not_active` (nothing
+        came through in 7 days: check the theme app embed) or `unknown` (the counts couldn't be read). `reasons`
+        lists every reason that applies with its message. Shopify isn't called and nothing changes.
 
         GET /clients/{client}/data-sources/{data_source}/shopify-tracking/proxy-status
         Who can use it: the client's admins.
@@ -3474,20 +3677,20 @@ class AsyncAdminClient(AsyncBaseClient):
     ) -> t.GetShopifyCheckoutStatusResponse:
         """Whether a Shopify store's checkout is recorded for session replay and heatmaps.
 
-        Once checkout recording is on for the platform, the Metric Sensei app's pixel records a Shopify Plus
-        store's checkout and order status pages as blank boxes (page layout, field and button clicks; never
-        text, typed values or card details) and sends heatmap clicks there, only when Shopify reports analytics
-        consent and our region rules allow it. `state` is `on` or the first reason it isn't: `no_website`,
-        `custom_app` (Shopify gives checkout events only to the Metric Sensei app), `switch_off` (not on for the
-        platform yet), `analytics_off`, `setting_off` (the website's `shopify_checkout` Analytics setting is
-        false), `sampling_off` (session replay and heatmaps are both off) or `not_plus`. `reasons` lists every
-        reason that applies with its message. `capture` gives the percent of visits recorded and sending heatmap
-        clicks there (recordings need the Session replay add-on). `plus` and `plan` are read from the store
-        while recording is on for the platform, and are null when they weren't or couldn't be (a plan read is
-        kept for 10 minutes). `last_recorded` is when the website's last checkout recording started (null when
-        none in 30 days) and `recorded` is `yes`, `none` or `unknown`; with `state` `on` and `recorded` `none`,
-        `waiting` says why it shows "No visitors yet" (for example Shopify hasn't given the app checkout access
-        yet). Nothing changes.
+        Once checkout recording is available, the Metric Sensei app's pixel records a Shopify Plus store's
+        checkout and order status pages as blank boxes (page layout, field and button clicks; never text, typed
+        values or card details) and sends heatmap clicks there, only when Shopify reports analytics consent and
+        our region rules allow it. `state` is `on` or the first reason it isn't: `no_website`, `custom_app`
+        (Shopify gives checkout events only to the Metric Sensei app), `switch_off` (not available yet),
+        `analytics_off`, `setting_off` (the website's `shopify_checkout` Analytics setting is false),
+        `sampling_off` (session replay and heatmaps are both off) or `not_plus`. `reasons` lists every reason
+        that applies with its message. `capture` gives the percent of visits recorded and sending heatmap clicks
+        there (recordings need the Session replay add-on). `plus` and `plan` are read from the store while
+        recording is available, and are null when they weren't or couldn't be (a plan read is kept for 10
+        minutes). `last_recorded` is when the website's last checkout recording started (null when none in 30
+        days) and `recorded` is `yes`, `none` or `unknown`; with `state` `on` and `recorded` `none`, `waiting`
+        says why it shows "No visitors yet" (for example Shopify hasn't given the app checkout access yet).
+        Nothing changes.
 
         GET /clients/{client}/data-sources/{data_source}/shopify-tracking/checkout-status
         Who can use it: the client's admins.
@@ -3970,6 +4173,186 @@ class AsyncAdminClient(AsyncBaseClient):
             body={'who': who, 'downloads': downloads}, has_body=True,
         ))
 
+    async def list_live_reports(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> t.ListLiveReportsResponse:
+        """List the live reports you can read.
+
+        A live report asks a data source for its figures now, for what the stored tables don't have in that
+        form. This lists the ones you can read for the client, each with its choices (`fields`), your
+        connections and their accounts, for `run_live_query` and `save_live_query`. `stored` names the stored
+        table with the same figures: read that first, it is faster and uses none of the source's limits. Nothing
+        is asked of a source here.
+
+        GET /clients/{client}/live-reports
+        Who can use it: the client's admins, member.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('t.ListLiveReportsResponse', await self._call(
+            'GET',
+            '/clients/{client}/live-reports',
+            path={'client': client},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_live_reports(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[Any]:
+        """Every item of list_live_reports, fetching page after page (List the live reports you can read).
+
+        GET /clients/{client}/live-reports
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_live_reports, None, {'client': client, 'fields': fields, 'limit': limit})
+
+    async def list_live_queries(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> t.ListLiveQueriesResponse:
+        """List your saved live queries.
+
+        Your own saved live queries and the ones an admin shared with everyone, by name. Data Warehouse >
+        Datasets and the Google Sheets and Excel add-ons use the same list. A query holds the report's choices,
+        never a result.
+
+        GET /clients/{client}/live-queries
+        Who can use it: the client's admins, member.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('t.ListLiveQueriesResponse', await self._call(
+            'GET',
+            '/clients/{client}/live-queries',
+            path={'client': client},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_live_queries(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[t.LiveQuery]:
+        """Every item of list_live_queries, fetching page after page (List your saved live queries).
+
+        GET /clients/{client}/live-queries
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_live_queries, 'queries', {'client': client, 'fields': fields, 'limit': limit})
+
+    async def save_live_query(
+        self,
+        client: t.ClientId,
+        *,
+        name: str,
+        state: t.LiveState,
+        shared: bool | NotGiven = NOT_GIVEN,
+        id: str | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> t.LiveQuery:
+        """Save a live query.
+
+        Saves a live report with its choices under a name. Without `id` a new one is made (201); with it, that
+        one is replaced (its saver or an admin). Only an admin may share one with everyone (`shared`). Whoever
+        opens a shared query reads it with their own access.
+
+        POST /clients/{client}/live-queries
+        Who can use it: the client's admins, member.
+
+        Args:
+            state: A live report with its choices.
+            shared: Show it to everyone in the client (admins only).
+            id: A saved live query's `id`, to replace it.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('t.LiveQuery', await self._call(
+            'POST',
+            '/clients/{client}/live-queries',
+            path={'client': client},
+            body={'name': name, 'state': state, 'shared': shared, 'id': id}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    async def run_live_query(
+        self,
+        client: t.ClientId,
+        *,
+        id: str | NotGiven = NOT_GIVEN,
+        state: t.LiveState | NotGiven = NOT_GIVEN,
+    ) -> t.LiveRows:
+        """Run a live query and see its first rows.
+
+        Asks the data source now, as you, for the first 50 rows of a saved live query (`id`) or of choices that
+        aren't saved (`state`). It counts as one call, and you can run 20 a minute. Each connection has a number
+        of live reads an hour, and for some sources a day, shared with the Google Sheets and Excel add-ons: over
+        it, or while the source rests, the answer is 429 with `retry_after` in seconds. For every row, use the
+        API/MCP Gateway's own tool, a report, or the Google Sheets and Excel add-ons.
+
+        POST /clients/{client}/live-queries/run
+        Who can use it: the client's admins, member.
+
+        Args:
+            id: A saved live query's `id`.
+            state: A live report with its choices.
+        """
+        return cast('t.LiveRows', await self._call(
+            'POST',
+            '/clients/{client}/live-queries/run',
+            path={'client': client},
+            body={'id': id, 'state': state}, has_body=True,
+        ))
+
+    async def delete_live_query(self, client: t.ClientId, query: str) -> None:
+        """Delete a saved live query.
+
+        The person who saved it, or one of the client's admins, may delete it. Spreadsheets, reports and
+        dashboards made from it keep their own copy.
+
+        DELETE /clients/{client}/live-queries/{query}
+        Who can use it: the client's admins, member.
+
+        Args:
+            query: The live query's `id`.
+        """
+        return cast('None', await self._call(
+            'DELETE',
+            '/clients/{client}/live-queries/{query}',
+            path={'client': client, 'query': query},
+        ))
+
     async def get_custom_data(
         self,
         client: t.ClientId,
@@ -4034,6 +4417,7 @@ class AsyncAdminClient(AsyncBaseClient):
         *,
         source: str | NotGiven = NOT_GIVEN,
         builds: Literal['0'] | NotGiven = NOT_GIVEN,
+        short: Literal['1'] | NotGiven = NOT_GIVEN,
         fields: str | NotGiven = NOT_GIVEN,
     ) -> t.GetDataHealthResponse:
         """Is each data source's stored data complete and up to date.
@@ -4053,23 +4437,22 @@ class AsyncAdminClient(AsyncBaseClient):
         `rereading` with `reread_reached` while stored days are read once more because the data gained fields).
         `older_available` says some dataset keeps 25 months and the platform has more: an admin asks for it with
         `import_older_history`. `maintenance` is true while imports are paused for maintenance (nothing counts
-        as behind then). `score` counts the stored data sources that are up to date. Super admins also get
-        `internal` per row. Free. `backups_kept` is true while the stored data's weekly copy to a second region
-        is current (false with `source` or `builds=0`). Each row's `import_state` is the data source's import
-        status line: `state` one of `reconnect` (sign in again), `retrying` (the platform is having trouble;
-        retried automatically), `refused` (the platform refused part of the import: access or plan), `our_side`
-        (a problem on our side; we're notified), `paused_today` (our own daily share of the platform's API calls
-        is used: imports start again after midnight UTC), `failing` (imports keep failing with no known cause;
-        we're notified), `paused`, `held` (some accounts' imports stopped), `behind`, `importing`, `live` (read
-        live, nothing imported) or `ok`; `text` in plain words; `next_try` the next automatic try (ISO time,
-        UTC) when retrying. `source` limits the answer to one data source (and leaves out `builds`). `builds`
-        (client and agency admins and super admins only; empty for other members) lists the tables the warehouse
-        builds from your stored data, one per table by its display name, worst first: `state` is `failed` (the
-        last build didn't finish; the table keeps the build before it), `stopped`, `running`, `waiting` (queued)
-        or `ok` (`partial` and `states` say when only some parts didn't finish), with `what` and `error_text` in
-        plain words, `built_at`, `failed_at`, `due_at` (the next try, only while it is still ahead), `kinds`
-        (parts built) and `rows` and `removed` (what the last finished builds wrote and removed, not a running
-        total).
+        as behind then). `score` counts the stored data sources that are up to date.  Free. `backups_kept` is
+        true while the stored data's weekly copy to a second region is current (false with `source` or
+        `builds=0`). Each row's `import_state` is the data source's import status line: `state` one of
+        `reconnect` (sign in again), `retrying` (the platform is having trouble; retried automatically),
+        `refused` (the platform refused part of the import: access or plan), `our_side` (a problem on our side;
+        we're notified), `paused_today` (our own daily share of the platform's API calls is used: imports start
+        again after midnight UTC), `failing` (imports keep failing with no known cause; we're notified),
+        `paused`, `held` (some accounts' imports stopped), `behind`, `importing`, `live` (read live, nothing
+        imported) or `ok`; `text` in plain words; `next_try` the next automatic try (ISO time, UTC) when
+        retrying. `source` limits the answer to one data source (and leaves out `builds`). `builds` (client and
+        agency admins only; empty for other members) lists the tables the warehouse builds from your stored
+        data, one per table by its display name, worst first: `state` is `failed` (the last build didn't finish;
+        the table keeps the build before it), `stopped`, `running`, `waiting` (queued) or `ok` (`partial` and
+        `states` say when only some parts didn't finish), with `what` and `error_text` in plain words,
+        `built_at`, `failed_at`, `due_at` (the next try, only while it is still ahead), `kinds` (parts built)
+        and `rows` and `removed` (what the last finished builds wrote and removed, not a running total).
 
         GET /clients/{client}/data-health
         Who can use it: the agency's admins, the client's admins, member.
@@ -4078,6 +4461,9 @@ class AsyncAdminClient(AsyncBaseClient):
             source: Only this data source (its name).
             builds: `0` leaves out `builds` (about 45 small reads); for pages that only show a status
                 line.
+            short: `1` gives a short answer: a small row for every data source with a problem, a note or
+                a late table, the rest by name in `up_to_date`, and only the built tables that didn't
+                finish.
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
         """
@@ -4085,7 +4471,7 @@ class AsyncAdminClient(AsyncBaseClient):
             'GET',
             '/clients/{client}/data-health',
             path={'client': client},
-            query={'source': source, 'builds': builds, 'fields': fields},
+            query={'source': source, 'builds': builds, 'short': short, 'fields': fields},
         ))
 
     async def describe_salesforce_data_delete(
@@ -4157,8 +4543,8 @@ class AsyncAdminClient(AsyncBaseClient):
         `history_percent` while older days are read towards a limit, and `history_state`: `importing`, `stopped`
         (older days failed several days in a row; tried again monthly, recent days are not affected), `complete`
         (all the platform keeps), `standard` (25 months; `import_older_history` reads the rest), `limit_unknown`
-        (25 months, and no more is offered), `plan_limit` (90 days on a trial or the Free plan) or `no_history`
-        (a current list or daily copy, kept from the day it was connected).
+        (25 months, and no more is offered), `plan_limit` (90 days on a free trial) or `no_history` (a current
+        list or daily copy, kept from the day it was connected).
 
         GET /clients/{client}/data-sources/{data_source}/warehouse
         Who can use it: the client's admins.
@@ -4598,7 +4984,7 @@ class AsyncAdminClient(AsyncBaseClient):
         in the background, to everything the platform still keeps; this starts the same for one connected
         before. `started` says how many imports go back further now (0: they already did). Importing is free,
         and the extra rows count as stored data. It can take a few days; watch `history_state` in
-        `get_data_source_stored_data`. Refused on a free trial and the Free plan, which keep 90 days.
+        `get_data_source_stored_data`. Refused on a free trial, which keeps 90 days.
 
         POST /clients/{client}/data-sources/{data_source}/warehouse/older-history
         Who can use it: the client's admins.
@@ -8198,7 +8584,7 @@ class AsyncAdminClient(AsyncBaseClient):
             callback: The plugin's return page (the site's own wp-admin, https)
             state: The plugin's state value from its link.
             challenge: The plugin's PKCE S256 challenge from its link.
-            write: Let AI apps make changes on the site.
+            write: Let API keys and AI apps make changes on the site.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.ApproveWordpressConnectResponse', await self._call(
@@ -8283,7 +8669,8 @@ class AsyncAdminClient(AsyncBaseClient):
         Args:
             data_source: The name of the data source to use.
             default: Make this the client's default connection for the service.
-            allow_write: Allow tools that change data.
+            allow_write: Let this client's API keys and AI apps (Sensei included) run the service's
+                tools that change data. False: they can only read.
             settings: Service settings
             replace_settings: Replace all settings instead of merging.
         """
@@ -8691,6 +9078,35 @@ class AsyncAdminClient(AsyncBaseClient):
             query={'items': items, 'to': to, 'recipients': recipients},
         ))
 
+    async def resend_client_user_invite(
+        self,
+        client: t.ClientId,
+        username: str,
+        *,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Send a client user their invitation again.
+
+        Emails the temporary password again, for an invitation that ran out (it works for 7 days). Only for
+        someone who is in this account and has never signed in. The email goes to the account's own address and
+        replaces the earlier temporary password. At most 3 times a day for one person and 20 a day for one
+        admin. Anyone who isn't in the account answers 404.
+
+        POST /clients/{client}/users/{username}/resend
+        Who can use it: the client's admins.
+
+        Args:
+            username: The person's username (from list_client_users or list_agency_users), not their
+                email.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', await self._call(
+            'POST',
+            '/clients/{client}/users/{username}/resend',
+            path={'client': client, 'username': username},
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
     async def list_client_user_items(
         self,
         client: t.ClientId,
@@ -8977,6 +9393,328 @@ class AsyncAdminClient(AsyncBaseClient):
             'DELETE',
             '/clients/{client}/connected-apps/{session}',
             path={'client': client, 'session': session},
+        ))
+
+    async def get_spreadsheet_addons(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.GetSpreadsheetAddonsResponse:
+        """The Google Sheets and Excel add-ons of a client.
+
+        Whether people may use the add-ons for this client (`on`, on until an admin turns it off), this month in
+        numbers, whether Ask Sensei works in them (it follows the client's AI Services) and where to install
+        them (`url` is "" until the add-on is published). An add-on follows the person: their role, connections,
+        and whether they may see personal details and margins. The answer is written by AI at the caller's
+        request and can contain mistakes: check anything important before relying on it. Metric Sensei isn't
+        responsible for decisions based on AI-written content.
+
+        GET /clients/{client}/spreadsheet-add-ons
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.GetSpreadsheetAddonsResponse', await self._call(
+            'GET',
+            '/clients/{client}/spreadsheet-add-ons',
+            path={'client': client},
+            query={'fields': fields},
+        ))
+
+    async def set_spreadsheet_addons(self, client: t.ClientId, *, on: bool) -> t.SetSpreadsheetAddonsResponse:
+        """Turn the Google Sheets and Excel add-ons on or off for a client.
+
+        `{"on": false}` stops every add-on from reading this client's data within a minute, scheduled refreshes
+        too. Rows already in a spreadsheet stay there. People stay signed in, so `{"on": true}` lets everything
+        run again. The change is in the client's activity log.
+
+        PUT /clients/{client}/spreadsheet-add-ons
+        Who can use it: the client's admins.
+
+        Args:
+            on: True to let people use the add-ons
+        """
+        return cast('t.SetSpreadsheetAddonsResponse', await self._call(
+            'PUT',
+            '/clients/{client}/spreadsheet-add-ons',
+            path={'client': client},
+            body={'on': on}, has_body=True,
+        ))
+
+    async def list_spreadsheet_addon_people(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> t.ListSpreadsheetAddonPeopleResponse:
+        """Who is signed in to the spreadsheet add-ons.
+
+        One row per sign-in, the one used last first. A client's own admin sees people of its agency as "Your
+        agency".
+
+        GET /clients/{client}/spreadsheet-add-ons/people
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('t.ListSpreadsheetAddonPeopleResponse', await self._call(
+            'GET',
+            '/clients/{client}/spreadsheet-add-ons/people',
+            path={'client': client},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_spreadsheet_addon_people(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[t.ListSpreadsheetAddonPeopleItem]:
+        """Every item of list_spreadsheet_addon_people, fetching page after page (Who is signed in to the
+        spreadsheet add-ons).
+
+        GET /clients/{client}/spreadsheet-add-ons/people
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_spreadsheet_addon_people, 'people', {
+            'client': client,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    async def sign_out_spreadsheet_addons(self, client: t.ClientId) -> None:
+        """Sign everyone out of the spreadsheet add-ons.
+
+        Ends every add-on sign-in of this client. Scheduled refreshes stop and leave the list; people who sign
+        in again have to turn their schedules on again. Rows already in a spreadsheet stay there.
+
+        DELETE /clients/{client}/spreadsheet-add-ons/people
+        Who can use it: the client's admins.
+        """
+        return cast('None', await self._call(
+            'DELETE',
+            '/clients/{client}/spreadsheet-add-ons/people',
+            path={'client': client},
+        ))
+
+    async def sign_out_spreadsheet_addon_person(self, client: t.ClientId, session: str) -> None:
+        """Sign one person out of a spreadsheet add-on.
+
+        Ends one sign-in from list_spreadsheet_addon_people. Its scheduled refreshes stop. The person can sign
+        in again while they have access to the client; take that away to keep them out.
+
+        DELETE /clients/{client}/spreadsheet-add-ons/people/{session}
+        Who can use it: the client's admins.
+        """
+        return cast('None', await self._call(
+            'DELETE',
+            '/clients/{client}/spreadsheet-add-ons/people/{session}',
+            path={'client': client, 'session': session},
+        ))
+
+    async def get_spreadsheet_addon_usage(
+        self,
+        client: t.ClientId,
+        *,
+        period: str | NotGiven = NOT_GIVEN,
+        csv: bool | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.GetSpreadsheetAddonUsageResponse:
+        """What the spreadsheet add-ons read in a month.
+
+        Calls, stored data read and questions to Ask Sensei per person, add-on and way of running (`manual` or
+        `scheduled`), in total, and calls per day. One refresh can take several calls. Calls count toward the
+        client's API/MCP Gateway use.
+
+        GET /clients/{client}/spreadsheet-add-ons/usage
+        Who can use it: the client's admins.
+
+        Args:
+            period: The month, e.g. 2026-11 (this month when left out).
+            csv: Also give the rows as a CSV file's text in `csv`.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.GetSpreadsheetAddonUsageResponse', await self._call(
+            'GET',
+            '/clients/{client}/spreadsheet-add-ons/usage',
+            path={'client': client},
+            query={'period': period, 'csv': csv, 'fields': fields},
+        ))
+
+    async def list_spreadsheet_addon_problems(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> t.ListSpreadsheetAddonProblemsResponse:
+        """Scheduled spreadsheet refreshes that failed.
+
+        Scheduled refreshes that failed or were refused in the last `days` days, newest first, each with what
+        happened (`reason`), `what_to_do` and the `reference` to give our support. `cut_short` is true when
+        there were more than the newest 200.
+
+        GET /clients/{client}/spreadsheet-add-ons/problems
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('t.ListSpreadsheetAddonProblemsResponse', await self._call(
+            'GET',
+            '/clients/{client}/spreadsheet-add-ons/problems',
+            path={'client': client},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_spreadsheet_addon_problems(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[t.ListSpreadsheetAddonProblemsItem]:
+        """Every item of list_spreadsheet_addon_problems, fetching page after page (Scheduled spreadsheet refreshes
+        that failed).
+
+        GET /clients/{client}/spreadsheet-add-ons/problems
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_spreadsheet_addon_problems, 'problems', {
+            'client': client,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    async def list_spreadsheet_addon_schedules(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> t.ListSpreadsheetAddonSchedulesResponse:
+        """Scheduled queries of the spreadsheet add-ons.
+
+        Every query that refreshes by itself, those that need a look first. Query and file names are what people
+        typed, with email addresses and phone numbers hidden. A schedule runs from its owner's own Google or
+        Microsoft account.
+
+        GET /clients/{client}/spreadsheet-add-ons/schedules
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('t.ListSpreadsheetAddonSchedulesResponse', await self._call(
+            'GET',
+            '/clients/{client}/spreadsheet-add-ons/schedules',
+            path={'client': client},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_spreadsheet_addon_schedules(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[t.SpreadsheetAddonSchedule]:
+        """Every item of list_spreadsheet_addon_schedules, fetching page after page (Scheduled queries of the
+        spreadsheet add-ons).
+
+        GET /clients/{client}/spreadsheet-add-ons/schedules
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_spreadsheet_addon_schedules, 'schedules', {
+            'client': client,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    async def set_spreadsheet_addon_schedule(
+        self,
+        client: t.ClientId,
+        schedule: str,
+        *,
+        paused: bool,
+    ) -> t.SpreadsheetAddonSchedule:
+        """Pause or resume a scheduled spreadsheet query.
+
+        While paused its scheduled runs are refused and the sheet keeps its last rows; the person can still
+        refresh by hand. The person can turn the schedule off and on again. One that stopped after five failed
+        runs (`stopped`) can't be paused, and resuming doesn't start it: only its owner can turn it back on. To
+        stop someone for certain, sign them out, or turn the add-ons off for the client.
+
+        PUT /clients/{client}/spreadsheet-add-ons/schedules/{schedule}
+        Who can use it: the client's admins.
+
+        Args:
+            schedule: The scheduled query's `id` in list_spreadsheet_addon_schedules.
+            paused: True to pause
+        """
+        return cast('t.SpreadsheetAddonSchedule', await self._call(
+            'PUT',
+            '/clients/{client}/spreadsheet-add-ons/schedules/{schedule}',
+            path={'client': client, 'schedule': schedule},
+            body={'paused': paused}, has_body=True,
+        ))
+
+    async def get_agency_spreadsheet_addons(
+        self,
+        agency: t.AgencyId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> t.GetAgencySpreadsheetAddonsResponse:
+        """The spreadsheet add-ons of every client of an agency.
+
+        Each client's switch and its month in numbers, by client name.
+
+        GET /agencies/{agency}/spreadsheet-add-ons
+        Who can use it: the agency's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.GetAgencySpreadsheetAddonsResponse', await self._call(
+            'GET',
+            '/agencies/{agency}/spreadsheet-add-ons',
+            path={'agency': agency},
+            query={'fields': fields},
         ))
 
     async def get_client_identity(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
@@ -9290,7 +10028,7 @@ class AsyncAdminClient(AsyncBaseClient):
     ) -> t.ListAgenciesResponse:
         """List agencies.
 
-        Global admins see every agency. Agency admins see the agencies they manage.
+        Agency admins see the agencies they manage.
 
         GET /agencies
         Who can use it: the agency's admins.
@@ -9378,6 +10116,112 @@ class AsyncAdminClient(AsyncBaseClient):
             'limit': limit,
         })
 
+    async def list_agency_team_keys(
+        self,
+        agency: t.AgencyId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> t.ListAgencyTeamKeysResponse:
+        """List an agency's team keys for AI apps.
+
+        Shared keys that let a whole team's AI app read the agency's clients' data through one connection, with
+        their use in the last 30 days. They only read. Never a secret. They are made and changed on the admin
+        page only.
+
+        GET /agencies/{agency}/team-keys
+        Who can use it: the agency's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('t.ListAgencyTeamKeysResponse', await self._call(
+            'GET',
+            '/agencies/{agency}/team-keys',
+            path={'agency': agency},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_agency_team_keys(
+        self,
+        agency: t.AgencyId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[Any]:
+        """Every item of list_agency_team_keys, fetching page after page (List an agency's team keys for AI apps).
+
+        GET /agencies/{agency}/team-keys
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_agency_team_keys, None, {'agency': agency, 'fields': fields, 'limit': limit})
+
+    async def list_agency_team_key_calls(
+        self,
+        agency: t.AgencyId,
+        team_key: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> t.ListAgencyTeamKeyCallsResponse:
+        """List a team key's calls.
+
+        The key's calls, newest first, kept for a year. A call says when, which client, which tool and how it
+        ended, never what was asked or answered. It can't say which person on the team asked.
+
+        GET /agencies/{agency}/team-keys/{team_key}/calls
+        Who can use it: the agency's admins.
+
+        Args:
+            team_key: The team key's ID (`key_id` in the list)
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('t.ListAgencyTeamKeyCallsResponse', await self._call(
+            'GET',
+            '/agencies/{agency}/team-keys/{team_key}/calls',
+            path={'agency': agency, 'team_key': team_key},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_agency_team_key_calls(
+        self,
+        agency: t.AgencyId,
+        team_key: str,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[t.TeamKeyCall]:
+        """Every item of list_agency_team_key_calls, fetching page after page (List a team key's calls).
+
+        GET /agencies/{agency}/team-keys/{team_key}/calls
+
+        Args:
+            team_key: The team key's ID (`key_id` in the list)
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_agency_team_key_calls, 'calls', {
+            'agency': agency,
+            'team_key': team_key,
+            'fields': fields,
+            'limit': limit,
+        })
+
     async def get_agency(self, agency: t.AgencyId, *, fields: str | NotGiven = NOT_GIVEN) -> t.Agency:
         """Get an agency and its clients.
 
@@ -9433,9 +10277,9 @@ class AsyncAdminClient(AsyncBaseClient):
         """The billing plans you may put the agency on.
 
         The agency's plan this month (`plan`), any switch waiting for next month (`next_plan`) and the plans you
-        may pick. Agency admins see the plans agencies can choose; some plans can only be assigned by a Metric
-        Sensei admin and aren't listed. `can_change` is false while the agency is on such a plan.
-        `changes_start` says when a change you make applies: `next_month` for agency admins.
+        may pick. Agency admins see the plans agencies can choose; some plans are assigned by Metric Sensei and
+        aren't listed. `can_change` is false while the agency is on such a plan. `changes_start` says when a
+        change you make applies: `next_month` for agency admins.
 
         GET /agencies/{agency}/plans
         Who can use it: the agency's admins.
@@ -9478,7 +10322,7 @@ class AsyncAdminClient(AsyncBaseClient):
 
         Agency admins may pick a plan agencies can choose (see `list_billing_plans`). The switch starts on the
         1st of next month and the current plan applies until then; picking the current plan cancels a planned
-        switch. An agency on a plan only a Metric Sensei admin can assign can't switch itself (403).
+        switch. An agency on a plan Metric Sensei assigned can't switch itself (403).
 
         PUT /agencies/{agency}/plan
         Who can use it: the agency's admins.
@@ -9495,11 +10339,11 @@ class AsyncAdminClient(AsyncBaseClient):
 
         More than this many AI requests a minute to one service about one client looks like a script, not a
         person: the caller is asked to wait a minute (HTTP 429) and nothing is ever capped. A whole number from
-        5 to 500; `null` or 0 goes back to the default (20). Agency admins and Metric Sensei admins only; a
-        value outside 5 to 500 gets 400. On a Free plan or a trial only a Metric Sensei admin may set more than
-        the default (20): an agency admin gets 403 `forbidden` (pricing round 8; lowering it is always allowed).
-        Each change is in the agency's activity log. The agency's current value is `runaway_per_minute` on
-        `get_agency` and `get_agency_billing`, and `runaway_raise_allowed` says whether it may go above 20.
+        5 to 500; `null` or 0 goes back to the default (20). Agency admins only; a value outside 5 to 500 gets
+        400. On a Free plan or a trial it can't go above the default (20): you get 403 `forbidden` (lowering it
+        is always allowed). Each change is in the agency's activity log. The agency's current value is
+        `runaway_per_minute` on `get_agency` and `get_agency_billing`, and `runaway_raise_allowed` says whether
+        it may go above 20.
 
         PUT /agencies/{agency}/runaway-limit
         Who can use it: the agency's admins.
@@ -9520,10 +10364,9 @@ class AsyncAdminClient(AsyncBaseClient):
         "AI Services for new clients": while on (the default), every client the agency creates (in the admin
         page, through this API or MCP, or by an app install) starts with AI Services on. New clients only:
         existing clients keep their own switch (`set_client_service`). Example clients never get it. Agency
-        admins of the agency and Metric Sensei admins only. The value in force is `ai_new_clients` on
-        `get_agency` and `get_agency_ai_usage`. The answer is written by AI at the caller's request and can
-        contain mistakes: check anything important before relying on it. Metric Sensei isn't responsible for
-        decisions based on AI-written content.
+        admins only. The value in force is `ai_new_clients` on `get_agency` and `get_agency_ai_usage`. The
+        answer is written by AI at the caller's request and can contain mistakes: check anything important
+        before relying on it. Metric Sensei isn't responsible for decisions based on AI-written content.
 
         PUT /agencies/{agency}/ai-new-clients
         Who can use it: the agency's admins.
@@ -9761,6 +10604,35 @@ class AsyncAdminClient(AsyncBaseClient):
             '/agencies/{agency}/users/{username}',
             path={'agency': agency, 'username': username},
             query={'items': items, 'to': to, 'recipients': recipients},
+        ))
+
+    async def resend_agency_user_invite(
+        self,
+        agency: t.AgencyId,
+        username: str,
+        *,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Send an agency user their invitation again.
+
+        Emails the temporary password again, for an invitation that ran out (it works for 7 days). Only for
+        someone who is in this account and has never signed in. The email goes to the account's own address and
+        replaces the earlier temporary password. At most 3 times a day for one person and 20 a day for one
+        admin. Anyone who isn't in the account answers 404.
+
+        POST /agencies/{agency}/users/{username}/resend
+        Who can use it: the agency's admins.
+
+        Args:
+            username: The person's username (from list_client_users or list_agency_users), not their
+                email.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', await self._call(
+            'POST',
+            '/agencies/{agency}/users/{username}/resend',
+            path={'agency': agency, 'username': username},
+            takes_key=True, idempotency_key=idempotency_key,
         ))
 
     async def list_agency_user_items(
@@ -10227,6 +11099,84 @@ class AsyncAdminClient(AsyncBaseClient):
             path={'agency': agency, 'chat_app': chat_app, 'workspace': workspace},
         ))
 
+    async def list_service_writes(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> t.ListServiceWritesResponse:
+        """List which Metric Sensei services may write to the client's data sources.
+
+        One row per service and connection where an admin turned writing on, or turned it off again. This is
+        about our own services (such as Product Manager). A connection's `allow_write` is separate: it is only
+        for the client's own API keys and AI apps. `current` is false when the connection now uses another data
+        source, so the service asks an admin again before it writes. Turning writing on is done in person on the
+        admin page, after a notice that says what the service can then do. `running` lists the Offline
+        Conversions rules and synced audiences that are on and write to an ad account by themselves. Each is
+        paused in Offline Conversions.
+
+        GET /clients/{client}/service-writes
+        Who can use it: the client's admins, client users with admin service access.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('t.ListServiceWritesResponse', await self._call(
+            'GET',
+            '/clients/{client}/service-writes',
+            path={'client': client},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_service_writes(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[Any]:
+        """Every item of list_service_writes, fetching page after page (List which Metric Sensei services may write
+        to the client's data sources).
+
+        GET /clients/{client}/service-writes
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_service_writes, None, {'client': client, 'fields': fields, 'limit': limit})
+
+    async def turn_off_service_writes(
+        self,
+        client: t.ClientId,
+        writer: str,
+        service: Literal['ga4', 'gtm', 'gsc', 'gbp', 'merchant', 'ads', 'pagespeed', 'shopify', 'meta_ads', 'facebook', 'instagram', 'meta_business', 'wordpress', 'callrail', 'microsoft_ads', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'youtube', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'openai_ads', 'x_ads', 'ringex', 'ringcx', 'netsuite', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'klaviyo', 'mailchimp', 'gorgias', 'formstack', 'calendly', 'typeform', 'faire', 'loop', 'cox_mmr', 'adsense', 'datamanager', 'amazon_seller', 'walmart', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'email_inbox', 'file_import', 'google_sheets', 'microsoft_365'],
+        connection: t.Name,
+    ) -> None:
+        """Stop a Metric Sensei service from writing to a connection.
+
+        Works from the service's very next write. Nothing it already changed is undone. Turning it on again is
+        done in person on the admin page.
+
+        DELETE /clients/{client}/service-writes/{writer}/{service}/{connection}
+        Who can use it: the client's admins.
+
+        Args:
+            writer: The service that writes, `writer` in `list_service_writes`.
+        """
+        return cast('None', await self._call(
+            'DELETE',
+            '/clients/{client}/service-writes/{writer}/{service}/{connection}',
+            path={'client': client, 'writer': writer, 'service': service, 'connection': connection},
+        ))
+
     async def get_sensitive_data(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
         """Whether the client is set as Medical or Legal, and what that limits.
 
@@ -10289,7 +11239,7 @@ class AsyncAdminClient(AsyncBaseClient):
         it out), `counted_industry` (the industry this month's numbers count in: a change counts after one full
         month, from `counts_from`), `left_out` (why the client is left out whatever it chooses: `health_data`,
         `internal`, `example`, `automatic_access_off` or `new`, a client or agency under 60 days old at the
-        start of the month; empty otherwise) and `available` (benchmarks are switched on for the platform).
+        start of the month; empty otherwise) and `available` (benchmarks are offered).
 
         GET /clients/{client}/benchmarks
         Who can use it: the client's admins.
@@ -10328,6 +11278,63 @@ class AsyncAdminClient(AsyncBaseClient):
             path={'client': client},
             body={'industry': industry, 'included': included}, has_body=True,
         ))
+
+    async def list_client_placeholders(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Texts used where a marketplace gives no name, email or phone.
+
+        Some stores and ERPs refuse an order without an email, phone or name, and marketplaces often leave them
+        out. An admin saves a text to use instead, in Product Manager (Orders, Missing Details) or as a default
+        in a Data Mapper rule. Each is on this list, so it is never taken for a real person. `field` is
+        first_name, last_name, company, email or phone; `text` may hold {order_number}, {channel} and {account};
+        `current` says whether new orders may use it, from `starts`. Earlier ones stay listed because stored
+        orders can still hold them. Only a person on the admin page can add one or stop using one.
+
+        GET /clients/{client}/placeholders
+        Who can use it: the client's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/placeholders',
+            path={'client': client},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_client_placeholders(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[Any]:
+        """Every item of list_client_placeholders, fetching page after page (Texts used where a marketplace gives
+        no name, email or phone).
+
+        GET /clients/{client}/placeholders
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_client_placeholders, None, {
+            'client': client,
+            'fields': fields,
+            'limit': limit,
+        })
 
     async def get_client_brand_searches(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> t.BrandSearches:
         """The client's list of brand searches and the names in use now.
@@ -10487,6 +11494,26 @@ class AsyncAdminClient(AsyncBaseClient):
             query={'fields': fields},
         ))
 
+    async def get_billing_address(self, agency: t.AgencyId, *, fields: str | NotGiven = NOT_GIVEN) -> t.BillingAddress:
+        """See an agency's billing address.
+
+        The company name and address the agency is billed at, kept for tax records. `address` is null until one
+        of its admins gave it on the admin page, under Billing. It is changed only there.
+
+        GET /agencies/{agency}/billing-address
+        Who can use it: the agency's admins.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('t.BillingAddress', await self._call(
+            'GET',
+            '/agencies/{agency}/billing-address',
+            path={'agency': agency},
+            query={'fields': fields},
+        ))
+
     async def get_agency_usage(
         self,
         agency: t.AgencyId,
@@ -10534,7 +11561,7 @@ class AsyncAdminClient(AsyncBaseClient):
         rules as the real invoice (plan, tier, pooled allowances, included AI credit).
 
         On a Free plan `included` is null (everything is included) and every amount is 0. On a cost plus plan
-        `included` is 0: every unit is charged at cost plus the plan's markup.
+        `included` is 0: every unit is charged at the plan's usage price.
 
         GET /agencies/{agency}/billing/current-usage
         Who can use it: the agency's admins.
@@ -11039,50 +12066,50 @@ class AsyncAdminClient(AsyncBaseClient):
         the site search parameters and long values are never kept; the `address_parameters` report suggests
         names), `url_params_ignored` (up to 200 parameter names you looked at and chose not to keep, so that
         report stops showing them as new), `form_analytics` (true by default: count who starts a form and the
-        field people stop at, and, once that is on for the platform, how each field is filled in, by field name
-        only, never what was typed) and `js_errors` (true by default: count script errors visitors hit; false
-        turns either off), `failed_requests` (true by default: once that is on for the platform, note requests
-        answered with status 400 to 599 and the website's own `Site Error` events), `pixel_check` (true by
-        default: on a sample of page loads, note which ad and analytics pixels the browser called, by vendor and
-        standard event name only, for the `pixel_check` report), `leave_out_bots` (true by default: visits that
-        look like bots are left out of the numbers; each day is checked when it is about two days old; false
-        counts them again at once, and stored warehouse tables follow by the next morning), `shopify_checkout`
-        (true by default: a website on a Shopify Plus store connected with the Metric Sensei app also records
-        its checkout and order status pages as blank boxes, never text or typed values, with heatmap clicks
-        there, once that is on for the platform; `get_shopify_checkout_status` says whether it is),
-        `capture_events` (on by default: the tag also records the custom events the website already sends to its
-        other tools, Google Analytics 4, Google Tag Manager, Adobe Analytics and Tags, Segment, Tealium, Matomo,
-        Mixpanel, Amplitude, PostHog, Heap, Plausible and the Meta and TikTok pixels, under the same names with
-        a `via` parameter naming the tool; events the tag records itself or the website sends it directly are
-        not recorded twice, and nothing about a person is kept. `{}` is on for every tool, `{"enabled": false}`
-        is off, `{"off": ["meta", "tiktok"], "skip": ["event names"]}` leaves out tools (ga4, gtm, adobe,
-        segment, tealium, matomo, mixpanel, amplitude, posthog, heap, plausible, meta, tiktok) or up to 200
-        event names; the `captured_events` report lists what was recorded), `costs` ({"cogs_percent" (used only
-        for items without a real cost), "shipping_per_order", "shipping_by_country" ({"US": 6.5}: per order, by
-        the order's ship-to country, up to 250), "fee_percent", "fee_per_order", "handling_per_order",
-        "handling_per_unit", "other_per_order", "monthly_expenses" ([{"name", "amount"}], up to 50, spread over
-        each month's days for net profit)}; margin figures: read and changed only by client and agency admins
-        and by a server key with "May read item costs and margins", 403 for others who send it; leaving it out
-        keeps what is stored), for the profitability, product profitability, weekly gross margin, customer value
-        and payback reports. Real item costs come from Shopify's cost per item and from your own Product costs
-        table: a Custom data dataset linked in `sources` as `product_costs` ({"connection", "dataset_id"}; rows
-        with `applies_to` variant, sku, product, product_type, vendor or all, `value`, `start_date` (empty:
-        always), and `unit_cost` or `percent_of_price`, plus optional `handling_per_unit`); the most specific
-        row wins. A TechShip account linked as `techship` gives each order its actual freight), `order_rules`
-        (which store orders count as direct-to-consumer sales: {"rules": [{"class", "field", "op", "value"}],
-        "orders": {"#1001": "test"}, "count": ["d2c"], "defaults": true}; classes d2c, wholesale, pos,
-        marketplace, employee, test, excluded; fields channel, tag, customer_tag, discount_code, email_domain,
-        order; ops eq, starts_with, contains, in. Rules are tried in order, then the defaults (point-of-sale
-        sales, orders or customers tagged wholesale and draft orders are not D2C). The store reports and Offline
-        Conversions count only the classes in `count`, D2C by default; a conversion rule that tests
-        `order_class` itself decides. The `order_classes` report shows each class), `targets` (monthly
-        {"visits", "orders", "revenue", "leads"}, for the pace to goal report), `holdouts` (up to 20 holdout
-        tests: {"name", "channel", "regions": ["US-TX"], "start", "end", "notes"}; they are measured only,
-        nothing switches advertising off) and `replay` (session replay, which records visits while the client
-        has it; one of three choices. `{}` or `{"mode": "auto"}`, the default, is Auto: the percent of visits
-        recorded is worked out from the website's traffic once a day so that the client's recordings land on the
-        number included each month, shared between its websites by their visits. `{"mode": "fixed", "sample":
-        25}` (or just `{"sample": 25}`) records that percent of visits, 1 to
+        field people stop at, and, where available, how each field is filled in, by field name only, never what
+        was typed) and `js_errors` (true by default: count script errors visitors hit; false turns either off),
+        `failed_requests` (true by default: where available, note requests answered with status 400 to 599 and
+        the website's own `Site Error` events), `pixel_check` (true by default: on a sample of page loads, note
+        which ad and analytics pixels the browser called, by vendor and standard event name only, for the
+        `pixel_check` report), `leave_out_bots` (true by default: visits that look like bots are left out of the
+        numbers; each day is checked when it is about two days old; false counts them again at once, and stored
+        warehouse tables follow by the next morning), `shopify_checkout` (true by default: a website on a
+        Shopify Plus store connected with the Metric Sensei app also records its checkout and order status pages
+        as blank boxes, never text or typed values, with heatmap clicks there, once it is available;
+        `get_shopify_checkout_status` says whether it is), `capture_events` (on by default: the tag also records
+        the custom events the website already sends to its other tools, Google Analytics 4, Google Tag Manager,
+        Adobe Analytics and Tags, Segment, Tealium, Matomo, Mixpanel, Amplitude, PostHog, Heap, Plausible and
+        the Meta and TikTok pixels, under the same names with a `via` parameter naming the tool; events the tag
+        records itself or the website sends it directly are not recorded twice, and nothing about a person is
+        kept. `{}` is on for every tool, `{"enabled": false}` is off, `{"off": ["meta", "tiktok"], "skip":
+        ["event names"]}` leaves out tools (ga4, gtm, adobe, segment, tealium, matomo, mixpanel, amplitude,
+        posthog, heap, plausible, meta, tiktok) or up to 200 event names; the `captured_events` report lists
+        what was recorded), `costs` ({"cogs_percent" (used only for items without a real cost),
+        "shipping_per_order", "shipping_by_country" ({"US": 6.5}: per order, by the order's ship-to country, up
+        to 250), "fee_percent", "fee_per_order", "handling_per_order", "handling_per_unit", "other_per_order",
+        "monthly_expenses" ([{"name", "amount"}], up to 50, spread over each month's days for net profit)};
+        margin figures: read and changed only by client and agency admins and by a server key with "May read
+        item costs and margins", 403 for others who send it; leaving it out keeps what is stored), for the
+        profitability, product profitability, weekly gross margin, customer value and payback reports. Real item
+        costs come from Shopify's cost per item and from your own Product costs table: a Custom data dataset
+        linked in `sources` as `product_costs` ({"connection", "dataset_id"}; rows with `applies_to` variant,
+        sku, product, product_type, vendor or all, `value`, `start_date` (empty: always), and `unit_cost` or
+        `percent_of_price`, plus optional `handling_per_unit`); the most specific row wins. A TechShip account
+        linked as `techship` gives each order its actual freight), `order_rules` (which store orders count as
+        direct-to-consumer sales: {"rules": [{"class", "field", "op", "value"}], "orders": {"#1001": "test"},
+        "count": ["d2c"], "defaults": true}; classes d2c, wholesale, pos, marketplace, employee, test, excluded;
+        fields channel, tag, customer_tag, discount_code, email_domain, order; ops eq, starts_with, contains,
+        in. Rules are tried in order, then the defaults (point-of-sale sales, orders or customers tagged
+        wholesale and draft orders are not D2C). The store reports and Offline Conversions count only the
+        classes in `count`, D2C by default; a conversion rule that tests `order_class` itself decides. The
+        `order_classes` report shows each class), `targets` (monthly {"visits", "orders", "revenue", "leads"},
+        for the pace to goal report), `holdouts` (up to 20 holdout tests: {"name", "channel", "regions":
+        ["US-TX"], "start", "end", "notes"}; they are measured only, nothing switches advertising off) and
+        `replay` (session replay, which records visits while the client has it; one of three choices. `{}` or
+        `{"mode": "auto"}`, the default, is Auto: the percent of visits recorded is worked out from the
+        website's traffic once a day so that the client's recordings land on the number included each month,
+        shared between its websites by their visits. `{"mode": "fixed", "sample": 25}` (or just `{"sample":
+        25}`) records that percent of visits, 1 to
         100. `{"mode": "off"}` records nothing. The page's text is hidden in
         recordings by default; `"mask_text": false` with any choice shows it (form fields are always hidden).
         Once offered (`replay_text_live` in the website's answer), `"page_text"` says it in three choices and
@@ -11169,14 +12196,13 @@ class AsyncAdminClient(AsyncBaseClient):
     ) -> t.GetBrowserHealthResponse:
         """How well each browser and version is measured on a website.
 
-        Browser health, while the platform switch `browser_health` is on (`on` false and nothing else before).
-        For each browser family (iOS browsers apart: they all run on WebKit) and each of its major versions,
-        from the tracking tag's daily totals: visits and form conversions in the last 7 days, the conversion
-        rate against all other browsers on the website and against its own previous 28 days, and `ids_kept`, the
-        share of returning visits that came back with our cookie. A browser is `review` when it converts under
-        60% of the other browsers' rate, or 30% or more below its own past, or its IDs kept fell 30% or more;
-        under 300 visits a week it is `not_enough`, never flagged. `reasons` say why in words. Counts only:
-        nothing about a visitor.
+        Browser health (`on` false and nothing else while it isn't available). For each browser family (iOS
+        browsers apart: they all run on WebKit) and each of its major versions, from the tracking tag's daily
+        totals: visits and form conversions in the last 7 days, the conversion rate against all other browsers
+        on the website and against its own previous 28 days, and `ids_kept`, the share of returning visits that
+        came back with our cookie. A browser is `review` when it converts under 60% of the other browsers' rate,
+        or 30% or more below its own past, or its IDs kept fell 30% or more; under 300 visits a week it is
+        `not_enough`, never flagged. `reasons` say why in words. Counts only: nothing about a visitor.
 
         GET /clients/{client}/tracked-sites/{website}/browsers
         Who can use it: the client's admins, member.
@@ -11307,19 +12333,19 @@ class AsyncAdminClient(AsyncBaseClient):
         cookie, the match is also run as if the cookie were gone, and counted as `right`, `wrong` or `none`
         (found nothing). Over the last `window_days` days, `accuracy` is right / (right + wrong) as the gate
         counts them (null with none), and `enough_data` says there are 50 or more. The gate counts the sample
-        checks plus the confirmed outcomes of the wrong-merge check (`merge_check_on`, platform switch
-        `fp_server_merge`): every device-signal match is followed for `outcome_days` days and counted as `wrong`
-        (the matched browser came back from its own device, or the visitor identified as another known person),
-        `right` (the new device itself identified as the person already identified on the matched browser at
-        match time; after an exact match the two devices' signals are the same, so a sign-in can't show which
-        device it came from and those matches always end `silent`) or `silent` (no evidence). `merges` (overall
-        and per group) shows all three; silent ones are never counted as right (`silent_counts_as_right` false).
-        Once the `server` tier merges, one in `hold_back_every` of its matches stays measured only, so its gate
-        keeps seeing wrong merges. `groups` has one row per tier (`full`: the browser's own signals; `server`:
-        only what the server sees, for browsers that blur their signals such as Safari 26+, Brave and Firefox's
-        privacy mode) and browser family, with its `state`: `measuring` (fewer than `min_checks` checks), `on`,
-        `paused` (accuracy under `min_accuracy`) or `off` (the website's setting), and `merging` (whether such a
-        match is used now). `setting` is the website's `device_matching` (change it with update_tracked_site,
+        checks plus the confirmed outcomes of the wrong-merge check (`merge_check_on`): every device-signal
+        match is followed for `outcome_days` days and counted as `wrong` (the matched browser came back from its
+        own device, or the visitor identified as another known person), `right` (the new device itself
+        identified as the person already identified on the matched browser at match time; after an exact match
+        the two devices' signals are the same, so a sign-in can't show which device it came from and those
+        matches always end `silent`) or `silent` (no evidence). `merges` (overall and per group) shows all
+        three; silent ones are never counted as right (`silent_counts_as_right` false). Once the `server` tier
+        merges, one in `hold_back_every` of its matches stays measured only, so its gate keeps seeing wrong
+        merges. `groups` has one row per tier (`full`: the browser's own signals; `server`: only what the server
+        sees, for browsers that blur their signals such as Safari 26+, Brave and Firefox's privacy mode) and
+        browser family, with its `state`: `measuring` (fewer than `min_checks` checks), `on`, `paused` (accuracy
+        under `min_accuracy`) or `off` (the website's setting), and `merging` (whether such a match is used
+        now). `setting` is the website's `device_matching` (change it with update_tracked_site,
         `settings.attribution.device_matching`); `gate_on` says the platform pauses matching by measured
         accuracy; `server_measure_only` true means the `server` tier is measured only and joins no visits,
         whatever its figure (its state then reads `measuring`), until both `gate_on` and `merge_check_on` are
@@ -11638,12 +12664,12 @@ class AsyncAdminClient(AsyncBaseClient):
     ) -> t.GetLifetimeTouchStatusResponse:
         """Whether the website's purchases get their lifetime first marketing touch, and how far back it reaches.
 
-        Lifetime first marketing touch: once the platform has it on, Attribution's nightly build looks up each
-        purchase's first marketing touch ever seen by the tracking tag (an ad, email or campaign link) and the
-        attribution reports offer the Lifetime (First Marketing Touch) window (`lifetime=true`). Read over the
-        last 30 built days. There is nothing to set per client or website: a first touch is never older than the
-        client's visitor-record retention (`retention_months` in update_attribution_settings), and it is skipped
-        for anonymous purchases and for browsers that said no to ads (or, in strict privacy regions, never said
+        Lifetime first marketing touch: where available, Attribution's nightly build looks up each purchase's
+        first marketing touch ever seen by the tracking tag (an ad, email or campaign link) and the attribution
+        reports offer the Lifetime (First Marketing Touch) window (`lifetime=true`). Read over the last 30 built
+        days. There is nothing to set per client or website: a first touch is never older than the client's
+        visitor-record retention (`retention_months` in update_attribution_settings), and it is skipped for
+        anonymous purchases and for browsers that said no to ads (or, in strict privacy regions, never said
         yes). Organic search, referral and direct first visits are never kept. Days built before it was turned
         on have none. Touch paths are built by Analytics, so the client needs Analytics on.
 
@@ -13143,8 +14169,9 @@ class AsyncAdminClient(AsyncBaseClient):
     ) -> dict[str, Any]:
         """Create a Customer Match audience (emails and phone numbers) in Google Ads.
 
-        Needs write access on the connection. The audience's description ends with "[Metric Sensei]", so
-        deleting the client empties it.
+        Needs `allow_write` on the connection (API and AI apps; the admin page turns on writing for its own
+        Audiences screen instead). The audience's description ends with "[Metric Sensei]", so deleting the
+        client empties it.
 
         POST /clients/{client}/datamanager/{connection}/audiences
         Who can use it: the client's admins.
@@ -13182,7 +14209,7 @@ class AsyncAdminClient(AsyncBaseClient):
         Up to 10,000 people, as `people` (emails, or objects with email/phone, emails/phones) or `csv` text with
         an email and/or phone column (or one email or phone per line). Emails and phones are normalized and
         SHA-256 hashed before they leave Metric Sensei and are never stored. Adding needs the Customer Match
-        terms confirmed as accepted (`set_data_source_customer_match`); both need write access on the
+        terms confirmed as accepted (`set_data_source_customer_match`); both need `allow_write` on the
         connection. `validate_only` has Google check the upload without saving it.
 
         POST /clients/{client}/datamanager/{connection}/audiences/{audience}/members
@@ -13708,9 +14735,9 @@ class AsyncAdminClient(AsyncBaseClient):
         """A Shopify store's signed-in customer matching and cart token.
 
         For a website hosted on a Shopify store. `available` is false for other websites. `shop` is the store,
-        `switch_on` whether the platform has turned these on yet. `shopify_customer_match` and
-        `shopify_cart_token` each give the stored `value` (null means on by default), a `state` (on_default, on,
-        off, waiting, unavailable) and the `label` the admin page shows. Change them with update_tracked_site
+        `switch_on` whether these are available yet. `shopify_customer_match` and `shopify_cart_token` each give
+        the stored `value` (null means on by default), a `state` (on_default, on, off, waiting, unavailable) and
+        the `label` the admin page shows. Change them with update_tracked_site
         (`settings.attribution.shopify_customer_match` and `shopify_cart_token`). AI apps and MCP may only set
         them to false. `policy_line` is the line the merchant adds to the store's privacy policy while either
         setting is on (the same text the Shopify app and the Install tab show).
@@ -13749,7 +14776,7 @@ class AsyncAdminClient(AsyncBaseClient):
         (without the files, which carry the key).
 
         The own-domain install (the page loads the tag from the website itself): `recommended` is `own_domain`
-        while the platform recommends it (`switch_on`), else `id_only`. `tag_file` is the tag's file name under
+        while it is the recommended setup (`switch_on`), else `id_only`. `tag_file` is the tag's file name under
         the path (default `t.js`) and `tag_file_served` the one the snippet uses (a new name only once a check
         fetched it through the installed proxy; `t.js` keeps working). `loader` is `file` (an external script
         tag) or `inline` (a small loader pasted into the page); `own_tag` is the page's snippet for the chosen
@@ -14500,7 +15527,7 @@ class AsyncAdminClient(AsyncBaseClient):
         Send a dashboard (spec v1, saved or not) and what to change in plain words; Claude proposes a changed
         copy, checked like a save, with the tiles it adds, changes, moves and removes. Nothing is saved: save
         the copy with save_dashboard or create_dashboard. Refresh, time zone and branding stay as sent. Client
-        dashboards only; needs the dashboard_refine platform switch. Runs as a job: read the answer with
+        dashboards only; only where refining is available. Runs as a job: read the answer with
         get_dashboard_change (`proposed`, `message`, `spec`, `changes`). Each call is one AI answer billed as AI
         Services tokens, also when the answer is cut off or doesn't check out (called from an AI assistant, in
         addition to the chat's own tokens). The answer is written by AI at the caller's request and can contain
@@ -15506,21 +16533,20 @@ class AsyncAdminClient(AsyncBaseClient):
         `below`, `rises_by` or `falls_by` (a percentage against the previous period, number tiles only),
         `missing`, `off_pace` (an ad budget pacing tile's total, or the row `series` names, ahead, behind or
         over budget; pacing tiles only, no value; changes only when checks on two different data days agree;
-        available while the platform offers it), or `unusual` (the last full day outside the usual range learned
-        from the same weekday in the 8 weeks before; daily only; charts by day, Analytics totals and stored data
-        added up; answers `would_have_fired` for the last 8 weeks when saved; available while the platform
-        offers it). `source_quiet` watches no tile: it tells people when a data source stops bringing new data
-        (`sources` to watch some, hourly or daily; available while the platform offers it). `notify.users` are
-        usernames in the client; `notify.destinations` (client admins only) are Slack or Teams data sources
-        (`{"type": "chat", "data_source_id"}`) or a signed HTTPS webhook through an HTTPS File import data
-        source (`{"type": "https", "data_source_id", "url"}`), or Sensei's own app in Slack or Microsoft Teams:
-        a channel an admin allowed posting in (`{"type": "chat_app", "app": "slack" or "teams", "team",
-        "channel"}`) or the direct messages of a person who joined their account (`"person"`, a username,
-        instead of `channel`), as get_client_chat_apps lists them (available while the platform offers it;
-        margin figures are left out there). `notify.text_users` are people of `notify.users` who also get a
-        text; each gets one only after turning on dashboard texts on their own Profile, which nobody can do for
-        them, and never in their own quiet hours; texts count on the client's Texts line (available while the
-        platform offers it). After 6 failed checks in a row it pauses and emails you.
+        where available), or `unusual` (the last full day outside the usual range learned from the same weekday
+        in the 8 weeks before; daily only; charts by day, Analytics totals and stored data added up; answers
+        `would_have_fired` for the last 8 weeks when saved; where available). `source_quiet` watches no tile: it
+        tells people when a data source stops bringing new data (`sources` to watch some, hourly or daily; where
+        available). `notify.users` are usernames in the client; `notify.destinations` (client admins only) are
+        Slack or Teams data sources (`{"type": "chat", "data_source_id"}`) or a signed HTTPS webhook through an
+        HTTPS File import data source (`{"type": "https", "data_source_id", "url"}`), or Sensei's own app in
+        Slack or Microsoft Teams: a channel an admin allowed posting in (`{"type": "chat_app", "app": "slack" or
+        "teams", "team", "channel"}`) or the direct messages of a person who joined their account (`"person"`, a
+        username, instead of `channel`), as get_client_chat_apps lists them (where available; margin figures are
+        left out there). `notify.text_users` are people of `notify.users` who also get a text; each gets one
+        only after turning on dashboard texts on their own Profile, which nobody can do for them, and never in
+        their own quiet hours; texts count on the client's Texts line (where available). After 6 failed checks
+        in a row it pauses and emails you.
 
         POST /clients/{client}/alerts
         Who can use it: anyone signed in.
@@ -16888,8 +17914,8 @@ class AsyncAdminClient(AsyncBaseClient):
 
         The comments on a report you can open, oldest first: who wrote each (\\"A former member\\" once they
         left), the section it is about, replies, and whether it is resolved. Comments are plain text written by
-        people; they never go into the report's files, emails or public links. Needs comments and sign-off
-        turned on for the platform.
+        people; they never go into the report's files, emails or public links. Needs comments and sign-off to be
+        available.
 
         GET /clients/{client}/reports/{report}/comments
         Who can use it: anyone signed in.
@@ -17781,8 +18807,8 @@ class AsyncAdminClient(AsyncBaseClient):
         address (no parameters; IDs shown as `*`), status, kind, whose it is, usual time, counts, first and last
         seen, pages, browsers and devices. `site_errors`: errors the site's own code reported with the event
         `Site Error` (`message` and `code`). Neither is billed or listed under events. `available` is false
-        until the platform collects them, `tracking` is false when the website's `failed_requests` setting is
-        off. Reads raw events, so it may answer `running` with a `query_id`; ask again.
+        while they aren't collected, `tracking` is false when the website's `failed_requests` setting is off.
+        Reads raw events, so it may answer `running` with a `query_id`; ask again.
 
         GET /clients/{client}/tracked-sites/{website}/analytics/failed-requests
         Who can use it: anyone signed in.
@@ -17823,7 +18849,7 @@ class AsyncAdminClient(AsyncBaseClient):
         and its `fields`: the visits that used the field, the median time in it in seconds, and in how many
         visits it was corrected, showed an error or was the last one. Error and left shares are of the form's
         visits. Fields are known by their name in the page's code; what people type is never collected. Not
-        billed. `available` is false until the platform collects this, `tracking` is false when the website's
+        billed. `available` is false while this isn't collected, `tracking` is false when the website's
         `form_analytics` setting is off. Reads raw events, so it may answer `running` with a `query_id`; ask
         again.
 
@@ -18119,9 +19145,9 @@ class AsyncAdminClient(AsyncBaseClient):
         script in the page itself, and an empty `file` means no script ran for at least half of the wait or the
         browser didn't say), for `cls` the element that moved most. `slow_views` are views over Google's limit
         for a good page (2500 ms, 200 ms, 0.1); a cause's `share` is of the slow views whose cause is known.
-        Elements are known by tag, ID and class, never by their text. Not billed. `available` is false until the
-        platform collects this, `tracking` is false when the website's `vitals` setting is off. Reads raw
-        events, so it may answer `running` with a `query_id`; ask again.
+        Elements are known by tag, ID and class, never by their text. Not billed. `available` is false while
+        this isn't collected, `tracking` is false when the website's `vitals` setting is off. Reads raw events,
+        so it may answer `running` with a `query_id`; ask again.
 
         GET /clients/{client}/tracked-sites/{website}/analytics/vitals-causes
         Who can use it: anyone signed in.
@@ -19791,11 +20817,11 @@ class AsyncAdminClient(AsyncBaseClient):
     ) -> dict[str, Any]:
         """Whether a website's paid click quality is being counted.
 
-        The status row of a website's Install tab. `counting` is `on`, `off` (switched off for the platform),
-        `no_attribution` (the website doesn't run Attribution's tag) or `older_tag` (its tag, `tag_version`, is
-        older than `min_tag_version`). `last_counted` is the newest UTC hour in the last 48 hours with a likely
-        invalid paid click, or null. `help` is the help article's ID. The counts themselves are the Analytics
-        report `paid_click_quality`.
+        The status row of a website's Install tab. `counting` is `on`, `off` (not available), `no_attribution`
+        (the website doesn't run Attribution's tag) or `older_tag` (its tag, `tag_version`, is older than
+        `min_tag_version`). `last_counted` is the newest UTC hour in the last 48 hours with a likely invalid
+        paid click, or null. `help` is the help article's ID. The counts themselves are the Analytics report
+        `paid_click_quality`.
 
         GET /clients/{client}/tracked-sites/{website}/click-quality
         Who can use it: the client's admins.
@@ -19820,17 +20846,17 @@ class AsyncAdminClient(AsyncBaseClient):
     ) -> t.GetTagWidgetsResponse:
         """Which embedded forms and booking widgets the tracking tag counted on a website.
 
-        The list under a website's Attribution › Forms settings. One row per tool the tag counts while the
-        platform switch `tag_widgets` is on (Calendly, Chili Piper, Acuity Scheduling, Typeform, Jotform,
-        Klaviyo sign-up forms): `detected` is true when a booking, response or sign-up from it was counted in
-        the last 35 UTC days, `last_seen` the newest UTC day with one (null when none), `events_7d` how many
-        were counted in the last 7 UTC days, today included (counts are up to an hour behind). A widget on a
-        page that nobody used is not recorded, so it shows as not detected. `state` is `off` (the platform
-        switch), `no_attribution` (the website doesn't run Attribution's tag), `setting_off` (the website's
-        "Count form submits" or "Count embedded forms and booking widgets" setting is off; `count_submits` and
-        `count_widgets` say which), `unknown` (the counts couldn't be read; `note` says why), `nothing_yet` or
-        `counting`. Read-only: counts only, nothing about a visitor. `help` is the help article's ID.
-        `pass_campaign` says whether the campaign goes into Calendly and Typeform.
+        The list under a website's Attribution › Forms settings. One row per tool the tag counts while widget
+        counting is available (Calendly, Chili Piper, Acuity Scheduling, Typeform, Jotform, Klaviyo sign-up
+        forms): `detected` is true when a booking, response or sign-up from it was counted in the last 35 UTC
+        days, `last_seen` the newest UTC day with one (null when none), `events_7d` how many were counted in the
+        last 7 UTC days, today included (counts are up to an hour behind). A widget on a page that nobody used
+        is not recorded, so it shows as not detected. `state` is `off` (not available), `no_attribution` (the
+        website doesn't run Attribution's tag), `setting_off` (the website's "Count form submits" or "Count
+        embedded forms and booking widgets" setting is off; `count_submits` and `count_widgets` say which),
+        `unknown` (the counts couldn't be read; `note` says why), `nothing_yet` or `counting`. Read-only: counts
+        only, nothing about a visitor. `help` is the help article's ID. `pass_campaign` says whether the
+        campaign goes into Calendly and Typeform.
 
         GET /clients/{client}/tracked-sites/{website}/widgets
         Who can use it: the client's admins.
@@ -19855,16 +20881,16 @@ class AsyncAdminClient(AsyncBaseClient):
     ) -> t.GetFillStatusResponse:
         """Which kinds of extra form fill the tracking tag did on a website.
 
-        The card under a website's Attribution > Forms settings. One row per kind of fill the tag does while the
-        platform switch `tag_fill_fields` is on: fields named `ms_...`, `[ms_...]` placeholders, landing page
-        group, the visitor's address into a field named `ms_ip`, `data-ms-src` frames and Typeform hidden
-        fields. `seen` is true when the tag reported the kind in the last 35 UTC days, `last_seen` the newest
-        UTC day (null when none), `events_7d` a rough count for the last 7 UTC days. The tag reports on calls it
-        already makes (the start of a visit, and when a form is sent), so `seen` false means "not reported", not
-        "broken", and the counts are approximate. `state` is `off` (the platform switch), `no_attribution` (the
-        website doesn't run Attribution's tag), `setting_off` (the website's "Fill form fields" setting is off;
-        `fill_setting` says so), `unknown` (the counts couldn't be read; `note` says why), `nothing_yet` or
-        `counting`. Read-only: counts only, no values, nothing about a visitor. `help` is the help article's ID.
+        The card under a website's Attribution > Forms settings. One row per kind of fill the tag does while
+        filling is available: fields named `ms_...`, `[ms_...]` placeholders, landing page group, the visitor's
+        address into a field named `ms_ip`, `data-ms-src` frames and Typeform hidden fields. `seen` is true when
+        the tag reported the kind in the last 35 UTC days, `last_seen` the newest UTC day (null when none),
+        `events_7d` a rough count for the last 7 UTC days. The tag reports on calls it already makes (the start
+        of a visit, and when a form is sent), so `seen` false means "not reported", not "broken", and the counts
+        are approximate. `state` is `off` (not available), `no_attribution` (the website doesn't run
+        Attribution's tag), `setting_off` (the website's "Fill form fields" setting is off; `fill_setting` says
+        so), `unknown` (the counts couldn't be read; `note` says why), `nothing_yet` or `counting`. Read-only:
+        counts only, no values, nothing about a visitor. `help` is the help article's ID.
 
         GET /clients/{client}/tracked-sites/{website}/fill
         Who can use it: the client's admins.
@@ -19892,11 +20918,11 @@ class AsyncAdminClient(AsyncBaseClient):
         The tag data warnings of one website. Every hour Analytics compares each signal (`tag_visits`: visits
         the page tag sent, `pixel_visits`: visits the Shopify pixel sent, `recordings`, `clicks`: heatmap
         clicks) with the website's own last 7 days and flags one that stopped. Only flagged signals are listed,
-        and only while `tag_warnings` is `live` (`off`: the platform switch is off; `quiet`: the check only logs
-        what it would flag). Each flag has a `cause` (`pixel_only`: the page tag is missing but the Shopify
-        pixel still sends visits; `pixel_gone`, `no_recordings`, `no_clicks`), `what` happened and the `fix` in
-        plain words, `since` when it began, `usual_a_day` the usual number, and `muted_until` when a person
-        muted it. Read-only: counts only, nothing about a visitor.
+        and only while `tag_warnings` is `live` (`off`: not available; `quiet`: the check only logs what it
+        would flag). Each flag has a `cause` (`pixel_only`: the page tag is missing but the Shopify pixel still
+        sends visits; `pixel_gone`, `no_recordings`, `no_clicks`), `what` happened and the `fix` in plain words,
+        `since` when it began, `usual_a_day` the usual number, and `muted_until` when a person muted it.
+        Read-only: counts only, nothing about a visitor.
 
         GET /clients/{client}/tracked-sites/{website}/tag-signals
         Who can use it: the client's admins.
@@ -20567,6 +21593,64 @@ class AsyncAdminClient(AsyncBaseClient):
             path={'client': client, 'website': website},
             body={'messages': messages}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    async def get_analytics_ai_activity(
+        self,
+        client: t.ClientId,
+        website: str,
+        *,
+        range: str | NotGiven = NOT_GIVEN,
+        start: str | NotGiven = NOT_GIVEN,
+        end: str | NotGiven = NOT_GIVEN,
+        compare: Literal['none', 'previous', 'year', 'custom'] | NotGiven = NOT_GIVEN,
+        compare_start: str | NotGiven = NOT_GIVEN,
+        compare_end: str | NotGiven = NOT_GIVEN,
+        match_weekday: Literal['0', '1'] | NotGiven = NOT_GIVEN,
+        bots: Literal['counted'] | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """See what AI companies do with a website.
+
+        One row per AI company: the visits it sent (from the tracking tag) with the purchases and revenue
+        credited to them, the pages it read to answer somebody and the ones it crawled (from server logs, or
+        from the WordPress plugin), with the pages AI reads most and the ones it asked for that don't exist. The
+        three are different things and are never added together. Purchases are a share of the website's own
+        orders. `null` means a number can't be seen, which isn't zero, and `can_show` says why.
+
+        GET /clients/{client}/tracked-sites/{website}/analytics/ai-activity
+        Who can use it: anyone signed in.
+
+        Args:
+            website: The website's ID (MS-XXXXXXXX), from List a client's websites with Analytics on.
+            range: The date range: today, yesterday, this_week, last_week, last_7_days, last_14_days,
+                last_28_days (default), last_30_days, last_90_days, this_month, last_month, this_quarter,
+                last_quarter, this_year, last_year, last_12_months, all_time (from the website's first
+                tracked day; daily totals are kept for the life of the website) or custom (with start and
+                end). Whole days; 'last N days' ends yesterday.
+            start: With range custom: the first day, yyyy-mm-dd.
+            end: With range custom: the last day, yyyy-mm-dd.
+            compare: Compare with another period: none (default; the overview defaults to previous),
+                previous (the period just before, of the same length; this_month/quarter/year compare the
+                same days of the one before, last_month/quarter/year the whole one before), year (the same
+                dates a year earlier) or custom (with compare_start and compare_end). The answer then adds
+                compare_period, previous and change (percent) on its totals and on each row.
+            compare_start: With compare custom: the first compared day, yyyy-mm-dd.
+            compare_end: With compare custom: the last compared day, yyyy-mm-dd.
+            match_weekday: 1 to line compared days up by day of the week (previous: whole weeks back;
+                year: 52 weeks back).
+            bots: `counted` also counts suspected bot visits, in every number of the answer: ask for it
+                when you compare two answers, because the newest two days aren't checked for suspected bots
+                yet. When the answer's own two periods aren't checked alike, its `change` already counts
+                them in both (`suspected_bots.note` says so).
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/tracked-sites/{website}/analytics/ai-activity',
+            path={'client': client, 'website': website},
+            query={'range': range, 'start': start, 'end': end, 'compare': compare, 'compare_start': compare_start, 'compare_end': compare_end, 'match_weekday': match_weekday, 'bots': bots, 'fields': fields},
         ))
 
     async def get_analytics_crawlers(
@@ -21455,9 +22539,9 @@ class AsyncAdminClient(AsyncBaseClient):
         null); `claimed=false` skips the platform's reads. `orders` rows also carry `segment` and `match`
         (strong, soft or unknown). `model_comparison` takes `models`: up to three models, comma separated, to
         show only those (default: the six click models). They take `model` (last, last_non_direct (default),
-        first, linear, position, time_decay; where the platform has them on: data_driven (attribution reports
-        and ad_performance): credit by each source's removal effect over the converting paths, like linear below
-        100 conversions and then `data_driven_fallback`; clicks_views (attribution_models, model_comparison,
+        first, linear, position, time_decay; where available: data_driven (attribution reports and
+        ad_performance): credit by each source's removal effect over the converting paths, like linear below 100
+        conversions and then `data_driven_fallback`; clicks_views (attribution_models, model_comparison,
         attribution_channels): last non-direct plus, by channel, the networks' view-through conversions moved
         from Direct and Organic, shared by their claims and at most half, with `views` and `modeled`),
         `calibrate` (attribution_models by channel, last_non_direct, 30 days, purchases: each channel where only
@@ -21492,53 +22576,52 @@ class AsyncAdminClient(AsyncBaseClient):
         bands of estimated spend in the next 12 months, BG/NBD and Gamma-Gamma or a rough cohort estimate, named
         in `model` and `model_label` with `model_reason` for the fallback; `state` is ready, no_customers,
         not_enough_data, too_large or too_slow, with `reason` when it isn't ready; bands and totals only; 404
-        `not_available` until the platform switch `audience_sync` is on), `customer_cohorts`, `customer_value`
-        and `customer_segments` (every customer of the client across all the data sources you can read, one
-        person counted once, over all stored orders whatever the dates: by first-order month, `m0` to `m23` per
-        month since, with `by` returning (default, percent who ordered), revenue or value (average per customer)
-        and `months` 3 to 24; by the sales channel of the first order, with `value_90` and `value_365` only from
-        customers whose 90 or 365 days are over; and in the groups of `rfm_groups`; `currency` picks the money
-        among `currencies`, amounts are never converted), `customer_lifetime` (what customers have spent since
-        their first order, net of refunds, not profit and not a prediction: customers, `repeat_rate`,
-        `average_orders`, and `value_30` to `value_365` only from customers whose days are over; `by` month
-        (default), network or campaign, `months` 3 to 24; by network also `ad_spend`, `cost_per_customer` and
-        `payback_days` on revenue, or `payback_note` saying why they are empty; `older` marks months that may
-        hold returning customers; marketplace buyers are left out, `left_out` says how many orders; 404
-        `not_available` until the platform switch `customer_lifetime` is on; while it is on, `customer_cohorts`
-        and `customer_value` leave marketplace buyers out too and `customer_value` has `value_180`). Outside the
-        admin page and while that switch is on, these four leave out groups of fewer than 5 customers (some
-        numbers are then null) and cover the same customers: first orders of the last 24 full months, this month
-        left out, in one currency; `customer_cohorts` then answers `by` returning only (400 otherwise), and
-        `customer_segments` gives last orders by month. A 503 `not_ready` means the customers are still being
-        counted: send the same request again in a few seconds. `stock_cover` (days of stock left at the current
-        sales rate), `subscriptions` (the store's subscription orders only: subscribers, new, lost and churn by
-        month), `profitability` (by day: net sales, cost of goods from real item costs, gross margin and its
-        rate, CM1 (`margin`: after shipping, payment fees, handling and other costs), CM2
-        (`contribution_margin`: after ad spend, when an ad account is linked), net profit after monthly
-        expenses, and `cost_coverage`, the share of units sold that had a real cost; the rest use the
-        `cogs_percent`), `product_profitability` (units, sales, cost of goods, gross margin, margin rate and
-        margin per unit; `by` is product (default), variant, sku, vendor, product_type, channel or country;
-        `sort` is gross_margin (default), sales, units or margin_rate, lowest rate first), `gross_margin_weekly`
-        (one row per Monday-to-Sunday week with the change from the week before, and `movers`: the products
-        whose gross margin moved most between the last two weeks), `cac_payback` (what a new customer cost each
-        month and when they paid it back with gross margin; needs a linked ad account) and `order_classes`
-        (orders and net sales per order class: D2C, wholesale, point of sale, marketplace, staff, test, left
-        out, by the website's `order_rules`; every other store report counts only the classes those rules count,
-        D2C by default), `sales_channels` (net sales, orders and units per sales channel and B2B / B2C /
-        Marketplace across every sales source, each linked sale counted once from its record of sale; see Linked
-        orders), `discounts` (from stored Shopify, WooCommerce, Target+ and Amazon orders; `by` is code
-        (default), channel, segment or product: orders, revenue, discount given, average order, discount rate,
-        new and returning customers; an order with several codes shows under each code but is counted once in
-        `totals`; an Amazon amount Amazon didn't give is `null`, never 0, and Amazon promotions show by ID
-        because Amazon gives no name; Walmart's order data has no discount or promotion amount, so Walmart is
-        not included). From Meta Ads: `creative_analytics` (each ad's spend and results beside the credit our
-        own multi-touch model gives it; takes `model` and `window`). From HubSpot or Salesforce: `lead_quality`
-        (leads by source: qualified, won, amount won) and, from HubSpot, Salesforce or NetSuite, `lead_delivery`
-        (the website's form submits matched with the CRM's people by hashed email or phone: delivered, missing,
-        waiting for the next import, repeat submits, spam (sent too fast for a person, or by a bot: counted,
-        never matched), how often each form caught a contact and a visitor ID, and the CRM's records of the
-        period with no source). `metrics_explorer` shows which daily numbers move together (`q` narrows it); a
-        hint, never proof.
+        `not_available` while it isn't available), `customer_cohorts`, `customer_value` and `customer_segments`
+        (every customer of the client across all the data sources you can read, one person counted once, over
+        all stored orders whatever the dates: by first-order month, `m0` to `m23` per month since, with `by`
+        returning (default, percent who ordered), revenue or value (average per customer) and `months` 3 to 24;
+        by the sales channel of the first order, with `value_90` and `value_365` only from customers whose 90 or
+        365 days are over; and in the groups of `rfm_groups`; `currency` picks the money among `currencies`,
+        amounts are never converted), `customer_lifetime` (what customers have spent since their first order,
+        net of refunds, not profit and not a prediction: customers, `repeat_rate`, `average_orders`, and
+        `value_30` to `value_365` only from customers whose days are over; `by` month (default), network or
+        campaign, `months` 3 to 24; by network also `ad_spend`, `cost_per_customer` and `payback_days` on
+        revenue, or `payback_note` saying why they are empty; `older` marks months that may hold returning
+        customers; marketplace buyers are left out, `left_out` says how many orders; 404 `not_available` while
+        it isn't available; while it is on, `customer_cohorts` and `customer_value` leave marketplace buyers out
+        too and `customer_value` has `value_180`). Outside the admin page and while that switch is on, these
+        four leave out groups of fewer than 5 customers (some numbers are then null) and cover the same
+        customers: first orders of the last 24 full months, this month left out, in one currency;
+        `customer_cohorts` then answers `by` returning only (400 otherwise), and `customer_segments` gives last
+        orders by month. A 503 `not_ready` means the customers are still being counted: send the same request
+        again in a few seconds. `stock_cover` (days of stock left at the current sales rate), `subscriptions`
+        (the store's subscription orders only: subscribers, new, lost and churn by month), `profitability` (by
+        day: net sales, cost of goods from real item costs, gross margin and its rate, CM1 (`margin`: after
+        shipping, payment fees, handling and other costs), CM2 (`contribution_margin`: after ad spend, when an
+        ad account is linked), net profit after monthly expenses, and `cost_coverage`, the share of units sold
+        that had a real cost; the rest use the `cogs_percent`), `product_profitability` (units, sales, cost of
+        goods, gross margin, margin rate and margin per unit; `by` is product (default), variant, sku, vendor,
+        product_type, channel or country; `sort` is gross_margin (default), sales, units or margin_rate, lowest
+        rate first), `gross_margin_weekly` (one row per Monday-to-Sunday week with the change from the week
+        before, and `movers`: the products whose gross margin moved most between the last two weeks),
+        `cac_payback` (what a new customer cost each month and when they paid it back with gross margin; needs a
+        linked ad account) and `order_classes` (orders and net sales per order class: D2C, wholesale, point of
+        sale, marketplace, staff, test, left out, by the website's `order_rules`; every other store report
+        counts only the classes those rules count, D2C by default), `sales_channels` (net sales, orders and
+        units per sales channel and B2B / B2C / Marketplace across every sales source, each linked sale counted
+        once from its record of sale; see Linked orders), `discounts` (from stored Shopify, WooCommerce, Target+
+        and Amazon orders; `by` is code (default), channel, segment or product: orders, revenue, discount given,
+        average order, discount rate, new and returning customers; an order with several codes shows under each
+        code but is counted once in `totals`; an Amazon amount Amazon didn't give is `null`, never 0, and Amazon
+        promotions show by ID because Amazon gives no name; Walmart's order data has no discount or promotion
+        amount, so Walmart is not included). From Meta Ads: `creative_analytics` (each ad's spend and results
+        beside the credit our own multi-touch model gives it; takes `model` and `window`). From HubSpot or
+        Salesforce: `lead_quality` (leads by source: qualified, won, amount won) and, from HubSpot, Salesforce
+        or NetSuite, `lead_delivery` (the website's form submits matched with the CRM's people by hashed email
+        or phone: delivered, missing, waiting for the next import, repeat submits, spam (sent too fast for a
+        person, or by a bot: counted, never matched), how often each form caught a contact and a visitor ID, and
+        the CRM's records of the period with no source). `metrics_explorer` shows which daily numbers move
+        together (`q` narrows it); a hint, never proof.
 
         Insight reports, in the same shape. Read from the totals (instant): `row_trends` (the busiest rows day
         by day with `series` and a trend; `by` is channel (default), source_medium, campaign, entry_page, page,
@@ -21620,7 +22703,7 @@ class AsyncAdminClient(AsyncBaseClient):
         likely invalid; "(other)" is its own row and the per-reason columns leave it out; `state` is ok,
         no_paid_clicks, older_tag or no_attribution; `partial` true when part couldn't be read; `network` keeps
         one network, `export` full or google_claim adds `export` with the CSV (Google rows one per campaign and
-        UTC day); answers 404 `not_available` while the platform switch is off).
+        UTC day); answers 404 `not_available` while it isn't available).
 
         Two reports are the whole client's, not one website's, read from the warehouse with your own access:
         `list_growth` (each Klaviyo list or segment and each Mailchimp audience: `size_start` and `size` on the
@@ -21701,7 +22784,7 @@ class AsyncAdminClient(AsyncBaseClient):
                 answer for.
             event: hourly: only this event's count per hour.
             model: Multi-touch reports: last, last_non_direct, first, linear, position or time_decay;
-                data_driven and clicks_views where the platform has them on and the report credits them.
+                data_driven and clicks_views where available and the report credits them.
             window: Multi-touch reports: 1, 7, 14, 30, 60 or 90 days.
             channel_windows: Multi-touch reports: send 1 to give each channel its own lookback (the tag
                 rules' channel_windows) instead of window; needs the Lookback per channel switch.
@@ -27445,7 +28528,8 @@ class AsyncAdminClient(AsyncBaseClient):
         Nothing spends until you turn it on in the network; Ad Planner never turns a campaign on. Meta ads need
         `page_id`, the Facebook Page they run from; LinkedIn, Pinterest, Reddit and Snapchat create the campaign
         and its ad group only (add the ads in the network) and need a data source connected with paused drafts
-        allowed. The ad account must be one you can reach through the client's data sources (`400
+        allowed. The ad account's connection needs `allow_write` (the admin page turns on writing for Ad Planner
+        instead). The ad account must be one you can reach through the client's data sources (`400
         unknown_account`) and use the suggestion's currency (`400 currency_mismatch`); a daily budget above
         100,000 is refused as a typo. While a send of the same suggestion is under way a second one answers `409
         sending`.
@@ -27762,11 +28846,15 @@ class AsyncAdminClient(AsyncBaseClient):
         self,
         client: t.ClientId,
         *,
+        search: str | NotGiven = NOT_GIVEN,
         status: Literal['stocked_out', 'reorder_now', 'reorder_soon', 'unknown', 'ok', 'overstock', 'slow', 'no_sales'] | NotGiven = NOT_GIVEN,
         source: str | NotGiven = NOT_GIVEN,
         limit: int | NotGiven = NOT_GIVEN,
         offset: int | NotGiven = NOT_GIVEN,
-        format: Literal['json', 'csv'] | NotGiven = NOT_GIVEN,
+        format: Literal['json', 'csv', 'list_csv'] | NotGiven = NOT_GIVEN,
+        order_by: Literal['title', 'sku', 'on_hand', 'velocity', 'days_of_stock', 'stockout_date', 'reorder_point', 'reorder_qty', 'revenue_at_risk', 'status'] | NotGiven = NOT_GIVEN,
+        dir: Literal['asc', 'desc'] | NotGiven = NOT_GIVEN,
+        part: int | NotGiven = NOT_GIVEN,
         fields: str | NotGiven = NOT_GIVEN,
     ) -> dict[str, Any]:
         """Get the stock outlook.
@@ -27782,20 +28870,27 @@ class AsyncAdminClient(AsyncBaseClient):
         systems stock is counted from, `automatic` when picked automatically), `history_from` and
         `history_short` (a product with under 28 days of stock history can't leave days out of stock out of its
         rate) and `state`: ok, empty (nothing worked out yet), importing or error (with a `message`). With
-        `format=csv` the answer is the whole reorder worksheet: `file_name`, `csv`, `tsv` and `rows`. Units
-        already on order aren't known: take them off the reorder quantity. Prices and sales at risk are selling
-        prices, never margin, so everyone with a role in the client may read it; a row shows only to a caller
-        who may read every data source it was worked out from.
+        `format=csv` the answer is the whole reorder worksheet: `file_name`, `csv`, `tsv` and `rows`; with
+        `format=list_csv` it is the list itself: `file_name`, `csv`, `rows`, `part` and `parts`. Units already
+        on order aren't known: take them off the reorder quantity. Prices and sales at risk are selling prices,
+        never margin, so everyone with a role in the client may read it; a row shows only to a caller who may
+        read every data source it was worked out from.
 
         GET /clients/{client}/products/stock
         Who can use it: anyone signed in.
 
         Args:
+            search: Words in the title, the SKU or the ID.
             status: Only this status.
             source: Only products worked out from this data source (its ID).
             limit: At most this many (1-500, default 200).
             offset: Rows to skip, for the next page.
-            format: csv: the reorder worksheet as CSV text.
+            format: csv: the reorder worksheet as CSV text. list_csv: every product the filters match,
+                in the order asked for.
+            order_by: Sort by this column instead of most urgent first. Rows without a value come last.
+            dir: asc (default) or desc, with `order_by`.
+            part: With `format=list_csv`: which part of the file (10,000 rows each; the answer's `parts`
+                says how many).
             fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
                 it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
         """
@@ -27803,7 +28898,766 @@ class AsyncAdminClient(AsyncBaseClient):
             'GET',
             '/clients/{client}/products/stock',
             path={'client': client},
-            query={'status': status, 'source': source, 'limit': limit, 'offset': offset, 'format': format, 'fields': fields},
+            query={'search': search, 'status': status, 'source': source, 'limit': limit, 'offset': offset, 'format': format, 'order_by': order_by, 'dir': dir, 'part': part, 'fields': fields},
+        ))
+
+    async def list_store_custom_fields(
+        self,
+        client: t.ClientId,
+        *,
+        connection: str | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """List the custom fields of the client's store.
+
+        The custom fields (metafields) that the client's Shopify store has for products, read from the store
+        now: `field` is the name to use in `prepare_store_change`, `picked` says whether it is edited in Product
+        Manager, `choices` the values it is limited to, and `why` why one can't be edited. For the client's
+        admins and people who can edit every feed.
+
+        GET /clients/{client}/products/store-fields
+        Who can use it: anyone signed in.
+
+        Args:
+            connection: The store, when the client has several.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/products/store-fields',
+            path={'client': client},
+            query={'connection': connection, 'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_store_custom_fields(
+        self,
+        client: t.ClientId,
+        *,
+        connection: str | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[Any]:
+        """Every item of list_store_custom_fields, fetching page after page (List the custom fields of the client's
+        store).
+
+        GET /clients/{client}/products/store-fields
+
+        Args:
+            connection: The store, when the client has several.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_store_custom_fields, None, {
+            'client': client,
+            'connection': connection,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    async def pick_store_custom_fields(
+        self,
+        client: t.ClientId,
+        *,
+        fields: list[str],
+        connection: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Pick the custom fields to edit.
+
+        Sets which custom fields of the client's store can be edited in Product Manager, at most 50. The list
+        replaces the one before. Nothing changes in the store. For the client's admins.
+
+        PUT /clients/{client}/products/store-fields
+        Who can use it: anyone signed in.
+
+        Args:
+            fields: Every `field` to edit, from `list_store_custom_fields`.
+            connection: The store, when the client has several.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'PUT',
+            '/clients/{client}/products/store-fields',
+            path={'client': client},
+            body={'fields': fields, 'connection': connection}, has_body=True,
+        ))
+
+    async def search_store_categories(
+        self,
+        client: t.ClientId,
+        *,
+        search: str,
+        connection: str | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Find a product category of the store.
+
+        Shopify's product categories that fit a few words, read from the client's store now: at most 20, each
+        with its `id` and full `name`. Use either for the `category` field in `prepare_store_change`. For the
+        client's admins and people who can edit every feed.
+
+        GET /clients/{client}/products/store-categories
+        Who can use it: anyone signed in.
+
+        Args:
+            search: At least two letters, like shirts.
+            connection: The store, when the client has several.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/products/store-categories',
+            path={'client': client},
+            query={'search': search, 'connection': connection, 'fields': fields},
+        ))
+
+    async def list_store_changes(
+        self,
+        client: t.ClientId,
+        *,
+        before: str | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """List changes to the client's store.
+
+        Changes to products in the client's own Shopify or WooCommerce store that were prepared or sent from
+        Product Manager in 90 days, newest first (`items`). `next` goes in `before` for older ones. `stores` are
+        the client's stores and `kinds` says of each what can be changed there. `customs` are each store's
+        custom fields that can be edited here. `live` false means Test mode: nothing is written to the store.
+        For the client's admins and people who can edit every feed.
+
+        GET /clients/{client}/products/store-changes
+        Who can use it: anyone signed in.
+
+        Args:
+            before: `next` of the answer before.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/products/store-changes',
+            path={'client': client},
+            query={'before': before, 'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_store_changes(
+        self,
+        client: t.ClientId,
+        *,
+        before: str | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[Any]:
+        """Every item of list_store_changes, fetching page after page (List changes to the client's store).
+
+        GET /clients/{client}/products/store-changes
+
+        Args:
+            before: `next` of the answer before.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_store_changes, None, {
+            'client': client,
+            'before': before,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    async def prepare_store_change(
+        self,
+        client: t.ClientId,
+        *,
+        keys: list[str] | NotGiven = NOT_GIVEN,
+        ops: list[t.PrepareStoreChangeOpsItem] | NotGiven = NOT_GIVEN,
+        name: str | NotGiven = NOT_GIVEN,
+        data: str | NotGiven = NOT_GIVEN,
+        sheet: str | NotGiven = NOT_GIVEN,
+        columns: dict[str, str] | NotGiven = NOT_GIVEN,
+        create: bool | NotGiven = NOT_GIVEN,
+        new: list[t.PrepareStoreChangeNewItem] | NotGiven = NOT_GIVEN,
+        connection: str | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Prepare a change to products in the client's store.
+
+        Prepares a change; **nothing is sent to the store**. An admin of the client sends it on the Product
+        Manager page. Name the products with `keys` (from Product Manager's product list) and what to do with
+        `ops`, send a spreadsheet with `name` and `data`, or describe products to create with `new` (always as
+        drafts, on no sales channel). The answer has the change's `id`, its `state` and `left`: while `state` is
+        `checking`, call `check_store_change` until it is `ready`, then read it with `get_store_change`.
+
+        POST /clients/{client}/products/store-changes
+        Who can use it: anyone signed in.
+
+        Args:
+            keys: The products, at most 1,000. A price, SKU or barcode changes on these variations only;
+                anything else on their whole product.
+            ops: What to change, one after the other.
+            name: The spreadsheet's file name (.csv, .tsv, .xlsx or .xls).
+            data: The spreadsheet as base64, at most 4 MB. Rows find their product by SKU; an empty cell
+                changes nothing and `(empty)` clears a field.
+            sheet: The sheet of a workbook (default: the first).
+            columns: What each column is: a field above, or `match` for the SKU that finds the product.
+                Left out: by the columns' names. With `create`: title, group (rows of one product),
+                description, vendor, product_type, tags, seo_title, seo_description, price,
+                compare_at_price, sku, barcode, option1 to option3 with option1_name to option3_name, image
+                and image_alt.
+            create: The spreadsheet has new products to create, a row for each variation, at most 100
+                products. Products with an SKU the store has already are left out.
+            new: Products to create in a Shopify store, at most 100. Each is refused when the store has
+                one of its SKUs already.
+            connection: The store, when the client has several: one of `stores` from
+                `list_store_changes`.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', await self._call(
+            'POST',
+            '/clients/{client}/products/store-changes',
+            path={'client': client},
+            body={'keys': keys, 'ops': ops, 'name': name, 'data': data, 'sheet': sheet, 'columns': columns, 'create': create, 'new': new, 'connection': connection}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    async def get_store_change(
+        self,
+        client: t.ClientId,
+        change: str,
+        *,
+        state: Literal['new', 'ready', 'tested', 'sending', 'sent', 'same', 'conflict', 'failed', 'unclear', 'refused', 'gone'] | NotGiven = NOT_GIVEN,
+        search: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        offset: int | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Get a change to the client's store.
+
+        One change with a page of its products (`items`, `total`): each value as the store had it (`from`) and
+        as it will be or was set (`to`), and `why` a product can't be changed. `needs` counts the products that
+        wait for an admin's tick: `steep` (a price that moves over 50%), `off_sale` (set to draft), `on_sale` (a
+        draft made active), `codes` (an SKU or barcode still in use) and `barcode` (a new product's barcode that
+        another product has). A product to create has `wanted` in place of values, and `store_id` once the store
+        has it.
+
+        GET /clients/{client}/products/store-changes/{change}
+        Who can use it: anyone signed in.
+
+        Args:
+            change: The change's ID, from list_store_changes.
+            state: Only products in this state.
+            search: Part of a product's title or ID.
+            limit: At most this many products (1-200, default 50).
+            offset: Products to skip, for the next page.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/products/store-changes/{change}',
+            path={'client': client, 'change': change},
+            query={'state': state, 'search': search, 'limit': limit, 'offset': offset, 'fields': fields},
+        ))
+
+    async def check_store_change(
+        self,
+        client: t.ClientId,
+        change: str,
+        *,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Read a change's next products from the store.
+
+        Reads the next few products of a prepared change from the store and works out their old and new values.
+        Call it again until `left` is 0. It changes nothing in the store.
+
+        POST /clients/{client}/products/store-changes/{change}/check
+        Who can use it: anyone signed in.
+
+        Args:
+            change: The change's ID, from list_store_changes.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', await self._call(
+            'POST',
+            '/clients/{client}/products/store-changes/{change}/check',
+            path={'client': client, 'change': change},
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    async def get_stock_locations(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
+        """Get the stock locations and selling accounts.
+
+        Product Manager's stock locations and where stock comes from. `places`: every warehouse and store the
+        client's systems list, with `counts` (its stock may be used), `state` (ok, gone: closed or no longer
+        listed, no_trusted: in several systems and none chosen, disconnected, not_read), `members` (the systems
+        it is in; `trusted` is the one whose stock is read), `groups` and `used_by`. `same`: pairs that look
+        like one building in two systems. `groups`: locations added together under a name. `systems` and
+        `sources`: the systems stock, prices and tracking numbers can come from and the client's choice (empty:
+        the same as the product source; `choose_again` names those whose system is gone). `accounts`: each
+        selling account's own sources, its `choice` (way combined or mapped, places in shipping order, map,
+        safety, share, cap, stop_at), the channel's own `channel_places`, whether it may be mapped, its `state`
+        (ready, held, partly: some of its locations are held, none: it has no locations, so its count is the one
+        of `source`; setup: none yet, and its marketplace needs one of its own locations chosen), why it is
+        `held`, and `price_held` when its price source is gone. `label` is a location's or account's name made
+        different from another's of the same name; `removable` says a location can be removed; `rev` goes back
+        with a save. `attention`: what needs a person. Each of `systems` also says when its stock was last read
+        whole (`read_at`), `why` a later read was not used, `lost` (how many products that read would have left
+        without stock; an admin can use it with Choose where stock, prices and tracking come from), and how many
+        items match no single product (`unmatched`) or are there twice (`several`). `no_id`: marketplaces that
+        can't be set up yet because the account's own ID isn't known. Nothing is sent to a marketplace from
+        here. Refused (403) for a caller who may not read every system the locations come from.
+
+        GET /clients/{client}/products/stock/locations
+        Who can use it: anyone signed in.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/products/stock/locations',
+            path={'client': client},
+            query={'fields': fields},
+        ))
+
+    async def save_stock_locations(
+        self,
+        client: t.ClientId,
+        *,
+        places: list[dict[str, Any]],
+        apply: bool | NotGiven = NOT_GIVEN,
+        extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Change stock locations.
+
+        Admins only. Renames locations, ticks which count and chooses the system to trust. When the change moves
+        what selling accounts are told, the answer is `saved: false` with their names in `accounts`, and in
+        `held` those whose counts would be held because a location they use stops counting, until it is sent
+        again with `apply: true`. Answers the locations like Get the stock locations.
+
+        PUT /clients/{client}/products/stock/locations
+        Who can use it: anyone signed in.
+
+        Args:
+            places: Each location to change: id, the rev it was read with, and any of name, counts (true
+                or false) and trusted (one of its members' keys).
+            apply: true to save a change that moves selling accounts' counts. Without it the answer
+                names those accounts and nothing is saved.
+            extra: Further fields for the body.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'PUT',
+            '/clients/{client}/products/stock/locations',
+            path={'client': client},
+            body={'places': places, 'apply': apply}, has_body=True,
+            extra=extra,
+        ))
+
+    async def join_stock_locations(
+        self,
+        client: t.ClientId,
+        *,
+        places: list[str],
+        trusted: str,
+        name: str | NotGiven = NOT_GIVEN,
+        apply: bool | NotGiven = NOT_GIVEN,
+        extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Mark stock locations as one building.
+
+        Admins only. For a building listed in several systems, so its stock is counted once: the first location
+        keeps its groups and accounts, the others must be in none. When the change moves what selling accounts
+        are told, the answer is `saved: false` with their names in `accounts` until it is sent again with
+        `apply: true`.
+
+        POST /clients/{client}/products/stock/locations/join
+        Who can use it: anyone signed in.
+
+        Args:
+            places: The locations, the one to keep first.
+            trusted: The key of the member whose stock is used.
+            name: A new name; the first location's by default.
+            apply: true to save a change that moves selling accounts' counts. Without it the answer
+                names those accounts and nothing is saved.
+            extra: Further fields for the body.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', await self._call(
+            'POST',
+            '/clients/{client}/products/stock/locations/join',
+            path={'client': client},
+            body={'places': places, 'trusted': trusted, 'name': name, 'apply': apply}, has_body=True,
+            extra=extra,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    async def split_stock_location(
+        self,
+        client: t.ClientId,
+        location: str,
+        *,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Split a stock location by system.
+
+        Admins only. Undoes Mark stock locations as one building: the trusted system's location stays, the
+        others come back on their own, not ticked.
+
+        POST /clients/{client}/products/stock/locations/{location}/split
+        Who can use it: anyone signed in.
+
+        Args:
+            location: A stock location's ID, from Get the stock locations.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', await self._call(
+            'POST',
+            '/clients/{client}/products/stock/locations/{location}/split',
+            path={'client': client, 'location': location},
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    async def remove_stock_location(self, client: t.ClientId, location: str) -> None:
+        """Remove a stock location.
+
+        Admins only, for a location its system no longer lists and nothing uses. One still listed answers 409
+        `still_listed`: untick it instead; one in use answers 409 `in_use`.
+
+        DELETE /clients/{client}/products/stock/locations/{location}
+        Who can use it: anyone signed in.
+
+        Args:
+            location: A stock location's ID, from Get the stock locations.
+        """
+        return cast('None', await self._call(
+            'DELETE',
+            '/clients/{client}/products/stock/locations/{location}',
+            path={'client': client, 'location': location},
+        ))
+
+    async def save_stock_location_group(
+        self,
+        client: t.ClientId,
+        group: str,
+        *,
+        name: str,
+        places: list[str],
+        rev: int | NotGiven = NOT_GIVEN,
+        apply: bool | NotGiven = NOT_GIVEN,
+        extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Save a group of stock locations.
+
+        Admins only. Makes a group (`new` as its ID) or changes one. When the change moves what selling accounts
+        are told, the answer is `saved: false` with their names in `accounts` until it is sent again with
+        `apply: true`.
+
+        PUT /clients/{client}/products/stock/groups/{group}
+        Who can use it: anyone signed in.
+
+        Args:
+            group: A location group's ID, from Get the stock locations, or new.
+            name: The group's name.
+            places: The locations added together.
+            rev: For a change: the `rev` it was read with. Somebody else's save since then answers 409
+                `changed`.
+            apply: true to save a change that moves selling accounts' counts. Without it the answer
+                names those accounts and nothing is saved.
+            extra: Further fields for the body.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'PUT',
+            '/clients/{client}/products/stock/groups/{group}',
+            path={'client': client, 'group': group},
+            body={'name': name, 'places': places, 'rev': rev, 'apply': apply}, has_body=True,
+            extra=extra,
+        ))
+
+    async def remove_stock_location_group(self, client: t.ClientId, group: str) -> None:
+        """Remove a group of stock locations.
+
+        Admins only. A group a selling account uses answers 409 `in_use`.
+
+        DELETE /clients/{client}/products/stock/groups/{group}
+        Who can use it: anyone signed in.
+
+        Args:
+            group: A location group's ID, from Get the stock locations, or new.
+        """
+        return cast('None', await self._call(
+            'DELETE',
+            '/clients/{client}/products/stock/groups/{group}',
+            path={'client': client, 'group': group},
+        ))
+
+    async def list_stock_by_location(
+        self,
+        client: t.ClientId,
+        *,
+        search: str | NotGiven = NOT_GIVEN,
+        location: str | NotGiven = NOT_GIVEN,
+        offset: int | NotGiven = NOT_GIVEN,
+        order_by: str | NotGiven = NOT_GIVEN,
+        dir: Literal['asc', 'desc'] | NotGiven = NOT_GIVEN,
+        format: Literal['json', 'csv'] | NotGiven = NOT_GIVEN,
+        part: int | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """List stock by location.
+
+        Products with their quantity at each location (`places`, null with the reason in `why` when it isn't
+        known; `location_why` is that reason for the `location` asked for), the `total` in the open locations
+        that count, and in `sent` the count each selling account with locations chosen would be told. A null
+        quantity in `sent` is held: the account keeps its last count. With `format=csv` the answer is the whole
+        list as a file: `file_name`, `csv`, `rows`, `part` and `parts`. Refused (403) for a caller who may not
+        read every system the locations come from.
+
+        GET /clients/{client}/products/stock/by-location
+        Who can use it: anyone signed in.
+
+        Args:
+            search: Words in the title, the SKU or the ID.
+            location: Only products with stock at this location (its ID).
+            offset: Rows to skip, for the next page.
+            order_by: title, sku, total, or place: and a location's ID. Rows without a value come last.
+            dir: asc (default) or desc, with `order_by`.
+            format: csv: every product the filters match, as a file.
+            part: With `format=csv`: which part of the file (10,000 rows each).
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/products/stock/by-location',
+            path={'client': client},
+            query={'search': search, 'location': location, 'offset': offset, 'order_by': order_by, 'dir': dir, 'format': format, 'part': part, 'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_stock_by_location(
+        self,
+        client: t.ClientId,
+        *,
+        search: str | NotGiven = NOT_GIVEN,
+        location: str | NotGiven = NOT_GIVEN,
+        offset: int | NotGiven = NOT_GIVEN,
+        order_by: str | NotGiven = NOT_GIVEN,
+        dir: Literal['asc', 'desc'] | NotGiven = NOT_GIVEN,
+        format: Literal['json', 'csv'] | NotGiven = NOT_GIVEN,
+        part: int | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[Any]:
+        """Every item of list_stock_by_location, fetching page after page (List stock by location).
+
+        GET /clients/{client}/products/stock/by-location
+
+        Args:
+            search: Words in the title, the SKU or the ID.
+            location: Only products with stock at this location (its ID).
+            offset: Rows to skip, for the next page.
+            order_by: title, sku, total, or place: and a location's ID. Rows without a value come last.
+            dir: asc (default) or desc, with `order_by`.
+            format: csv: every product the filters match, as a file.
+            part: With `format=csv`: which part of the file (10,000 rows each).
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_stock_by_location, None, {
+            'client': client,
+            'search': search,
+            'location': location,
+            'offset': offset,
+            'order_by': order_by,
+            'dir': dir,
+            'format': format,
+            'part': part,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    async def list_stock_left_out(
+        self,
+        client: t.ClientId,
+        *,
+        source: str,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """List items whose stock isn't counted.
+
+        One system's `items` (its `item` ID, `sku`, `reason` and the `stock` that isn't counted), as its last
+        used read found them: `why` is none (no product has the SKU), many (more than one has) or twice (another
+        item is the same `product` at the same location). At most 500 of the first two and 500 of the last,
+        those with the most stock first: `cut` is true when there are more, and `unmatched` (items) and
+        `several` (products with two items) are the whole counts. Refused (403) for a caller who may not read
+        every system the locations come from.
+
+        GET /clients/{client}/products/stock/left-out
+        Who can use it: anyone signed in.
+
+        Args:
+            source: The system's ref, from Get the stock locations.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/products/stock/left-out',
+            path={'client': client},
+            query={'source': source, 'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_stock_left_out(
+        self,
+        client: t.ClientId,
+        *,
+        source: str,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[Any]:
+        """Every item of list_stock_left_out, fetching page after page (List items whose stock isn't counted).
+
+        GET /clients/{client}/products/stock/left-out
+
+        Args:
+            source: The system's ref, from Get the stock locations.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_stock_left_out, None, {
+            'client': client,
+            'source': source,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    async def save_stock_sources(
+        self,
+        client: t.ClientId,
+        *,
+        accept: str | NotGiven = NOT_GIVEN,
+        lost: int | NotGiven = NOT_GIVEN,
+        stock: str | NotGiven = NOT_GIVEN,
+        price: str | NotGiven = NOT_GIVEN,
+        tracking: str | NotGiven = NOT_GIVEN,
+        rev: int | NotGiven = NOT_GIVEN,
+        apply: bool | NotGiven = NOT_GIVEN,
+        extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Choose where stock, prices and tracking come from.
+
+        Admins only. The client's own choice, used by selling accounts without one of their own; empty is the
+        same as the product source. Without `apply: true` nothing is saved: the answer has what `changes` and
+        the `accounts` that follow it. With `accept` and `lost` it does another thing: it says a stock read that
+        left far fewer products with stock is right, so it is read again and used.
+
+        PUT /clients/{client}/products/stock/sources
+        Who can use it: anyone signed in.
+
+        Args:
+            accept: The ref of the system whose smaller stock is right. Only with `lost`; nothing else
+                is changed.
+            lost: The system's `lost`, from Get the stock locations. Another number since then answers
+                409 `changed`.
+            stock: A system's ref, from Get the stock locations.
+            price: A system's ref.
+            tracking: A system's ref.
+            rev: The `rev` it was read with, needed without `accept`. Somebody else's save since then
+                answers 409 `changed`.
+            apply: true to save.
+            extra: Further fields for the body.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'PUT',
+            '/clients/{client}/products/stock/sources',
+            path={'client': client},
+            body={'accept': accept, 'lost': lost, 'stock': stock, 'price': price, 'tracking': tracking, 'rev': rev, 'apply': apply}, has_body=True,
+            extra=extra,
+        ))
+
+    async def save_selling_account_stock(
+        self,
+        client: t.ClientId,
+        selling_account: str,
+        *,
+        stock: str | NotGiven = NOT_GIVEN,
+        price: str | NotGiven = NOT_GIVEN,
+        way: str | NotGiven = NOT_GIVEN,
+        places: list[str] | NotGiven = NOT_GIVEN,
+        map: dict[str, str] | NotGiven = NOT_GIVEN,
+        each: dict[str, dict[str, Any]] | NotGiven = NOT_GIVEN,
+        send_to: str | NotGiven = NOT_GIVEN,
+        safety: int | None | NotGiven = NOT_GIVEN,
+        share: int | None | NotGiven = NOT_GIVEN,
+        cap: int | None | NotGiven = NOT_GIVEN,
+        stop_at: int | None | NotGiven = NOT_GIVEN,
+        rev: int | NotGiven = NOT_GIVEN,
+        apply: bool | NotGiven = NOT_GIVEN,
+        extra: Mapping[str, Any] | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Choose a selling account's stock.
+
+        Admins only. One selling account's stock and price source, its locations and its limits; a field left
+        out stays as it is. Without `apply: true` nothing is saved: the answer has `problems` (what must be put
+        right first), `totals` and the first 200 `changes`, each product's counts now and after (none while
+        there are problems), and `source`: where the count comes from when no locations are chosen
+        (`source_from`: where it came from, when only that changes). Its stock and price source and its choice
+        are saved together or not at all. Nothing is sent to the marketplace.
+
+        PUT /clients/{client}/products/stock/accounts/{selling_account}
+        Who can use it: anyone signed in.
+
+        Args:
+            selling_account: A selling account's ID, from Get the stock locations, like walmart:12345.
+            stock: A system's ref; empty is the client's choice.
+            price: A system's ref; empty is the client's choice.
+            way: combined (one count) or mapped (a count for each of the channel's locations, where the
+                account takes them).
+            places: Locations and groups, in the order orders ship from.
+            map: With mapped: the channel's location ID to one of places.
+            each: With mapped: a channel location's own safety and cap.
+            send_to: With combined, for a channel that keeps stock by location: the location that gets
+                the count.
+            safety: Units kept back.
+            share: Percent of what is left to send, 1 to 100.
+            cap: Never send more than this.
+            stop_at: Send 0 once this many or fewer are left.
+            rev: The `rev` it was read with. Somebody else's save since then answers 409 `changed`.
+            apply: true to save.
+            extra: Further fields for the body.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'PUT',
+            '/clients/{client}/products/stock/accounts/{selling_account}',
+            path={'client': client, 'selling_account': selling_account},
+            body={'stock': stock, 'price': price, 'way': way, 'places': places, 'map': map, 'each': each, 'send_to': send_to, 'safety': safety, 'share': share, 'cap': cap, 'stop_at': stop_at, 'rev': rev, 'apply': apply}, has_body=True,
+            extra=extra,
         ))
 
     async def update_ad_finding(
@@ -27857,8 +29711,9 @@ class AsyncAdminClient(AsyncBaseClient):
         keywords, a search that sold in the last 12 months, blocked already), and `shown`. Send that `shown`
         value back with `confirm: true`; when the list is another one by then, the answer is 409 `changed` and
         nothing is added. An ad account without a single search that sold in the last 12 months is refused,
-        because nothing would tell which words sell. The finding keeps what was added in `changes`, with the IDs
-        the ad network gave; words the campaign had already are in `there_in` and aren't ours to remove.
+        because nothing would tell which words sell. The ad account's connection needs `allow_write` (the admin
+        page turns on writing for Ad Planner instead). The finding keeps what was added in `changes`, with the
+        IDs the ad network gave; words the campaign had already are in `there_in` and aren't ours to remove.
 
         POST /clients/{client}/ad-planner/findings/{finding}/apply
         Who can use it: anyone signed in.
@@ -28455,6 +30310,811 @@ class AsyncAdminClient(AsyncBaseClient):
             path={'client': client, 'website': website},
             body={'enabled': enabled, 'swap_numbers': swap_numbers, 'swap_class': swap_class, 'keep_class': keep_class, 'hold_minutes': hold_minutes, 'pool_paid_only': pool_paid_only, 'caller_matching': caller_matching, 'call_tail_minutes': call_tail_minutes, 'call_cooldown_minutes': call_cooldown_minutes, 'caller_keep_months': caller_keep_months, 'auto_pool': auto_pool, 'auto_pool_budget': auto_pool_budget, 'confirm': confirm}, has_body=True,
             extra=extra,
+        ))
+
+    async def list_marketplace_orders(
+        self,
+        client: t.ClientId,
+        *,
+        from_: str | NotGiven = NOT_GIVEN,
+        to: str | NotGiven = NOT_GIVEN,
+        q: str | NotGiven = NOT_GIVEN,
+        account: str | NotGiven = NOT_GIVEN,
+        status: str | NotGiven = NOT_GIVEN,
+        held: bool | NotGiven = NOT_GIVEN,
+        late: bool | NotGiven = NOT_GIVEN,
+        due: bool | NotGiven = NOT_GIVEN,
+        ship_by: str | NotGiven = NOT_GIVEN,
+        label: str | NotGiven = NOT_GIVEN,
+        state: str | NotGiven = NOT_GIVEN,
+        country: str | NotGiven = NOT_GIVEN,
+        min_total: str | NotGiven = NOT_GIVEN,
+        max_total: str | NotGiven = NOT_GIVEN,
+        compared: str | NotGiven = NOT_GIVEN,
+        back: str | NotGiven = NOT_GIVEN,
+        part_left: bool | NotGiven = NOT_GIVEN,
+        stuck: bool | NotGiven = NOT_GIVEN,
+        passing: str | NotGiven = NOT_GIVEN,
+        way: str | NotGiven = NOT_GIVEN,
+        route: str | NotGiven = NOT_GIVEN,
+        missing: bool | NotGiven = NOT_GIVEN,
+        placeholder: bool | NotGiven = NOT_GIVEN,
+        refunded: bool | NotGiven = NOT_GIVEN,
+        returned: bool | NotGiven = NOT_GIVEN,
+        cancelled: bool | NotGiven = NOT_GIVEN,
+        skipped_in: str | NotGiven = NOT_GIVEN,
+        sort: Literal['placed', 'ship_by', 'total', 'changed'] | NotGiven = NOT_GIVEN,
+        dir: Literal['asc', 'desc'] | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """List marketplace orders.
+
+        Orders of the selling accounts that are turned on in Product Manager, newest first, with their status,
+        total, ship-by time, hold, labels, what comparing them with today's copy said and where the client's
+        routes would send them. Test mode: nothing is written to a store, an ERP or a marketplace. A buyer is
+        never in an answer, only the state and country an order ships to. `ref` names an order in the other
+        order operations. `total` counts every order that fits, `names` and `labels` name the accounts and
+        labels, and `routes` the routes. At most 20,000 orders in one range; a longer one answers 413
+        `too_many`.
+
+        GET /clients/{client}/orders
+        Who can use it: anyone signed in.
+
+        Args:
+            from_: Placed from this day (YYYY-MM-DD, default 30 days before `to`).
+            to: Placed up to this day (default today).
+            q: Part of the order number or of an SKU.
+            account: Only these selling accounts (`account` from list_selling_accounts), with commas.
+            status: pending, accepted, refused, unshipped, part_shipped, shipped, delivered, cancelled,
+                part_cancelled, closed, on_hold or other; several with commas.
+            held: true: only orders on hold.
+            late: true: only orders that should have shipped by now.
+            due: true: only orders that have to ship within a day.
+            ship_by: Has to ship by this day or before (YYYY-MM-DD).
+            label: Only orders with this label (its ID from get_order_setup).
+            state: Only orders shipped to this state.
+            country: Only orders shipped to this country.
+            min_total: The lowest total.
+            max_total: The highest total.
+            compared: What comparing with today's copy said: same, different, not_built (it couldn't be
+                sent as it is), none_yet (no copy yet), none (no copy) or several (more than one); several
+                words with commas.
+            back: What the store shipped beside what the marketplace was told, for accounts whose
+                shipments go back: same, waiting (shipped less than a day ago), missing (the marketplace
+                wasn't told), only_there, lines_differ (other items or units), number_differs (another
+                tracking number), unclear or nothing (not shipped yet); several with commas.
+            part_left: true: only orders of which the store shipped a part and something is left.
+            stuck: true: only orders with a shipment that couldn't be sent back as it is, such as one
+                without a tracking number or with a carrier the marketplace doesn't know.
+            passing: Orders with a cancel, change, return or refund that one side has and the other
+                should get, for accounts where that was turned on: decide (a person has to), held (something
+                has to be set or looked at) or send (it would be sent); several with commas.
+            way: Where the routes would send it: goes, not_copied, no_route, stopped or not_known;
+                several with commas.
+            route: Only orders this route takes (its ID from list_order_routes).
+            missing: true: only orders that lack a detail the store needs and have no placeholder for
+                it.
+            placeholder: true: only orders where a placeholder was used.
+            refunded: true: only orders with a refund.
+            returned: true: only orders with a return.
+            cancelled: true: only orders with something cancelled.
+            skipped_in: Only orders a change to many left out (the run's ID from list_order_runs), each
+                with the reason in `skipped`.
+            sort: placed (default), ship_by, total or changed.
+            dir: desc (default) or asc.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/orders',
+            path={'client': client},
+            query={'from': from_, 'to': to, 'q': q, 'account': account, 'status': status, 'held': held, 'late': late, 'due': due, 'ship_by': ship_by, 'label': label, 'state': state, 'country': country, 'min_total': min_total, 'max_total': max_total, 'compared': compared, 'back': back, 'part_left': part_left, 'stuck': stuck, 'passing': passing, 'way': way, 'route': route, 'missing': missing, 'placeholder': placeholder, 'refunded': refunded, 'returned': returned, 'cancelled': cancelled, 'skipped_in': skipped_in, 'sort': sort, 'dir': dir, 'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_marketplace_orders(
+        self,
+        client: t.ClientId,
+        *,
+        from_: str | NotGiven = NOT_GIVEN,
+        to: str | NotGiven = NOT_GIVEN,
+        q: str | NotGiven = NOT_GIVEN,
+        account: str | NotGiven = NOT_GIVEN,
+        status: str | NotGiven = NOT_GIVEN,
+        held: bool | NotGiven = NOT_GIVEN,
+        late: bool | NotGiven = NOT_GIVEN,
+        due: bool | NotGiven = NOT_GIVEN,
+        ship_by: str | NotGiven = NOT_GIVEN,
+        label: str | NotGiven = NOT_GIVEN,
+        state: str | NotGiven = NOT_GIVEN,
+        country: str | NotGiven = NOT_GIVEN,
+        min_total: str | NotGiven = NOT_GIVEN,
+        max_total: str | NotGiven = NOT_GIVEN,
+        compared: str | NotGiven = NOT_GIVEN,
+        back: str | NotGiven = NOT_GIVEN,
+        part_left: bool | NotGiven = NOT_GIVEN,
+        stuck: bool | NotGiven = NOT_GIVEN,
+        passing: str | NotGiven = NOT_GIVEN,
+        way: str | NotGiven = NOT_GIVEN,
+        route: str | NotGiven = NOT_GIVEN,
+        missing: bool | NotGiven = NOT_GIVEN,
+        placeholder: bool | NotGiven = NOT_GIVEN,
+        refunded: bool | NotGiven = NOT_GIVEN,
+        returned: bool | NotGiven = NOT_GIVEN,
+        cancelled: bool | NotGiven = NOT_GIVEN,
+        skipped_in: str | NotGiven = NOT_GIVEN,
+        sort: Literal['placed', 'ship_by', 'total', 'changed'] | NotGiven = NOT_GIVEN,
+        dir: Literal['asc', 'desc'] | NotGiven = NOT_GIVEN,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[Any]:
+        """Every item of list_marketplace_orders, fetching page after page (List marketplace orders).
+
+        GET /clients/{client}/orders
+
+        Args:
+            from_: Placed from this day (YYYY-MM-DD, default 30 days before `to`).
+            to: Placed up to this day (default today).
+            q: Part of the order number or of an SKU.
+            account: Only these selling accounts (`account` from list_selling_accounts), with commas.
+            status: pending, accepted, refused, unshipped, part_shipped, shipped, delivered, cancelled,
+                part_cancelled, closed, on_hold or other; several with commas.
+            held: true: only orders on hold.
+            late: true: only orders that should have shipped by now.
+            due: true: only orders that have to ship within a day.
+            ship_by: Has to ship by this day or before (YYYY-MM-DD).
+            label: Only orders with this label (its ID from get_order_setup).
+            state: Only orders shipped to this state.
+            country: Only orders shipped to this country.
+            min_total: The lowest total.
+            max_total: The highest total.
+            compared: What comparing with today's copy said: same, different, not_built (it couldn't be
+                sent as it is), none_yet (no copy yet), none (no copy) or several (more than one); several
+                words with commas.
+            back: What the store shipped beside what the marketplace was told, for accounts whose
+                shipments go back: same, waiting (shipped less than a day ago), missing (the marketplace
+                wasn't told), only_there, lines_differ (other items or units), number_differs (another
+                tracking number), unclear or nothing (not shipped yet); several with commas.
+            part_left: true: only orders of which the store shipped a part and something is left.
+            stuck: true: only orders with a shipment that couldn't be sent back as it is, such as one
+                without a tracking number or with a carrier the marketplace doesn't know.
+            passing: Orders with a cancel, change, return or refund that one side has and the other
+                should get, for accounts where that was turned on: decide (a person has to), held (something
+                has to be set or looked at) or send (it would be sent); several with commas.
+            way: Where the routes would send it: goes, not_copied, no_route, stopped or not_known;
+                several with commas.
+            route: Only orders this route takes (its ID from list_order_routes).
+            missing: true: only orders that lack a detail the store needs and have no placeholder for
+                it.
+            placeholder: true: only orders where a placeholder was used.
+            refunded: true: only orders with a refund.
+            returned: true: only orders with a return.
+            cancelled: true: only orders with something cancelled.
+            skipped_in: Only orders a change to many left out (the run's ID from list_order_runs), each
+                with the reason in `skipped`.
+            sort: placed (default), ship_by, total or changed.
+            dir: desc (default) or asc.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_marketplace_orders, None, {
+            'client': client,
+            'from_': from_,
+            'to': to,
+            'q': q,
+            'account': account,
+            'status': status,
+            'held': held,
+            'late': late,
+            'due': due,
+            'ship_by': ship_by,
+            'label': label,
+            'state': state,
+            'country': country,
+            'min_total': min_total,
+            'max_total': max_total,
+            'compared': compared,
+            'back': back,
+            'part_left': part_left,
+            'stuck': stuck,
+            'passing': passing,
+            'way': way,
+            'route': route,
+            'missing': missing,
+            'placeholder': placeholder,
+            'refunded': refunded,
+            'returned': returned,
+            'cancelled': cancelled,
+            'skipped_in': skipped_in,
+            'sort': sort,
+            'dir': dir,
+            'fields': fields,
+            'limit': limit,
+        })
+
+    async def get_marketplace_order(
+        self,
+        client: t.ClientId,
+        *,
+        ref: str,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Get a marketplace order.
+
+        One order: its items, packages, returns, refunds and cancels, what each system last said of it
+        (`systems`), every change with when it happened, where it came from and what it was before (`changes`,
+        oldest first), its hold, labels and outcomes, how what we would write compares with today's copy
+        (`test_result`, with what the store shipped line by line and package by package in
+        `test_result.shipments`), and the route it would take. The buyer's name, contact and address are never
+        in it: `buyer` only says whether they are kept and until when. People of the client open them on the
+        admin page. Notes aren't in it either.
+
+        GET /clients/{client}/orders/one
+        Who can use it: anyone signed in.
+
+        Args:
+            ref: The order, `ref` from list_marketplace_orders.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/orders/one',
+            path={'client': client},
+            query={'ref': ref, 'fields': fields},
+        ))
+
+    async def get_orders_today(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
+        """Get the orders that need a person.
+
+        What needs a person now, of the orders placed in the last 30 days, most pressing first (`groups`, each
+        with its count and up to 5 orders): late, due within a day, held (by `code`), different from today's
+        copy, not possible to build, without a route, and missing a detail. `stuck` are selling accounts whose
+        orders can't be read, with the reason.
+
+        GET /clients/{client}/orders/today
+        Who can use it: anyone signed in.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/orders/today',
+            path={'client': client},
+            query={'fields': fields},
+        ))
+
+    async def list_selling_accounts(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """List the selling accounts.
+
+        Every marketplace account whose orders can be followed: whether it is on (`mode`), what stands in its
+        way (`blocked`, `stopped_why`), how far its orders were read (`list`), the store its orders are compared
+        with, what goes back from that store to the marketplace (`back`; `back_choices` lists what each kind of
+        store supports, `back_options` how, such as whole orders only), which of the marketplace's cancels,
+        changes, returns and refunds go to the store (`to_store`; `to_store_choices` what each kind of store
+        supports, `not_offered` what isn't possible and why), how cancels work (`cancel`: the reason, the most a
+        day, whether units go back in stock) and the last 30 days' numbers. Only a client admin in person on the
+        admin page can turn an account on or off.
+
+        GET /clients/{client}/orders/accounts
+        Who can use it: anyone signed in.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/orders/accounts',
+            path={'client': client},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_selling_accounts(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[Any]:
+        """Every item of list_selling_accounts, fetching page after page (List the selling accounts).
+
+        GET /clients/{client}/orders/accounts
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_selling_accounts, None, {'client': client, 'fields': fields, 'limit': limit})
+
+    async def get_order_setup(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
+        """Get order labels, hold rules and outcomes.
+
+        The client's `labels`, `rules` that hold orders (the first that fits holds an order) and `outcomes` a
+        person can note on an order, with their IDs and versions.
+
+        GET /clients/{client}/orders/setup
+        Who can use it: anyone signed in.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/orders/setup',
+            path={'client': client},
+            query={'fields': fields},
+        ))
+
+    async def save_order_label(
+        self,
+        client: t.ClientId,
+        *,
+        name: str,
+        id: str | NotGiven = NOT_GIVEN,
+        version: int | NotGiven = NOT_GIVEN,
+        color: Literal['grey', 'blue', 'green', 'amber', 'red', 'purple', 'teal', 'pink'] | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Save an order label.
+
+        Admins only. A new label, or one that is there with its `id` and the `version` you read.
+
+        POST /clients/{client}/orders/labels
+        Who can use it: anyone signed in.
+
+        Args:
+            name: Its name.
+            id: The label to change. Left out: a new one.
+            version: The version you read, with `id`.
+            color: Its color.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', await self._call(
+            'POST',
+            '/clients/{client}/orders/labels',
+            path={'client': client},
+            body={'name': name, 'id': id, 'version': version, 'color': color}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    async def save_order_hold_rule(
+        self,
+        client: t.ClientId,
+        *,
+        name: str,
+        id: str | NotGiven = NOT_GIVEN,
+        version: int | NotGiven = NOT_GIVEN,
+        on: bool | NotGiven = NOT_GIVEN,
+        accounts: list[str] | NotGiven = NOT_GIVEN,
+        countries: list[str] | NotGiven = NOT_GIVEN,
+        states: list[str] | NotGiven = NOT_GIVEN,
+        total_over: str | NotGiven = NOT_GIVEN,
+        currency: str | NotGiven = NOT_GIVEN,
+        unmatched: bool | NotGiven = NOT_GIVEN,
+        address: bool | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Save an order hold rule.
+
+        Admins only. A rule holds new orders that meet all its conditions until a person releases them; at least
+        one condition is needed. A new rule, or one that is there with its `id`, the `version` you read and all
+        its conditions. It doesn't touch orders that are here already: `mark_marketplace_orders` with
+        `apply_rule` holds those. Try it first with preview_order_hold_rule.
+
+        POST /clients/{client}/orders/rules
+        Who can use it: anyone signed in.
+
+        Args:
+            name: The rule's name.
+            id: The rule to change. Left out: a new one.
+            version: The version you read, with `id`.
+            on: false: the rule holds nothing (default true).
+            accounts: Selling accounts it looks at. Left out: all.
+            countries: Two-letter countries.
+            states: Two-letter states.
+            total_over: Holds orders over this total, with `currency`.
+            currency: Three letters.
+            unmatched: true: orders with an item the store doesn't have.
+            address: true: orders whose address isn't complete.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', await self._call(
+            'POST',
+            '/clients/{client}/orders/rules',
+            path={'client': client},
+            body={'name': name, 'id': id, 'version': version, 'on': on, 'accounts': accounts, 'countries': countries, 'states': states, 'total_over': total_over, 'currency': currency, 'unmatched': unmatched, 'address': address}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    async def preview_order_hold_rule(
+        self,
+        client: t.ClientId,
+        *,
+        name: str | NotGiven = NOT_GIVEN,
+        on: bool | NotGiven = NOT_GIVEN,
+        accounts: list[str] | NotGiven = NOT_GIVEN,
+        countries: list[str] | NotGiven = NOT_GIVEN,
+        states: list[str] | NotGiven = NOT_GIVEN,
+        total_over: str | NotGiven = NOT_GIVEN,
+        currency: str | NotGiven = NOT_GIVEN,
+        unmatched: bool | NotGiven = NOT_GIVEN,
+        address: bool | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Try an order hold rule.
+
+        What a rule would have held in the last 30 days: `count`, how many of them are still open, and examples.
+        Nothing is saved. A condition on the address can't be told from the list and isn't counted (`address`).
+
+        POST /clients/{client}/orders/rules/preview
+        Who can use it: anyone signed in.
+
+        Args:
+            name: The rule's name.
+            on: false: the rule holds nothing (default true).
+            accounts: Selling accounts it looks at. Left out: all.
+            countries: Two-letter countries.
+            states: Two-letter states.
+            total_over: Holds orders over this total, with `currency`.
+            currency: Three letters.
+            unmatched: true: orders with an item the store doesn't have.
+            address: true: orders whose address isn't complete.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'POST',
+            '/clients/{client}/orders/rules/preview',
+            path={'client': client},
+            body={'name': name, 'on': on, 'accounts': accounts, 'countries': countries, 'states': states, 'total_over': total_over, 'currency': currency, 'unmatched': unmatched, 'address': address}, has_body=True,
+        ))
+
+    async def mark_marketplace_orders(
+        self,
+        client: t.ClientId,
+        *,
+        action: Literal['label', 'unlabel', 'hold', 'release', 'apply_rule'],
+        value: str | NotGiven = NOT_GIVEN,
+        refs: list[str] | NotGiven = NOT_GIVEN,
+        filter: dict[str, Any] | NotGiven = NOT_GIVEN,
+        count: int | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Label, hold or release orders.
+
+        Puts a label on orders or takes it off, holds or releases them, or holds the open orders a hold rule
+        fits (`apply_rule`, admins only). Name them with `refs`, or with `filter` (list_marketplace_orders'
+        filters) and the `count` that list showed: when another number fits by now it answers 409
+        `count_changed`. Up to 20 are done at once; more become a run (list_order_runs), at most 5,000.
+        `skipped` says why orders were left out. It changes our mark only: nothing is written to a store or
+        marketplace, and releasing an order sends nothing in Test mode.
+
+        POST /clients/{client}/orders/mark
+        Who can use it: anyone signed in.
+
+        Args:
+            action: What to do.
+            value: The label's or the rule's ID, for label, unlabel and apply_rule.
+            refs: The orders, by `ref`.
+            filter: Or a list of orders, by its filters.
+            count: With `filter`: how many orders the list showed.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', await self._call(
+            'POST',
+            '/clients/{client}/orders/mark',
+            path={'client': client},
+            body={'action': action, 'value': value, 'refs': refs, 'filter': filter, 'count': count}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    async def set_order_outcome(
+        self,
+        client: t.ClientId,
+        *,
+        ref: str,
+        choice: str,
+        amount: str | NotGiven = NOT_GIVEN,
+        currency: str | NotGiven = NOT_GIVEN,
+        day: str | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Note an order's outcome.
+
+        Notes what was decided about an order, such as a credit, with the amount or day the outcome asks for. It
+        is added to the order's history and changes nothing at the marketplace or in a store.
+
+        POST /clients/{client}/orders/outcome
+        Who can use it: anyone signed in.
+
+        Args:
+            ref: The order.
+            choice: The outcome's ID from get_order_setup.
+            amount: For an outcome that asks for an amount.
+            currency: The amount's currency, three letters.
+            day: For an outcome that asks for a date (YYYY-MM-DD).
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', await self._call(
+            'POST',
+            '/clients/{client}/orders/outcome',
+            path={'client': client},
+            body={'ref': ref, 'choice': choice, 'amount': amount, 'currency': currency, 'day': day}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    async def compare_marketplace_orders(
+        self,
+        client: t.ClientId,
+        *,
+        ref: str | NotGiven = NOT_GIVEN,
+        refs: list[str] | NotGiven = NOT_GIVEN,
+        filter: dict[str, Any] | NotGiven = NOT_GIVEN,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Compare orders with today's copies again.
+
+        Admins only. Compares orders once more with the copies today's tool made in the client's store. It only
+        reads the store. Name one with `ref`, up to 200 with `refs`, or a list with `filter` (its newest 5,000).
+        The hourly job does it, so the answer (`asked`) says how many were asked for, not the result.
+
+        POST /clients/{client}/orders/compare
+        Who can use it: anyone signed in.
+
+        Args:
+            ref: One order.
+            refs: Several orders.
+            filter: Or a list, by list_marketplace_orders' filters.
+            idempotency_key: your own key for a safe retry (a new one is made when left out).
+        """
+        return cast('dict[str, Any]', await self._call(
+            'POST',
+            '/clients/{client}/orders/compare',
+            path={'client': client},
+            body={'ref': ref, 'refs': refs, 'filter': filter}, has_body=True,
+            takes_key=True, idempotency_key=idempotency_key,
+        ))
+
+    async def list_order_runs(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """List changes to many orders.
+
+        The labels, holds and releases of more than 20 orders at once of the last 30 days, newest first: how far
+        each is, and how many orders were left out by reason (`skipped`).
+
+        GET /clients/{client}/orders/runs
+        Who can use it: anyone signed in.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/orders/runs',
+            path={'client': client},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_order_runs(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[Any]:
+        """Every item of list_order_runs, fetching page after page (List changes to many orders).
+
+        GET /clients/{client}/orders/runs
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_order_runs, None, {'client': client, 'fields': fields, 'limit': limit})
+
+    async def list_order_routes(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+        cursor: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """List the order routes.
+
+        The routes that decide which store each marketplace order goes to: the first one that is on and fits
+        takes an order. `tested` says how the last 30 days' orders would go, `stores` which stores can be
+        chosen. Test mode: nothing is written to a store, an ERP or a marketplace. Only a client admin in person
+        on the admin page can save, arrange or delete routes.
+
+        GET /clients/{client}/orders/routes
+        Who can use it: anyone signed in.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+            cursor: `next_cursor` from the previous answer, unchanged, to get the next page. Leave out
+                for the first page.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/orders/routes',
+            path={'client': client},
+            query={'fields': fields, 'limit': limit, 'cursor': cursor},
+        ))
+
+    def iter_order_routes(
+        self,
+        client: t.ClientId,
+        *,
+        fields: str | NotGiven = NOT_GIVEN,
+        limit: int | NotGiven = NOT_GIVEN,
+    ) -> AsyncIterator[Any]:
+        """Every item of list_order_routes, fetching page after page (List the order routes).
+
+        GET /clients/{client}/orders/routes
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+            limit: How many to return (default 50; more than 200 is lowered to it).
+        """
+        return self._paginate(self.list_order_routes, None, {'client': client, 'fields': fields, 'limit': limit})
+
+    async def preview_order_route(
+        self,
+        client: t.ClientId,
+        *,
+        id: str | NotGiven = NOT_GIVEN,
+        name: str | NotGiven = NOT_GIVEN,
+        accounts: list[str] | NotGiven = NOT_GIVEN,
+        countries: list[str] | NotGiven = NOT_GIVEN,
+        states: list[str] | NotGiven = NOT_GIVEN,
+        labels: list[str] | NotGiven = NOT_GIVEN,
+        sku_is: list[str] | NotGiven = NOT_GIVEN,
+        sku_starts: list[str] | NotGiven = NOT_GIVEN,
+        sku_lines: Literal['any', 'every'] | NotGiven = NOT_GIVEN,
+        total_from: str | NotGiven = NOT_GIVEN,
+        total_to: str | NotGiven = NOT_GIVEN,
+        currency: str | NotGiven = NOT_GIVEN,
+        to: Literal['copy', 'none'] | NotGiven = NOT_GIVEN,
+        data_source: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Try an order route.
+
+        How the last 30 days' orders would go with this route, before anyone saves it. Nothing is saved: a
+        client admin saves it on the admin page.
+
+        POST /clients/{client}/orders/routes/preview
+        Who can use it: anyone signed in.
+
+        Args:
+            id: A route that is there, to try with changes. Left out: a new one, placed last.
+            name: Its name.
+            accounts: Selling accounts. Left out: all.
+            countries: Two-letter countries.
+            states: Two-letter states.
+            labels: Label IDs; one of them is enough.
+            sku_is: Whole SKUs.
+            sku_starts: How SKUs start.
+            sku_lines: Whether any or every item has to have such an SKU.
+            total_from: The lowest total, with `currency`.
+            total_to: The highest total, with `currency`.
+            currency: Three letters.
+            to: copy: to a store (default). none: these orders aren't copied.
+            data_source: The store, by its data source (`stores` of list_order_routes).
+        """
+        return cast('dict[str, Any]', await self._call(
+            'POST',
+            '/clients/{client}/orders/routes/preview',
+            path={'client': client},
+            body={'id': id, 'name': name, 'accounts': accounts, 'countries': countries, 'states': states, 'labels': labels, 'sku_is': sku_is, 'sku_starts': sku_starts, 'sku_lines': sku_lines, 'total_from': total_from, 'total_to': total_to, 'currency': currency, 'to': to, 'data_source': data_source}, has_body=True,
+        ))
+
+    async def get_order_route_history(
+        self,
+        client: t.ClientId,
+        *,
+        route: str,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Get a route's earlier versions.
+
+        A route's earlier versions, newest first, with who changed it and when.
+
+        GET /clients/{client}/orders/routes/history
+        Who can use it: anyone signed in.
+
+        Args:
+            route: The route, its ID from list_order_routes.
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/orders/routes/history',
+            path={'client': client},
+            query={'route': route, 'fields': fields},
+        ))
+
+    async def get_order_missing_details(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
+        """Get the details stores need and marketplaces leave out.
+
+        For each store the client's orders go to: which of first name, last name, company, email and phone it
+        needs, how many of the last 30 days' orders lacked each, and the placeholder used in its place, for the
+        store or for one selling account. A placeholder is never treated as a real person. Only a client admin
+        in person on the admin page can set one.
+
+        GET /clients/{client}/orders/missing
+        Who can use it: anyone signed in.
+
+        Args:
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/orders/missing',
+            path={'client': client},
+            query={'fields': fields},
+        ))
+
+    async def get_account_carrier_names(
+        self,
+        client: t.ClientId,
+        *,
+        account: str,
+        fields: str | NotGiven = NOT_GIVEN,
+    ) -> dict[str, Any]:
+        """Get what a marketplace account calls the carriers.
+
+        For one selling account: each carrier name the store used (`seen`) with what the marketplace would be
+        told, the names an admin chose (`names`) and those the marketplace knows (`codes`). Only a client admin
+        in person on the admin page can change them.
+
+        GET /clients/{client}/orders/accounts/carriers
+        Who can use it: anyone signed in.
+
+        Args:
+            account: The selling account (its account from list_selling_accounts).
+            fields: Only these fields of the answer, comma-separated (`fields=client,name`). On a list
+                it applies to each item; `next_cursor` and `has_more` always stay. Leave out for everything.
+        """
+        return cast('dict[str, Any]', await self._call(
+            'GET',
+            '/clients/{client}/orders/accounts/carriers',
+            path={'client': client},
+            query={'account': account, 'fields': fields},
         ))
 
     async def get_mapper_catalog(self, client: t.ClientId, *, fields: str | NotGiven = NOT_GIVEN) -> dict[str, Any]:
@@ -29324,16 +31984,16 @@ class AsyncAdminClient(AsyncBaseClient):
         """Get a client's profit sending status.
 
         Read-only. Why a profit rule (value mode `profit`) sends or skips: `available` (whether sending profit
-        is switched on for the platform), `share_margins` ({on, by, at}: the client's "Share profit margins with
-        ad platforms" setting, who changed it and when), `can_share_margins` (whether you may turn it on: only a
-        client admin in person on the admin page), `wording` (the text that setting shows), `rules` (the profit
-        rules: [{id, name, status, test}]), `stores` (each Shopify store's cost book: [{source, label, website,
-        linked, cogs_percent, state, built_at, variants}], `state` none, ready or stale; `can_rebuild`: whether
-        Rebuild a store's cost book takes this store now; `rebuild`: null, or how its last rebuild stands
-        {requested_at, state, next_at}, `state` queued, done or not_built, `next_at` when it may be rebuilt
-        again or empty), `max_age_days` (how old a cost book may be before it is stale), `rebuild_minutes` (how
-        often one store may be rebuilt) and `sees_margins` (whether margin figures are shown to you: admins on
-        the admin page or this API; never AI apps). No margin figures are in this answer.
+        is available), `share_margins` ({on, by, at}: the client's "Share profit margins with ad platforms"
+        setting, who changed it and when), `can_share_margins` (whether you may turn it on: only a client admin
+        in person on the admin page), `wording` (the text that setting shows), `rules` (the profit rules: [{id,
+        name, status, test}]), `stores` (each Shopify store's cost book: [{source, label, website, linked,
+        cogs_percent, state, built_at, variants}], `state` none, ready or stale; `can_rebuild`: whether Rebuild
+        a store's cost book takes this store now; `rebuild`: null, or how its last rebuild stands {requested_at,
+        state, next_at}, `state` queued, done or not_built, `next_at` when it may be rebuilt again or empty),
+        `max_age_days` (how old a cost book may be before it is stale), `rebuild_minutes` (how often one store
+        may be rebuilt) and `sees_margins` (whether margin figures are shown to you: admins on the admin page or
+        this API; never AI apps). No margin figures are in this answer.
 
         GET /clients/{client}/conversions/profit
         Who can use it: anyone signed in.
@@ -29362,9 +32022,9 @@ class AsyncAdminClient(AsyncBaseClient):
         use) again now instead of waiting for the daily run, for example after product costs changed. Send
         `store`: the store's data source name from Get conversions profit (`stores[].source`). Only for a store
         that a profit rule that is on sends from and that a website links (`can_rebuild`); 409 `profit_off`
-        while sending profit is switched off for the platform, 409 `no_profit_rule` or `not_linked` otherwise,
-        404 `not_found` for a name the client has no Shopify store by. At most once per store every 15 minutes
-        (429 `too_soon`). Runs in the background, usually within two minutes: Get conversions profit shows it
+        while sending profit isn't available, 409 `no_profit_rule` or `not_linked` otherwise, 404 `not_found`
+        for a name the client has no Shopify store by. At most once per store every 15 minutes (429 `too_soon`).
+        Runs in the background, usually within two minutes: Get conversions profit shows it
         (`stores[].rebuild.state` queued, then done, or not_built if no new book came; a failed build is
         reported to us). Sends nothing to any ad platform.
 
@@ -29446,22 +32106,22 @@ class AsyncAdminClient(AsyncBaseClient):
         value?: {mode, amount, min, max, currency, after_fees?, min_coverage?}, hold_hours?, corrections? (send
         corrections: true unless false; a change that leaves it out keeps it), retract_cancelled? (Calendly:
         take a sent booking back from Google Ads and Microsoft Ads when it is cancelled, never when rescheduled,
-        once the platform offers it (the catalog's calendly_cancels); true unless false, needs corrections on; a
-        change that leaves it out keeps it), retract_lost? (Salesforce and NetSuite: take a sent conversion back
-        7 days after the deal is lost or the sales order cancelled, when it still is, once the platform offers
-        it (the catalog's crm_take_backs); off unless true, needs corrections on; a change that leaves it out
-        keeps it; a conversion taken back can't be given back), limits?: {daily_sends, daily_value},
-        destinations: [{platform, connection, account_id, action}]}. Value `mode` record, fixed, multiply, lead
-        or none; `profit` (the order's revenue less its cost from the store's cost book) only while sending
-        profit is switched on for the platform (Get conversions profit: `available`) and only for Shopify order
-        events, with `after_fees` (also take off payment and shipping fees, default false) and `min_coverage`
-        (0-100, default 50: the least share of the order's revenue whose cost is known, else the send is
-        skipped). Condition field `new_customer` (the older name `first_order` is saved as `new_customer`). With
-        corrections on, a sent conversion is taken back or restated when its record is cancelled, refunded, lost
-        or changes amount (Google Ads, Microsoft Ads, GA4 refunds; other platforms are logged as not supported).
-        A destination whose account isn't one of those chosen for this client answers 400 `account_not_chosen`
-        (choose it under Data Sources › Access limits), and 503 when the platform couldn't be asked. Get
-        conversions catalog lists the choices.
+        once available (the catalog's calendly_cancels); true unless false, needs corrections on; a change that
+        leaves it out keeps it), retract_lost? (Salesforce and NetSuite: take a sent conversion back 7 days
+        after the deal is lost or the sales order cancelled, when it still is, once available (the catalog's
+        crm_take_backs); off unless true, needs corrections on; a change that leaves it out keeps it; a
+        conversion taken back can't be given back), limits?: {daily_sends, daily_value}, destinations:
+        [{platform, connection, account_id, action}]}. Value `mode` record, fixed, multiply, lead or none;
+        `profit` (the order's revenue less its cost from the store's cost book) only while sending profit is
+        available (Get conversions profit: `available`) and only for Shopify order events, with `after_fees`
+        (also take off payment and shipping fees, default false) and `min_coverage` (0-100, default 50: the
+        least share of the order's revenue whose cost is known, else the send is skipped). Condition field
+        `new_customer` (the older name `first_order` is saved as `new_customer`). With corrections on, a sent
+        conversion is taken back or restated when its record is cancelled, refunded, lost or changes amount
+        (Google Ads, Microsoft Ads, GA4 refunds; other platforms are logged as not supported). A destination
+        whose account isn't one of those chosen for this client answers 400 `account_not_chosen` (choose it
+        under Data Sources › Access limits), and 503 when the platform couldn't be asked. Get conversions
+        catalog lists the choices.
 
         POST /clients/{client}/conversions/rules
         Who can use it: anyone signed in.
@@ -29575,10 +32235,10 @@ class AsyncAdminClient(AsyncBaseClient):
 
         Admins only. `status`: active (turns it on: matching events are sent from now on; check its preview
         first), paused or draft. Turning a rule on works only from the admin page or this API, never from AI
-        apps. A profit rule (value mode `profit`) answers 409 `profit_off` while sending profit is switched off
-        for the platform, and 409 `margins_not_shared` until the client's "Share profit margins with ad
-        platforms" setting is on. Turning a rule on answers 400 `account_not_chosen` when a destination's
-        account isn't one of those chosen for this client.
+        apps. A profit rule (value mode `profit`) answers 409 `profit_off` while sending profit isn't available,
+        and 409 `margins_not_shared` until the client's "Share profit margins with ad platforms" setting is on.
+        Turning a rule on answers 400 `account_not_chosen` when a destination's account isn't one of those
+        chosen for this client.
 
         POST /clients/{client}/conversions/rules/{conversion_rule}/status
         Who can use it: anyone signed in.
@@ -29711,11 +32371,10 @@ class AsyncAdminClient(AsyncBaseClient):
         Admins only. `test`: the rule runs every check on real events and records what it would send, and
         nothing reaches an ad platform or is billed. `live` always answers 403 `in_person_only` here: only a
         client admin in person on the admin page can take a rule live. A mapping (ID starting with m-) has no
-        test mode. `test` answers 409 `test_mode_not_ready` until the platform release carrying test mode has
-        finished in every Region; nothing changes and the rule works as it did, so try again after the release.
-        A profit rule (value mode `profit`) answers 409 `profit_off` while sending profit is switched off for
-        the platform, and 409 `margins_not_shared` until the client's "Share profit margins with ad platforms"
-        setting is on.
+        test mode. `test` answers 409 `test_mode_not_ready` while test mode isn't available yet; nothing changes
+        and the rule works as it did, so try again after the release. A profit rule (value mode `profit`)
+        answers 409 `profit_off` while sending profit isn't available, and 409 `margins_not_shared` until the
+        client's "Share profit margins with ad platforms" setting is on.
 
         POST /clients/{client}/conversions/rules/{conversion_rule}/mode
         Who can use it: anyone signed in.
@@ -30030,12 +32689,11 @@ class AsyncAdminClient(AsyncBaseClient):
         many are waiting for that decision now). For admins, `lead_notice_addresses` says where each other
         address stands: pending (its owner hasn't confirmed yet, so it gets nothing), confirmed or unsubscribed.
         Profit sending: `share_margins` ({on, by, at}: whether the client shares profit margins with ad
-        platforms, who changed it and when), `profit_available` (whether sending profit is switched on for the
-        platform), `can_share_margins` (whether you may turn sharing on) and `share_margins_wording` (the text
-        the setting shows). ChatGPT Ads: `openai_sending` ({available, on, by, at, confirm_again, legal_intake,
-        can_allow, wording}: whether the platform offers sending to it, whether a client admin allowed it and
-        who, whether a legal intake data source added later needs a new yes, whether you may allow it, and what
-        that confirms).
+        platforms, who changed it and when), `profit_available` (whether sending profit is available),
+        `can_share_margins` (whether you may turn sharing on) and `share_margins_wording` (the text the setting
+        shows). ChatGPT Ads: `openai_sending` ({available, on, by, at, confirm_again, legal_intake, can_allow,
+        wording}: whether sending to it is offered, whether a client admin allowed it and who, whether a legal
+        intake data source added later needs a new yes, whether you may allow it, and what that confirms).
 
         GET /clients/{client}/conversions/settings
         Who can use it: anyone signed in.
@@ -30073,17 +32731,17 @@ class AsyncAdminClient(AsyncBaseClient):
         numbers, and `crm_held` `let_through` (take back the held conversions, which can't be undone) needs a
         person; `keep` leaves them as sent. `share_margins` true (share profit margins with ad platforms, for
         profit rules) is refused here with 403 `client_admin_in_person`: only one of the client's own admins,
-        signed in on the admin page, can turn it on; it answers 409 `profit_off` while sending profit is
-        switched off for the platform. Any admin may send false, which stops profit sends at once.
-        `openai_sending` true (allow sending to ChatGPT Ads: the client confirms it sends no health, children's
-        or legal case information) is refused here the same way, and answers 409 `openai_off` while the platform
-        doesn't offer it; any admin may send false, which stops it at once, also for waiting events. Lead
-        notices email the chosen people (sign-in names of people in the client) and addresses the moment a
-        website form sends a new lead (which form, page, where the visitor came from and when; never contact
-        details; spam sends nothing). At most 30 leads an hour and 200 a day are emailed one by one; then one
-        email says notices are paused. An address in `emails` is first sent a confirmation email and gets lead
-        notices only after its owner said yes; every notice to it has a link to stop them. Switching notices on
-        or adding an address needs REST, not an AI app on /mcp.
+        signed in on the admin page, can turn it on; it answers 409 `profit_off` while sending profit isn't
+        available. Any admin may send false, which stops profit sends at once. `openai_sending` true (allow
+        sending to ChatGPT Ads: the client confirms it sends no health, children's or legal case information) is
+        refused here the same way, and answers 409 `openai_off` while it isn't offered; any admin may send
+        false, which stops it at once, also for waiting events. Lead notices email the chosen people (sign-in
+        names of people in the client) and addresses the moment a website form sends a new lead (which form,
+        page, where the visitor came from and when; never contact details; spam sends nothing). At most 30 leads
+        an hour and 200 a day are emailed one by one; then one email says notices are paused. An address in
+        `emails` is first sent a confirmation email and gets lead notices only after its owner said yes; every
+        notice to it has a link to stop them. Switching notices on or adding an address needs REST, not an AI
+        app on /mcp.
 
         PATCH /clients/{client}/conversions/settings
         Who can use it: anyone signed in.
@@ -31844,6 +34502,7 @@ class AsyncAdminClient(AsyncBaseClient):
         clients: list[str],
         on: bool,
         async_: bool | NotGiven = NOT_GIVEN,
+        new_clients: bool | NotGiven = NOT_GIVEN,
         idempotency_key: str | None = None,
     ) -> t.BulkResults:
         """Turn a paid service on or off for several of an agency's clients.
@@ -31851,7 +34510,10 @@ class AsyncAdminClient(AsyncBaseClient):
         The same as `set_client_service`, once per client, in one call. Each client gets its own result (the
         client as `result`, or an `error`); a client that isn't this agency's is refused as its own item and the
         others go ahead. A service's monthly base fee is charged by the day from when it is turned on. At most
-        100 clients.
+        100 clients. Turning AI Services (`ai`) off stops the product's AI for those clients until someone turns
+        it on again; `get_client_ai_services` lists what stops and what stays. The answer is written by AI at
+        the caller's request and can contain mistakes: check anything important before relying on it. Metric
+        Sensei isn't responsible for decisions based on AI-written content.
 
         POST /agencies/{agency}/services/{service}/bulk
         Who can use it: the agency's admins.
@@ -31863,13 +34525,16 @@ class AsyncAdminClient(AsyncBaseClient):
             async_: Send `true` to have the items done in the background: the answer is `202` with a
                 `bulk_id` at once, and `get_bulk` shows the results. Falls back to the usual answer where
                 background runs aren't on yet.
+            new_clients: Only for AI Services (`ai`): also set whether the agency's new clients start
+                with it on, as `set_agency_ai_new_clients` does. Send `false` with `on: false` to turn AI
+                off for the whole agency.
             idempotency_key: your own key for a safe retry (a new one is made when left out).
         """
         return cast('t.BulkResults', await self._call(
             'POST',
             '/agencies/{agency}/services/{service}/bulk',
             path={'agency': agency, 'service': service},
-            body={'clients': clients, 'on': on, 'async': async_}, has_body=True,
+            body={'clients': clients, 'on': on, 'async': async_, 'new_clients': new_clients}, has_body=True,
             takes_key=True, idempotency_key=idempotency_key,
         ))
 
