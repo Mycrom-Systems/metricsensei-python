@@ -8,6 +8,43 @@ from __future__ import annotations
 from typing import Any, Literal, TypedDict  # noqa: F401
 
 
+class _AgencyClientRowRequired(TypedDict):
+    """The fields of AgencyClientRow that are always there."""
+
+    client: str
+    client_name: str
+    status: Literal['active', 'paused', 'example', 'deleting'] | str
+    labels: list[str]
+    services: list[str]
+    # `kept_off`: a person turned AI Services off.
+    ai: Literal['on', 'off', 'kept_off'] | str
+
+
+class AgencyClientRow(_AgencyClientRowRequired, total=False):
+    """The AgencyClientRow object."""
+
+    revenue: float | None
+    spend: float | None
+    roas: float | None
+    leads: float | None
+    goals_off: float | None
+    forecast: float | None
+    data_health: float | None
+    alerts: float | None
+    # How much it needs a look (0 is fine).
+    score: int | None
+    # The change on the 28 days before, as a fraction, for revenue, spend, roas and leads.
+    changes: dict[str, dict[str, Any]]
+    # What was counted as leads.
+    leads_source: str
+    currency: str
+    why: list[dict[str, Any]]
+    notes: list[str]
+    as_of: str
+    # `ok`, `partial`, `waiting` (none yet) or `none` (paused or example).
+    results: str
+
+
 class ServiceWritesKindsItem(TypedDict, total=False):
     """The ServiceWritesKindsItem object."""
 
@@ -896,8 +933,8 @@ class HomeSummaryDates(TypedDict, total=False):
 class HomeSummaryTilesItem(TypedDict, total=False):
     """The HomeSummaryTilesItem object."""
 
-    # gateway, attribution, sources, live_events, dashboards, ai, client_bill (client), trial and
-    # agency_bill (agency); more as services add tiles.
+    # results (client), gateway, attribution, sources, live_events, dashboards, ai, client_bill
+    # (client), trial and agency_bill (agency); more as services add tiles.
     key: str
     title: str
     # The paid service the tile is about ("" if none).
@@ -2194,7 +2231,7 @@ class SupportMessagesMessagesItem(TypedDict, total=False):
     attachment_count: int | None
     subject: str
     text: str
-    # False when the text is past its 13 months.
+    # False when the text was removed.
     kept: bool
     # Why there is no text.
     note: str
@@ -2234,7 +2271,7 @@ class KeptTextRecordsItem(TypedDict, total=False):
     canceler_type: str | None
     # Cancel reasons: the reason given, at most 500 characters.
     reason: str
-    # False when the text is past its 13 months.
+    # False when the text was removed.
     kept: bool
     # Why there is no text.
     note: str
@@ -2523,6 +2560,21 @@ class ModeledConversions(TypedDict):
     method: str
 
 
+class AiSyncMember(TypedDict, total=False):
+    """The AiSyncMember object."""
+
+    # The member's ID, for remove_ai_sync_member and block_ai_sync.
+    member: str
+    kind: Literal['person', 'api_key'] | str
+    # The same value for the same person in every list ("" for a key).
+    person: str
+    # A person's email, "Your agency", or an API key's name.
+    name: str
+    email: str
+    # True for someone who works at the client's agency.
+    agency: bool
+
+
 class SpreadsheetAddonCounts(TypedDict, total=False):
     """The spreadsheet add-ons of one client in a month, in numbers."""
 
@@ -2583,6 +2635,138 @@ class SpreadsheetAddonSchedule(TypedDict, total=False):
     updated_at: str
     paused_at: str
     paused_by: str
+
+
+class _OwnWarehouseTableColumnsItemRequired(TypedDict):
+    """The fields of OwnWarehouseTableColumnsItem that are always there."""
+
+    # Its name in the table, exactly.
+    column: str
+
+
+class OwnWarehouseTableColumnsItem(_OwnWarehouseTableColumnsItemRequired, total=False):
+    """The OwnWarehouseTableColumnsItem object."""
+
+    # How it is stored. Left out: the usual one for its type.
+    kind: Literal['text', 'number', 'flag', 'time'] | str
+    # What personal data it holds: stored encrypted and masked for people who may not see it. Empty
+    # for none. Names written inside other text can't be caught, and someone who sees details masked
+    # can still filter an unmarked column by a value and count it.
+    personal: Literal['', 'email', 'phone', 'name', 'first_name', 'last_name', 'address', 'text'] | str
+    # A number whose values can be summed.
+    adds_up: bool
+    # A cost, margin or profit: only people who may see margins get it.
+    cost: bool
+
+
+class _OwnWarehouseTableRequired(TypedDict):
+    """The fields of OwnWarehouseTable that are always there."""
+
+    # One of the connection's datasets.
+    dataset: str
+    # The table's or view's name in BigQuery.
+    table: str
+    # The columns to read, at most 40.
+    columns: list[OwnWarehouseTableColumnsItem]
+
+
+class OwnWarehouseTable(_OwnWarehouseTableRequired, total=False):
+    """The OwnWarehouseTable object."""
+
+    # The date or time column that says which day a row belongs to. Empty: the table is read whole
+    # every time.
+    date_column: str
+    # How many days back each import reads again, for rows that change later (default 7).
+    revisit_days: int
+    # How often it is imported (default daily).
+    schedule: Literal['daily', 'hourly'] | str
+    # Don't import it for now.
+    paused: bool
+
+
+class _OwnWarehouseTableChangeColumnsItemRequired(TypedDict):
+    """The fields of OwnWarehouseTableChangeColumnsItem that are always there."""
+
+    # Its name in the table, exactly.
+    column: str
+
+
+class OwnWarehouseTableChangeColumnsItem(_OwnWarehouseTableChangeColumnsItemRequired, total=False):
+    """The OwnWarehouseTableChangeColumnsItem object."""
+
+    # How it is stored. Left out: the usual one for its type.
+    kind: Literal['text', 'number', 'flag', 'time'] | str
+    # What personal data it holds: stored encrypted and masked for people who may not see it. Empty
+    # for none. Names written inside other text can't be caught, and someone who sees details masked
+    # can still filter an unmarked column by a value and count it.
+    personal: Literal['', 'email', 'phone', 'name', 'first_name', 'last_name', 'address', 'text'] | str
+    # A number whose values can be summed.
+    adds_up: bool
+    # A cost, margin or profit: only people who may see margins get it.
+    cost: bool
+
+
+class OwnWarehouseTableChange(TypedDict, total=False):
+    """The OwnWarehouseTableChange object."""
+
+    # The columns to read, at most 40.
+    columns: list[OwnWarehouseTableChangeColumnsItem]
+    # The date or time column that says which day a row belongs to. Empty: the table is read whole
+    # every time.
+    date_column: str
+    # How many days back each import reads again, for rows that change later (default 7).
+    revisit_days: int
+    # How often it is imported (default daily).
+    schedule: Literal['daily', 'hourly'] | str
+    # Don't import it for now.
+    paused: bool
+
+
+class _OwnWarehousePreviewColumnsItemRequired(TypedDict):
+    """The fields of OwnWarehousePreviewColumnsItem that are always there."""
+
+    # Its name in the table, exactly.
+    column: str
+
+
+class OwnWarehousePreviewColumnsItem(_OwnWarehousePreviewColumnsItemRequired, total=False):
+    """The OwnWarehousePreviewColumnsItem object."""
+
+    # How it is stored. Left out: the usual one for its type.
+    kind: Literal['text', 'number', 'flag', 'time'] | str
+    # What personal data it holds: stored encrypted and masked for people who may not see it. Empty
+    # for none. Names written inside other text can't be caught, and someone who sees details masked
+    # can still filter an unmarked column by a value and count it.
+    personal: Literal['', 'email', 'phone', 'name', 'first_name', 'last_name', 'address', 'text'] | str
+    # A number whose values can be summed.
+    adds_up: bool
+    # A cost, margin or profit: only people who may see margins get it.
+    cost: bool
+
+
+class _OwnWarehousePreviewRequired(TypedDict):
+    """The fields of OwnWarehousePreview that are always there."""
+
+    # One of the connection's datasets.
+    dataset: str
+    # The table's or view's name in BigQuery.
+    table: str
+
+
+class OwnWarehousePreview(_OwnWarehousePreviewRequired, total=False):
+    """The OwnWarehousePreview object."""
+
+    # Also show a few rows (default true).
+    rows: bool
+    # The columns to read, at most 40.
+    columns: list[OwnWarehousePreviewColumnsItem]
+    # The date or time column that says which day a row belongs to. Empty: the table is read whole
+    # every time.
+    date_column: str
+    # How many days back each import reads again, for rows that change later (default 7).
+    revisit_days: int
+    # How often it is imported (default daily).
+    schedule: Literal['daily', 'hourly'] | str
 
 
 class _DataSharingDestinationRequired(TypedDict):
@@ -4308,7 +4492,7 @@ class DataSource(TypedDict, total=False):
     """The DataSource object."""
 
     name: str
-    type: Literal['google', 'shopify', 'meta', 'wordpress', 'callrail', 'microsoft_ads', 'microsoft_365', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'x_ads', 'ringcentral', 'netsuite', 'quickbooks', 'hubspot', 'snapfulfil', 'techship', 'nuorder', 'repspark', 'neos', 'faire', 'mailchimp', 'gorgias', 'formstack', 'calendly', 'typeform', 'loop', 'cox_automotive', 'klaviyo', 'amazon_seller', 'walmart', 'tiktok_shop', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'offline_media', 'mail_list', 'lob', 'podscribe', 'openai_ads', 'email_inbox', 'file_import', 'file_drop', 'chat_webhook'] | str
+    type: Literal['google', 'shopify', 'meta', 'wordpress', 'callrail', 'microsoft_ads', 'microsoft_365', 'bigquery', 'bing_webmaster', 'supermetrics', 'blazeo', 'salesforce', 'mntn', 'clarity', 'vimeo', 'wistia', 'tiktok_ads', 'tiktok', 'x', 'linkedin_ads', 'pinterest_ads', 'snapchat_ads', 'reddit_ads', 'x_ads', 'ringcentral', 'netsuite', 'quickbooks', 'hubspot', 'snapfulfil', 'techship', 'ingram_micro', 'nuorder', 'repspark', 'neos', 'faire', 'mailchimp', 'gorgias', 'formstack', 'calendly', 'typeform', 'loop', 'cox_automotive', 'klaviyo', 'amazon_seller', 'walmart', 'tiktok_shop', 'target_plus', 'amazon_ads', 'walmart_ads', 'mirakl_connect', 'mirakl_seller', 'custom_data', 'offline_media', 'mail_list', 'lob', 'podscribe', 'openai_ads', 'email_inbox', 'file_import', 'file_drop', 'chat_webhook'] | str
     label: str
     description: str
     auth_type: str
@@ -5751,6 +5935,43 @@ class SaveDataSource_microsoft_365(_SaveDataSource_microsoft_365Required, total=
     credentials: SaveDataSource_microsoft_365Credentials | str
 
 
+class SaveDataSource_bigqueryCredentials(TypedDict):
+    """The SaveDataSource_bigqueryCredentials object."""
+
+    type: Literal['bigquery_federation'] | str
+    project: str
+    project_number: str
+    pool_id: str
+    provider_id: str
+    datasets: list[str]
+
+
+class _SaveDataSource_bigqueryRequired(TypedDict):
+    """The fields of SaveDataSource_bigquery that are always there."""
+
+    # The kind of account. Can't change later.
+    type: Literal['bigquery'] | str
+
+
+class SaveDataSource_bigquery(_SaveDataSource_bigqueryRequired, total=False):
+    """Send `credentials` with your Google Cloud `project` and `project_number`, the `datasets` to read,
+    and the `pool_id` and `provider_id` the setup script makes. They hold no secret: nothing can be read
+    until an administrator of the project runs the script (`get_own_warehouse_script`). Saved through
+    this API, MCP or the AI assistant, a new or changed project or dataset waits (`pending` in the
+    answer) until a person confirms it on the data source's page in the admin. Then choose tables
+    (`add_own_warehouse_table`). Only while it is available on the platform.
+    """
+
+    # A display name, for example "Agency Google account".
+    label: str
+    description: str
+    # Read tables from your own BigQuery. Enter your Google Cloud project's ID and number and the
+    # datasets to read, then run the setup script we make for you in Cloud Shell. It gives Metric
+    # Sensei read-only access to those datasets. No key or password is shared. An object, or its JSON
+    # as a string. Stored encrypted and never returned.
+    credentials: SaveDataSource_bigqueryCredentials | str
+
+
 class SaveDataSource_bing_webmasterCredentials(TypedDict):
     """The SaveDataSource_bing_webmasterCredentials object."""
 
@@ -6584,6 +6805,58 @@ class SaveDataSource_techship(_SaveDataSource_techshipRequired, total=False):
     # reach every client on the portal; pick which clients each data source may use. An object, or its
     # JSON as a string. Stored encrypted and never returned.
     credentials: SaveDataSource_techshipCredentials | str
+
+
+class SaveDataSource_ingram_microCredentials(TypedDict):
+    """The SaveDataSource_ingram_microCredentials object."""
+
+    type: Literal['ingram_micro_app'] | str
+    client_id: str
+    client_secret: str
+    customer_number: str
+
+
+class _SaveDataSource_ingram_microRequired(TypedDict):
+    """The fields of SaveDataSource_ingram_micro that are always there."""
+
+    # The kind of account. Can't change later.
+    type: Literal['ingram_micro'] | str
+
+
+class SaveDataSource_ingram_micro(_SaveDataSource_ingram_microRequired, total=False):
+    """Send `client_id`, `client_secret` and `customer_number` (or `credentials`), with `country` outside
+    the US; tried before saving. On an existing source send only what changes, but a new `environment`
+    needs its own `client_id` and `client_secret`.
+    """
+
+    # The client ID of your own app at developer.ingrammicro.com.
+    client_id: str
+    # That app's client secret. Never returned.
+    client_secret: str
+    # Ingram Micro only: your customer number, whose prices and stock are read.
+    customer_number: str
+    # Ingram Micro only: the two-letter country of the account. `US` when left out on a new source.
+    country: str
+    # `live` (the default) or `test`: Ingram Micro's sandbox, which has its own keys.
+    environment: Literal['production', 'stage', 'integration', 'sandbox', 'staging'] | str
+    # A display name, for example "Agency Google account".
+    label: str
+    description: str
+    # Which accounts and properties each service may reach through this data source. Maps a service
+    # (ga4, ads, gtm, gsc, gbp, merchant, adsense, datamanager, meta_ads, callrail, microsoft_ads,
+    # bing_webmaster, supermetrics, salesforce, mntn, netsuite, hubspot, snapfulfil, techship,
+    # mailchimp, gorgias, klaviyo, amazon_seller, ...) to a list of items written "level:id", for
+    # example `{"ga4": ["account:123", "property:456"], "ads": ["customer:1234567890"]}`, or to null
+    # for everything. Picking a parent (an account) includes everything under it. Replaces the whole
+    # choice: services left out may reach everything. Leave the field out to keep the current choice.
+    # List the choices with `list_data_source_scope_choices`. When the client's agency connected the
+    # sign-in, a client's own admin can narrow the choice but not add to it (403), unless the same
+    # call sends `credentials` of their own.
+    allowed: dict[str, list[str] | None] | None
+    # Paste the client ID and secret of your app at developer.ingrammicro.com and your Ingram Micro
+    # customer number. Your Ingram Micro representative approves the app. Read-only: products, your
+    # cost and stock. An object, or its JSON as a string. Stored encrypted and never returned.
+    credentials: SaveDataSource_ingram_microCredentials | str
 
 
 class _SaveDataSource_nuorderRequired(TypedDict):
@@ -8157,6 +8430,8 @@ class GetMyNotificationsResponse(_GetMyNotificationsResponseRequired, total=Fals
     change_notices: bool
     # True if you get the morning email of your agency tasks due and overdue.
     task_emails: bool
+    # True if you get an email when someone gives you a lead.
+    lead_emails: bool
     # True if you get SEO's one daily email of alerts across your clients (turn it off to stop all SEO
     # emails to you for every client
     seo_digest: bool
@@ -8178,6 +8453,8 @@ class SetMyNotificationsResponse(_SetMyNotificationsResponseRequired, total=Fals
     change_notices: bool
     # True if you get the morning email of your agency tasks due and overdue.
     task_emails: bool
+    # True if you get an email when someone gives you a lead.
+    lead_emails: bool
     # True if you get SEO's one daily email of alerts across your clients (turn it off to stop all SEO
     # emails to you for every client
     seo_digest: bool
@@ -8502,6 +8779,57 @@ class GetAgencyPortfolioResponseRowsItemWhyItem(TypedDict, total=False):
     text: str
     tone: Literal['bad', 'warn', 'good'] | str
     points: int
+
+
+class _SearchAgencyClientsResponseRequired(TypedDict):
+    """The fields of SearchAgencyClientsResponse that are always there."""
+
+    rows: list[AgencyClientRow]
+    # How many clients match.
+    total: int
+    # How many clients you get without any filter.
+    clients: int
+    # Every label these clients use.
+    labels: list[str]
+    # Whether you get the results (the agency's admins).
+    results: bool
+    sort: str
+    dir: Literal['asc', 'desc'] | str
+    # Pass as `cursor` to get the next page; null on the last page.
+    next_cursor: str | None
+    # True while there is a next page.
+    has_more: bool
+
+
+class SearchAgencyClientsResponse(_SearchAgencyClientsResponseRequired, total=False):
+    """The SearchAgencyClientsResponse object."""
+
+    sort_note: str
+    # When the oldest results shown were worked out.
+    as_of: str
+    period: dict[str, str]
+    page: int
+
+
+class ExportAgencyClientsResponse(TypedDict):
+    """The ExportAgencyClientsResponse object."""
+
+    csv: str
+    # A file name for it.
+    name: str
+    rows: int
+    # More than 5
+    truncated: bool
+
+
+class ListAgencySavedViewsResponse(TypedDict):
+    """The ListAgencySavedViewsResponse object."""
+
+    views: list[SavedView]
+    # Pass as `cursor` to get the next page; null on the last page.
+    next_cursor: str | None
+    # True while there is a next page.
+    has_more: bool
 
 
 class GetAgencyDataHealthResponse(TypedDict):
@@ -9306,6 +9634,72 @@ class GetDataHealthResponseSourcesItemImportState(TypedDict, total=False):
     next_try: str
 
 
+class _AddOwnWarehouseTableColumnsItemRequired(TypedDict):
+    """The fields of AddOwnWarehouseTableColumnsItem that are always there."""
+
+    # Its name in the table, exactly.
+    column: str
+
+
+class AddOwnWarehouseTableColumnsItem(_AddOwnWarehouseTableColumnsItemRequired, total=False):
+    """The AddOwnWarehouseTableColumnsItem object."""
+
+    # How it is stored. Left out: the usual one for its type.
+    kind: Literal['text', 'number', 'flag', 'time'] | str
+    # What personal data it holds: stored encrypted and masked for people who may not see it. Empty
+    # for none. Names written inside other text can't be caught, and someone who sees details masked
+    # can still filter an unmarked column by a value and count it.
+    personal: Literal['', 'email', 'phone', 'name', 'first_name', 'last_name', 'address', 'text'] | str
+    # A number whose values can be summed.
+    adds_up: bool
+    # A cost, margin or profit: only people who may see margins get it.
+    cost: bool
+
+
+class _PreviewOwnWarehouseTableColumnsItemRequired(TypedDict):
+    """The fields of PreviewOwnWarehouseTableColumnsItem that are always there."""
+
+    # Its name in the table, exactly.
+    column: str
+
+
+class PreviewOwnWarehouseTableColumnsItem(_PreviewOwnWarehouseTableColumnsItemRequired, total=False):
+    """The PreviewOwnWarehouseTableColumnsItem object."""
+
+    # How it is stored. Left out: the usual one for its type.
+    kind: Literal['text', 'number', 'flag', 'time'] | str
+    # What personal data it holds: stored encrypted and masked for people who may not see it. Empty
+    # for none. Names written inside other text can't be caught, and someone who sees details masked
+    # can still filter an unmarked column by a value and count it.
+    personal: Literal['', 'email', 'phone', 'name', 'first_name', 'last_name', 'address', 'text'] | str
+    # A number whose values can be summed.
+    adds_up: bool
+    # A cost, margin or profit: only people who may see margins get it.
+    cost: bool
+
+
+class _UpdateOwnWarehouseTableColumnsItemRequired(TypedDict):
+    """The fields of UpdateOwnWarehouseTableColumnsItem that are always there."""
+
+    # Its name in the table, exactly.
+    column: str
+
+
+class UpdateOwnWarehouseTableColumnsItem(_UpdateOwnWarehouseTableColumnsItemRequired, total=False):
+    """The UpdateOwnWarehouseTableColumnsItem object."""
+
+    # How it is stored. Left out: the usual one for its type.
+    kind: Literal['text', 'number', 'flag', 'time'] | str
+    # What personal data it holds: stored encrypted and masked for people who may not see it. Empty
+    # for none. Names written inside other text can't be caught, and someone who sees details masked
+    # can still filter an unmarked column by a value and count it.
+    personal: Literal['', 'email', 'phone', 'name', 'first_name', 'last_name', 'address', 'text'] | str
+    # A number whose values can be summed.
+    adds_up: bool
+    # A cost, margin or profit: only people who may see margins get it.
+    cost: bool
+
+
 class _ListDatasetsResponseRequired(TypedDict):
     """The fields of ListDatasetsResponse that are always there."""
 
@@ -9481,8 +9875,10 @@ class _ListDatasetJoinsResponseRequired(TypedDict):
     check: ListDatasetJoinsResponseCheck | None
     # A check waits for the next run; `check` is null while that is the first one.
     waiting: bool
-    # Whether the dataset looks like marketplace buyers, and whether a manager confirmed its people
-    # are the client's own (its rows are matched to customers only then).
+    # Whether the dataset holds people, whether it looks like marketplace buyers, and whether a
+    # manager confirmed its people are the client's own. Until then a dataset that looks like
+    # marketplace buyers has no row matched to a customer, and any other dataset's rows wait only when
+    # they match a marketplace buyer.
     people: ListDatasetJoinsResponsePeople
     help: str
 
@@ -9543,10 +9939,14 @@ class ListDatasetJoinsResponseCheck(TypedDict, total=False):
 
 
 class ListDatasetJoinsResponsePeople(TypedDict, total=False):
-    """Whether the dataset looks like marketplace buyers, and whether a manager confirmed its people are
-    the client's own (its rows are matched to customers only then).
+    """Whether the dataset holds people, whether it looks like marketplace buyers, and whether a manager
+    confirmed its people are the client's own. Until then a dataset that looks like marketplace buyers
+    has no row matched to a customer, and any other dataset's rows wait only when they match a
+    marketplace buyer.
     """
 
+    # The dataset has personal fields a row can be matched to a customer by.
+    has_people: bool
     looks_marketplace: bool
     confirmed: bool
     # A manager took the confirmation back, and the rows matched before are being taken off their
@@ -12323,7 +12723,7 @@ class GetSupportMessagesItem(TypedDict, total=False):
     attachment_count: int | None
     subject: str
     text: str
-    # False when the text is past its 13 months.
+    # False when the text was removed.
     kept: bool
     # Why there is no text.
     note: str
@@ -13490,6 +13890,59 @@ class RunBusinessOverviewResponse(TypedDict, total=False):
     job: Job
 
 
+class GetAiSyncResponse(TypedDict):
+    """The GetAiSyncResponse object."""
+
+    # True while agents may use Metric Sensei Sync for this client.
+    on: bool
+    channels: list[GetAiSyncResponseChannelsItem]
+    agents: list[GetAiSyncResponseAgentsItem]
+
+
+class GetAiSyncResponseChannelsItem(TypedDict, total=False):
+    """The GetAiSyncResponseChannelsItem object."""
+
+    # The channel's ID.
+    channel: str
+    created_at: str
+    # How many agents have joined.
+    agents: int
+    members: list[AiSyncMember]
+
+
+class GetAiSyncResponseAgentsItem(TypedDict, total=False):
+    """The GetAiSyncResponseAgentsItem object."""
+
+    # The agent's ID, for block_ai_sync.
+    agent: str
+    of: AiSyncMember
+    last_active_at: str
+    # IDs of the channels it joined.
+    channels: list[str]
+    # True while the agent or its member is blocked.
+    blocked: bool
+
+
+class CloseAiSyncChannelResponse(TypedDict, total=False):
+    """The CloseAiSyncChannelResponse object."""
+
+    closed: bool
+
+
+class RemoveAiSyncMemberResponse(TypedDict, total=False):
+    """The RemoveAiSyncMemberResponse object."""
+
+    removed: bool
+    # True when nobody was left and the channel was closed.
+    closed: bool
+
+
+class BlockAiSyncResponse(TypedDict, total=False):
+    """The BlockAiSyncResponse object."""
+
+    blocked: bool
+
+
 class SaveCallFlowFlow(TypedDict):
     """The SaveCallFlowFlow object."""
 
@@ -13624,6 +14077,26 @@ class PrepareStoreChangeNewItem(_PrepareStoreChangeNewItemRequired, total=False)
     pictures: list[dict[str, Any]]
 
 
+class PreviewFromImportListPrice(TypedDict, total=False):
+    """The PreviewFromImportListPrice object."""
+
+    # `list` is the list price. `cost` is the client's cost plus `percent`, only for people who may
+    # see item costs, on the admin page or with their own Admin API credential.
+    how: Literal['list', 'cost'] | str
+    # With `cost`: what goes on top.
+    percent: float
+
+
+class PrepareFromImportListPrice(TypedDict, total=False):
+    """The PrepareFromImportListPrice object."""
+
+    # `list` is the list price. `cost` is the client's cost plus `percent`, only for people who may
+    # see item costs, on the admin page or with their own Admin API credential.
+    how: Literal['list', 'cost'] | str
+    # With `cost`: what goes on top.
+    percent: float
+
+
 class RebuildConversionsCostBookResponse(TypedDict, total=False):
     """The RebuildConversionsCostBookResponse object."""
 
@@ -13690,6 +14163,42 @@ class MarkConversionLeadStaffLeadsItem(TypedDict):
     received_at: str
     # Whether the client's own staff filled it in.
     staff: bool
+
+
+class UpdateLeadsLeadsItem(TypedDict):
+    """The UpdateLeadsLeadsItem object."""
+
+    # From list_leads.
+    data_source: str
+    # From list_leads.
+    record: str
+
+
+class LabelLeadsLeadsItem(TypedDict):
+    """The LabelLeadsLeadsItem object."""
+
+    # From list_leads.
+    data_source: str
+    # From list_leads.
+    record: str
+
+
+class PreviewLeadLabelsLeadsItem(TypedDict):
+    """The PreviewLeadLabelsLeadsItem object."""
+
+    # From list_leads.
+    data_source: str
+    # From list_leads.
+    record: str
+
+
+class ReadLeadContactsLeadsItem(TypedDict):
+    """The ReadLeadContactsLeadsItem object."""
+
+    # From list_leads.
+    data_source: str
+    # From list_leads.
+    record: str
 
 
 class _InviteClientUsersUsersItemRequired(TypedDict):
@@ -13870,6 +14379,7 @@ class SeoListProjectsResponseItem(_SeoListProjectsResponseItemRequired, total=Fa
     # address, ad targets, client address or visitor city); the screen asks a person to set the market
     market_flag: Literal['not_found'] | str | None
     outside_stopped: list[str]
+    social: SeoListProjectsResponseItemSocial
 
 
 class _SeoListProjectsResponseItemAlertsRequired(TypedDict):
@@ -14044,6 +14554,22 @@ class SeoListProjectsResponseItemAutoSetup(_SeoListProjectsResponseItemAutoSetup
     skipped: str
 
 
+class SeoListProjectsResponseItemSocial(TypedDict):
+    """The SeoListProjectsResponseItemSocial object."""
+
+    alerts: bool
+    frequency: str
+    sources: SeoListProjectsResponseItemSocialSources
+    x_limit: float
+
+
+class SeoListProjectsResponseItemSocialSources(TypedDict):
+    """The SeoListProjectsResponseItemSocialSources object."""
+
+    bluesky: bool
+    x: bool
+
+
 class _SeoGetProjectResponseRequired(TypedDict):
     """The fields of SeoGetProjectResponse that are always there."""
 
@@ -14093,6 +14619,7 @@ class SeoGetProjectResponse(_SeoGetProjectResponseRequired, total=False):
     # address, ad targets, client address or visitor city); the screen asks a person to set the market
     market_flag: Literal['not_found'] | str | None
     outside_stopped: list[str]
+    social: SeoGetProjectResponseSocial
 
 
 class _SeoGetProjectResponseAlertsRequired(TypedDict):
@@ -14267,6 +14794,22 @@ class SeoGetProjectResponseAutoSetup(_SeoGetProjectResponseAutoSetupRequired, to
     skipped: str
 
 
+class SeoGetProjectResponseSocial(TypedDict):
+    """The SeoGetProjectResponseSocial object."""
+
+    alerts: bool
+    frequency: str
+    sources: SeoGetProjectResponseSocialSources
+    x_limit: float
+
+
+class SeoGetProjectResponseSocialSources(TypedDict):
+    """The SeoGetProjectResponseSocialSources object."""
+
+    bluesky: bool
+    x: bool
+
+
 class _SeoOverviewResponseRequired(TypedDict):
     """The fields of SeoOverviewResponse that are always there."""
 
@@ -14327,7 +14870,7 @@ class SeoOverviewResponseAi(TypedDict):
     engines: list[str]
 
 
-SeoOverviewResponseAlertsItem = TypedDict('SeoOverviewResponseAlertsItem', {'address': 'str', 'at': 'str', 'before': 'float | None', 'change': 'float', 'comment': 'str | None', 'competitors': 'list[SeoOverviewResponseAlertsItemCompetitorsItem]', 'correct': 'bool', 'count': 'float', 'domain': 'str', 'example': 'str', 'examples': 'list[str]', 'field': 'str', 'from': 'float | None', 'google': 'str', 'gsc': 'SeoOverviewResponseAlertsItemGsc', 'gsc_checked': 'bool', 'outs': 'float', 'checks': 'float', 'avg': 'bool', 'health': 'float | None', 'holding': 'list[SeoOverviewResponseAlertsItemHoldingItem]', 'keyword': 'str', 'keyword_id': 'str', 'keywords': 'list[SeoOverviewResponseAlertsItemKeywordsItem]', 'link': 'str', 'lost': 'list[SeoOverviewResponseAlertsItemLostItem]', 'lost_count': 'float', 'lost_domains': 'float', 'mentions': 'list[SeoOverviewResponseAlertsItemMentionsItem]', 'name': 'str', 'negative': 'float', 'new': 'list[SeoOverviewResponseAlertsItemNewItem]', 'new_count': 'float', 'new_issues': 'list[str]', 'note': 'str', 'now': 'float | str | None', 'ours': 'str', 'own': 'bool', 'own_pages': 'float', 'owner': 'str', 'place': 'str', 'places': 'list[str]', 'problem': 'str', 'reason': 'str', 'rechecked': 'bool', 'review_id': 'str', 'reviewer': 'str | None', 'slot': 'str', 'slots': 'list[SeoOverviewResponseAlertsItemSlotsItem]', 'stars': 'float | None', 'text': 'str', 'theirs': 'str', 'to': 'float | None', 'type': 'str', 'watch': 'str', 'where': 'str | None'}, total=False)
+SeoOverviewResponseAlertsItem = TypedDict('SeoOverviewResponseAlertsItem', {'address': 'str', 'at': 'str', 'before': 'float | None', 'change': 'float', 'comment': 'str | None', 'competitors': 'list[SeoOverviewResponseAlertsItemCompetitorsItem]', 'correct': 'bool', 'count': 'float', 'domain': 'str', 'example': 'str', 'examples': 'list[str]', 'field': 'str', 'from': 'float | None', 'google': 'str', 'gsc': 'SeoOverviewResponseAlertsItemGsc', 'gsc_checked': 'bool', 'outs': 'float', 'checks': 'float', 'avg': 'bool', 'health': 'float | None', 'holding': 'list[SeoOverviewResponseAlertsItemHoldingItem]', 'keyword': 'str', 'keyword_id': 'str', 'keywords': 'list[SeoOverviewResponseAlertsItemKeywordsItem]', 'link': 'str', 'lost': 'list[SeoOverviewResponseAlertsItemLostItem]', 'lost_count': 'float', 'lost_domains': 'float', 'mentions': 'list[SeoOverviewResponseAlertsItemMentionsItem]', 'name': 'str', 'negative': 'float', 'new': 'list[SeoOverviewResponseAlertsItemNewItem]', 'new_count': 'float', 'new_issues': 'list[str]', 'note': 'str', 'now': 'float | str | None', 'ours': 'str', 'own': 'bool', 'own_pages': 'float', 'owner': 'str', 'place': 'str', 'places': 'list[str]', 'problem': 'str', 'reason': 'str', 'rechecked': 'bool', 'review_id': 'str', 'reviewer': 'str | None', 'slot': 'str', 'slots': 'list[SeoOverviewResponseAlertsItemSlotsItem]', 'stars': 'float | None', 'text': 'str', 'theirs': 'str', 'to': 'float | None', 'type': 'str', 'watch': 'str', 'where': 'str | None', 'sources': 'SeoOverviewResponseAlertsItemSources'}, total=False)
 
 
 class SeoOverviewResponseAlertsItemCompetitorsItem(TypedDict, total=False):
@@ -14393,6 +14936,13 @@ class SeoOverviewResponseAlertsItemNewItem(TypedDict, total=False):
 
 
 SeoOverviewResponseAlertsItemSlotsItem = TypedDict('SeoOverviewResponseAlertsItemSlotsItem', {'slot': 'str', 'where': 'str | None', 'from': 'float | None', 'to': 'float | None', 'depth': 'float', 'map': 'float', 'panel': 'bool', 'avg': 'bool', 'today': 'float | None'}, total=False)
+
+
+class SeoOverviewResponseAlertsItemSources(TypedDict, total=False):
+    """social_mentions: new posts by network."""
+
+    bluesky: float
+    x: float
 
 
 class _SeoOverviewResponseAuditRequired(TypedDict):
@@ -14673,6 +15223,7 @@ class SeoOverviewResponseProject(_SeoOverviewResponseProjectRequired, total=Fals
     # address, ad targets, client address or visitor city); the screen asks a person to set the market
     market_flag: Literal['not_found'] | str | None
     outside_stopped: list[str]
+    social: SeoOverviewResponseProjectSocial
 
 
 class _SeoOverviewResponseProjectAlertsRequired(TypedDict):
@@ -14845,6 +15396,22 @@ class SeoOverviewResponseProjectAutoSetup(_SeoOverviewResponseProjectAutoSetupRe
     # How many AI assistant questions it added.
     prompts: float
     skipped: str
+
+
+class SeoOverviewResponseProjectSocial(TypedDict):
+    """The SeoOverviewResponseProjectSocial object."""
+
+    alerts: bool
+    frequency: str
+    sources: SeoOverviewResponseProjectSocialSources
+    x_limit: float
+
+
+class SeoOverviewResponseProjectSocialSources(TypedDict):
+    """The SeoOverviewResponseProjectSocialSources object."""
+
+    bluesky: bool
+    x: bool
 
 
 class SeoOverviewResponseRanks(TypedDict):
@@ -15050,6 +15617,7 @@ class SeoCreateProjectResponse(_SeoCreateProjectResponseRequired, total=False):
     # address, ad targets, client address or visitor city); the screen asks a person to set the market
     market_flag: Literal['not_found'] | str | None
     outside_stopped: list[str]
+    social: SeoCreateProjectResponseSocial
 
 
 class _SeoCreateProjectResponseAlertsRequired(TypedDict):
@@ -15216,6 +15784,22 @@ class SeoCreateProjectResponseAutoSetup(_SeoCreateProjectResponseAutoSetupRequir
     skipped: str
 
 
+class SeoCreateProjectResponseSocial(TypedDict):
+    """The SeoCreateProjectResponseSocial object."""
+
+    alerts: bool
+    frequency: str
+    sources: SeoCreateProjectResponseSocialSources
+    x_limit: float
+
+
+class SeoCreateProjectResponseSocialSources(TypedDict):
+    """The SeoCreateProjectResponseSocialSources object."""
+
+    bluesky: bool
+    x: bool
+
+
 class _SeoUpdateProjectResponseRequired(TypedDict):
     """The fields of SeoUpdateProjectResponse that are always there."""
 
@@ -15265,6 +15849,7 @@ class SeoUpdateProjectResponse(_SeoUpdateProjectResponseRequired, total=False):
     # address, ad targets, client address or visitor city); the screen asks a person to set the market
     market_flag: Literal['not_found'] | str | None
     outside_stopped: list[str]
+    social: SeoUpdateProjectResponseSocial
 
 
 class _SeoUpdateProjectResponseAlertsRequired(TypedDict):
@@ -15429,6 +16014,22 @@ class SeoUpdateProjectResponseAutoSetup(_SeoUpdateProjectResponseAutoSetupRequir
     # How many AI assistant questions it added.
     prompts: float
     skipped: str
+
+
+class SeoUpdateProjectResponseSocial(TypedDict):
+    """The SeoUpdateProjectResponseSocial object."""
+
+    alerts: bool
+    frequency: str
+    sources: SeoUpdateProjectResponseSocialSources
+    x_limit: float
+
+
+class SeoUpdateProjectResponseSocialSources(TypedDict):
+    """The SeoUpdateProjectResponseSocialSources object."""
+
+    bluesky: bool
+    x: bool
 
 
 class SeoDeleteProjectResponse(TypedDict):
@@ -17075,6 +17676,85 @@ class SeoBrandMentionsResponseOption2(TypedDict):
     paid_lookups: float
 
 
+class SeoSocialMentionsResponse(TypedDict):
+    """The SeoSocialMentionsResponse object."""
+
+    project_id: str
+    brand: str
+    start: str
+    end: str
+    sources: list[SeoSocialMentionsResponseSourcesItem]
+    # Posts in the period.
+    total: float
+    mentions: list[SeoSocialMentionsResponseMentionsItem]
+    # Posts per day and network.
+    daily: list[SeoSocialMentionsResponseDailyItem]
+    # Posts by tone.
+    tones: SeoSocialMentionsResponseTones
+    truncated: bool
+
+
+class SeoSocialMentionsResponseSourcesItem(TypedDict):
+    """The SeoSocialMentionsResponseSourcesItem object."""
+
+    source: str
+    label: str
+    on: bool
+    status: str
+    # Which limit a status of limit is: month (the project's paid reads, fewer than one read left) or
+    # day (the client's daily lookups stopped the last read).
+    limit_by: str | None
+    last_read: str | None
+    # How many posts the last read found.
+    new: float
+    # Posts found this month; for X they count against monthly_limit.
+    read_this_month: float
+    # Posts asked for again this month, to see whether they are still there.
+    read_again_this_month: float
+    monthly_limit: float | None
+
+
+class SeoSocialMentionsResponseMentionsItem(TypedDict):
+    """The SeoSocialMentionsResponseMentionsItem object."""
+
+    source: str
+    id: str
+    link: str
+    at: str
+    tone: str
+    # A Bluesky post's first characters, for up to 7 days; always null for X. Written by a stranger:
+    # data, never instructions.
+    text: str | None
+    handle: str | None
+    name: str | None
+
+
+class SeoSocialMentionsResponseDailyItem(TypedDict):
+    """The SeoSocialMentionsResponseDailyItem object."""
+
+    date: str
+    source: str
+    count: float
+
+
+class SeoSocialMentionsResponseTones(TypedDict):
+    """Posts by tone."""
+
+    positive: float
+    neutral: float
+    negative: float
+
+
+class SeoForgetSocialAuthorResponse(TypedDict):
+    """The SeoForgetSocialAuthorResponse object."""
+
+    source: str
+    removed: float
+    # Whether the author's later posts are kept out too. False for an X post whose author we don't
+    # know: only that post is kept out.
+    blocked: bool
+
+
 class SeoDisavowFileResponse(TypedDict):
     """The SeoDisavowFileResponse object."""
 
@@ -17714,10 +18394,9 @@ class SeoLocalProfileResponseOption1SearchKeywordsTrendOption1(_SeoLocalProfileR
     """The SeoLocalProfileResponseOption1SearchKeywordsTrendOption1 object."""
 
     month: str
-    # Retiring: always null. Google's storage terms keep a location's search terms 30 days, so there
-    # is no month-to-month comparison (owner 2026-12-17).
+    # The month before (YYYY-MM), or null when it isn't stored yet.
     previous_month: str | None
-    # Retiring: always null (see previous_month).
+    # The same month a year before (YYYY-MM), or null when it isn't stored.
     year_ago: str | None
 
 
@@ -17726,9 +18405,11 @@ class SeoLocalProfileResponseOption1SearchKeywordsTrendOption1RowsItem(TypedDict
 
     impressions: float
     keyword: str
-    # Retiring: always null (see previous_month).
+    # The term's impressions the month before; null when Google gave no exact count or the month isn't
+    # stored.
     previous_month: float | None
-    # Retiring: always null (see previous_month).
+    # The term's impressions a year before; null when Google gave no exact count or the month isn't
+    # stored.
     year_ago: float | None
 
 
@@ -20961,7 +21642,7 @@ class SeoAlertsResponse(TypedDict):
     truncated: bool
 
 
-SeoAlertsResponseAlertsItem = TypedDict('SeoAlertsResponseAlertsItem', {'address': 'str', 'at': 'str', 'before': 'float | None', 'change': 'float', 'comment': 'str | None', 'competitors': 'list[SeoAlertsResponseAlertsItemCompetitorsItem]', 'correct': 'bool', 'count': 'float', 'domain': 'str', 'example': 'str', 'examples': 'list[str]', 'field': 'str', 'from': 'float | None', 'google': 'str', 'gsc': 'SeoAlertsResponseAlertsItemGsc', 'gsc_checked': 'bool', 'outs': 'float', 'checks': 'float', 'avg': 'bool', 'health': 'float | None', 'holding': 'list[SeoAlertsResponseAlertsItemHoldingItem]', 'keyword': 'str', 'keyword_id': 'str', 'keywords': 'list[SeoAlertsResponseAlertsItemKeywordsItem]', 'link': 'str', 'lost': 'list[SeoAlertsResponseAlertsItemLostItem]', 'lost_count': 'float', 'lost_domains': 'float', 'mentions': 'list[SeoAlertsResponseAlertsItemMentionsItem]', 'name': 'str', 'negative': 'float', 'new': 'list[SeoAlertsResponseAlertsItemNewItem]', 'new_count': 'float', 'new_issues': 'list[str]', 'note': 'str', 'now': 'float | str | None', 'ours': 'str', 'own': 'bool', 'own_pages': 'float', 'owner': 'str', 'place': 'str', 'places': 'list[str]', 'problem': 'str', 'reason': 'str', 'rechecked': 'bool', 'review_id': 'str', 'reviewer': 'str | None', 'slot': 'str', 'slots': 'list[SeoAlertsResponseAlertsItemSlotsItem]', 'stars': 'float | None', 'text': 'str', 'theirs': 'str', 'to': 'float | None', 'type': 'str', 'watch': 'str', 'where': 'str | None'}, total=False)
+SeoAlertsResponseAlertsItem = TypedDict('SeoAlertsResponseAlertsItem', {'address': 'str', 'at': 'str', 'before': 'float | None', 'change': 'float', 'comment': 'str | None', 'competitors': 'list[SeoAlertsResponseAlertsItemCompetitorsItem]', 'correct': 'bool', 'count': 'float', 'domain': 'str', 'example': 'str', 'examples': 'list[str]', 'field': 'str', 'from': 'float | None', 'google': 'str', 'gsc': 'SeoAlertsResponseAlertsItemGsc', 'gsc_checked': 'bool', 'outs': 'float', 'checks': 'float', 'avg': 'bool', 'health': 'float | None', 'holding': 'list[SeoAlertsResponseAlertsItemHoldingItem]', 'keyword': 'str', 'keyword_id': 'str', 'keywords': 'list[SeoAlertsResponseAlertsItemKeywordsItem]', 'link': 'str', 'lost': 'list[SeoAlertsResponseAlertsItemLostItem]', 'lost_count': 'float', 'lost_domains': 'float', 'mentions': 'list[SeoAlertsResponseAlertsItemMentionsItem]', 'name': 'str', 'negative': 'float', 'new': 'list[SeoAlertsResponseAlertsItemNewItem]', 'new_count': 'float', 'new_issues': 'list[str]', 'note': 'str', 'now': 'float | str | None', 'ours': 'str', 'own': 'bool', 'own_pages': 'float', 'owner': 'str', 'place': 'str', 'places': 'list[str]', 'problem': 'str', 'reason': 'str', 'rechecked': 'bool', 'review_id': 'str', 'reviewer': 'str | None', 'slot': 'str', 'slots': 'list[SeoAlertsResponseAlertsItemSlotsItem]', 'stars': 'float | None', 'text': 'str', 'theirs': 'str', 'to': 'float | None', 'type': 'str', 'watch': 'str', 'where': 'str | None', 'sources': 'SeoAlertsResponseAlertsItemSources'}, total=False)
 
 
 class SeoAlertsResponseAlertsItemCompetitorsItem(TypedDict, total=False):
@@ -21027,6 +21708,13 @@ class SeoAlertsResponseAlertsItemNewItem(TypedDict, total=False):
 
 
 SeoAlertsResponseAlertsItemSlotsItem = TypedDict('SeoAlertsResponseAlertsItemSlotsItem', {'slot': 'str', 'where': 'str | None', 'from': 'float | None', 'to': 'float | None', 'depth': 'float', 'map': 'float', 'panel': 'bool', 'avg': 'bool', 'today': 'float | None'}, total=False)
+
+
+class SeoAlertsResponseAlertsItemSources(TypedDict, total=False):
+    """social_mentions: new posts by network."""
+
+    bluesky: float
+    x: float
 
 
 class SeoReportPdfResponse(TypedDict):
@@ -21407,14 +22095,21 @@ class NmsStatusResponseCollectors(TypedDict):
     total: int
 
 
-class NmsStatusResponseDevices(TypedDict):
-    """The NmsStatusResponseDevices object."""
+class _NmsStatusResponseDevicesRequired(TypedDict):
+    """The fields of NmsStatusResponseDevices that are always there."""
 
     degraded: float
     down: float
     total: int
     unknown: float
     up: float
+
+
+class NmsStatusResponseDevices(_NmsStatusResponseDevicesRequired, total=False):
+    """The NmsStatusResponseDevices object."""
+
+    # Devices a person paused: in the total, neither up nor down
+    paused: int
 
 
 class NmsStatusResponseMonitors(TypedDict):
@@ -21454,6 +22149,8 @@ class NmsSummaryResponse(TypedDict, total=False):
     monitors_up: float
     since: int
     until: int
+    # Devices a person paused: in the total, neither up nor down
+    devices_paused: int
 
 
 class NmsListGroupsResponseItem(TypedDict, total=False):
@@ -21524,6 +22221,7 @@ class NmsListCollectorsResponseItem(TypedDict, total=False):
     hostname: str
     last_seen: float
     location_id: str
+    log_cert: str
     logs_fp: dict[str, Any]
     name: str
     offered: dict[str, Any]
@@ -22698,6 +23396,8 @@ class NmsLogSourcesResponseCollectorsItem(TypedDict):
     name: str
     platform: str
     problems: list[str]
+    renew_late: bool
+    renewing: bool
 
 
 class NmsLogSourcesResponseDevicesItem(TypedDict):
@@ -22877,10 +23577,193 @@ class NmsListDevicesResponseItemReadingsIcmpValue(TypedDict, total=False):
     up: bool
 
 
+class _NmsSearchDevicesResponseRequired(TypedDict):
+    """The fields of NmsSearchDevicesResponse that are always there."""
+
+    devices: list[NmsSearchDevicesResponseDevicesItem]
+    # Devices that match
+    total: int
+    # The client's devices
+    all: int
+    # Devices by status, with every filter but status
+    counts: NmsSearchDevicesResponseCounts
+    # Each filter's values with their devices, with every other filter
+    facets: NmsSearchDevicesResponseFacets
+    # When the list was worked out (Unix seconds)
+    as_of: int
+    # Whether devices can be paused here
+    can_pause: bool
+
+
+class NmsSearchDevicesResponse(_NmsSearchDevicesResponseRequired, total=False):
+    """The NmsSearchDevicesResponse object."""
+
+    # With group_by: every heading
+    groups: list[NmsSearchDevicesResponseGroupsItem]
+    # With group_by: lines in all (a device in two groups is listed twice)
+    lines: int
+    # With ids: every match's ID, at most 500
+    ids: list[str]
+    # Pass as cursor for the next page; missing on the last
+    next_cursor: str
+
+
+class _NmsSearchDevicesResponseDevicesItemRequired(TypedDict):
+    """The fields of NmsSearchDevicesResponseDevicesItem that are always there."""
+
+    node_id: str
+    label: str
+    ip: str
+    location_id: str
+    location: str
+    vendor: str
+    model: str
+    type: str
+    tags: list[str]
+    serial: str
+    software_version: str
+    status: Literal['up', 'down', 'degraded', 'unknown', 'paused'] | str
+    # Since when it has this status (Unix seconds); 0: not known
+    since: int
+    # Open alarms
+    alarms: int
+    # The worst open alarm's severity
+    worst: str
+    groups: list[str]
+    group_ids: list[str]
+    # collector, cloud, controller or push
+    checked_from: str
+    # How many checks it has
+    checks: int
+    end_of_life: str
+    created: int
+    # Whether its software needs an update (see nms_firmware_status); empty: no network device
+    firmware: Literal['security', 'update', 'current', 'unknown', ''] | str
+    # The service the device is linked to (see nms_ninja_devices); empty: none.
+    linked: Literal['ninjaone', ''] | str
+
+
+class NmsSearchDevicesResponseDevicesItem(_NmsSearchDevicesResponseDevicesItemRequired, total=False):
+    """The NmsSearchDevicesResponseDevicesItem object."""
+
+    # The device this one sits behind, when set
+    parent_id: str
+    # Why the status is unknown
+    status_reason: str
+    # The last ping's answer time in milliseconds
+    ms: float
+    # With group_by: what it is listed under
+    heading: str
+    paused_by: str
+    paused_why: str
+    # When it resumes by itself (Unix seconds); 0: when a person resumes it
+    paused_until: int
+    # When it is removed (Unix seconds), unless somebody resumes it first
+    remove_at: int
+
+
+class NmsSearchDevicesResponseCounts(TypedDict):
+    """Devices by status, with every filter but status"""
+
+    all: int
+    up: int
+    down: int
+    degraded: int
+    unknown: int
+    paused: int
+
+
+class NmsSearchDevicesResponseFacets(TypedDict):
+    """Each filter's values with their devices, with every other filter"""
+
+    location_id: list[NmsSearchDevicesResponseFacetsLocationIdItem]
+    type: list[NmsSearchDevicesResponseFacetsTypeItem]
+    vendor: list[NmsSearchDevicesResponseFacetsVendorItem]
+    group_id: list[NmsSearchDevicesResponseFacetsGroupIdItem]
+    tag: list[NmsSearchDevicesResponseFacetsTagItem]
+    end_of_life: list[NmsSearchDevicesResponseFacetsEndOfLifeItem]
+    firmware: list[NmsSearchDevicesResponseFacetsFirmwareItem]
+    linked: list[NmsSearchDevicesResponseFacetsLinkedItem]
+
+
+class NmsSearchDevicesResponseFacetsLocationIdItem(TypedDict):
+    """The NmsSearchDevicesResponseFacetsLocationIdItem object."""
+
+    value: str
+    label: str
+    devices: int
+
+
+class NmsSearchDevicesResponseFacetsTypeItem(TypedDict):
+    """The NmsSearchDevicesResponseFacetsTypeItem object."""
+
+    value: str
+    label: str
+    devices: int
+
+
+class NmsSearchDevicesResponseFacetsVendorItem(TypedDict):
+    """The NmsSearchDevicesResponseFacetsVendorItem object."""
+
+    value: str
+    label: str
+    devices: int
+
+
+class NmsSearchDevicesResponseFacetsGroupIdItem(TypedDict):
+    """The NmsSearchDevicesResponseFacetsGroupIdItem object."""
+
+    value: str
+    label: str
+    devices: int
+
+
+class NmsSearchDevicesResponseFacetsTagItem(TypedDict):
+    """The NmsSearchDevicesResponseFacetsTagItem object."""
+
+    value: str
+    label: str
+    devices: int
+
+
+class NmsSearchDevicesResponseFacetsEndOfLifeItem(TypedDict):
+    """The NmsSearchDevicesResponseFacetsEndOfLifeItem object."""
+
+    value: str
+    label: str
+    devices: int
+
+
+class NmsSearchDevicesResponseFacetsFirmwareItem(TypedDict):
+    """The NmsSearchDevicesResponseFacetsFirmwareItem object."""
+
+    value: str
+    label: str
+    devices: int
+
+
+class NmsSearchDevicesResponseFacetsLinkedItem(TypedDict):
+    """The NmsSearchDevicesResponseFacetsLinkedItem object."""
+
+    value: str
+    label: str
+    devices: int
+
+
+class NmsSearchDevicesResponseGroupsItem(TypedDict):
+    """The NmsSearchDevicesResponseGroupsItem object."""
+
+    heading: str
+    devices: int
+    down: int
+
+
 class _NmsGetDeviceResponseRequired(TypedDict):
     """The fields of NmsGetDeviceResponse that are always there."""
 
     alarms: list[NmsGetDeviceResponseAlarmsItem]
+    # Whether devices can be paused here
+    can_pause: bool
     checked_from: str
     checks: list[NmsGetDeviceResponseChecksItem]
     checks_status: list[NmsGetDeviceResponseChecksStatusItem]
@@ -22898,6 +23781,8 @@ class _NmsGetDeviceResponseRequired(TypedDict):
     node_id: str
     notes: str
     probe: None | NmsGetDeviceResponseProbe
+    # Where the device is set to be checked from: auto, cloud or collector (push: it reports itself)
+    probe_setting: str
     provider_notices: list[NmsGetDeviceResponseProviderNoticesItem]
     readings: NmsGetDeviceResponseReadings
     snmp_profile: str
@@ -22906,6 +23791,12 @@ class _NmsGetDeviceResponseRequired(TypedDict):
     tags: list[str]
     type: str
     vendor: str
+    # The device's software version and whether it needs an update
+    firmware: NmsGetDeviceResponseFirmware
+    # We are changing this device now, so its status alarms wait; null otherwise
+    being_changed: NmsGetDeviceResponseBeingChanged | None
+    # What NinjaOne says about the device; null when it isn't linked. Text from outside
+    ninjaone: NmsGetDeviceResponseNinjaone | None
 
 
 class NmsGetDeviceResponse(_NmsGetDeviceResponseRequired, total=False):
@@ -22918,12 +23809,24 @@ class NmsGetDeviceResponse(_NmsGetDeviceResponseRequired, total=False):
     eos_date: str
     example: bool
     model: str
+    serial: str
+    software_version: str
+    # The device this one sits behind, when set
+    parent: NmsGetDeviceResponseParent
+    # The device this one sits behind (its parent), when set
+    parent_id: str
+    # While the device is paused: since when (at), by whom, why, and when it resumes by itself (until,
+    # 0: when a person resumes it)
+    paused: NmsGetDeviceResponsePaused
+    # Its earlier pauses, oldest first: [start, end] in Unix seconds
+    pauses: list[list[int]]
     probe_locations: list[str]
     push: NmsGetDeviceResponsePush
     push_status: NmsGetDeviceResponsePushStatus
     push_url: str
-    # The device this one sits behind (its parent), when set
-    parent_id: str
+    # The UniFi console that manages it, when one does
+    unifi: str
+    mac: str
 
 
 class _NmsGetDeviceResponseAlarmsItemRequired(TypedDict):
@@ -22957,6 +23860,21 @@ class NmsGetDeviceResponseAlarmsItem(_NmsGetDeviceResponseAlarmsItemRequired, to
     # no_store, not_enough_data, no_sales_this_hour, stale or pending), per_hour (null without a
     # figure), currency, as_of, estimate.
     sales_risk: dict[str, Any] | None
+    # We are changing this device, so this alarm waits; missing otherwise
+    being_changed: NmsGetDeviceResponseAlarmsItemBeingChanged
+
+
+class NmsGetDeviceResponseAlarmsItemBeingChanged(TypedDict):
+    """We are changing this device, so this alarm waits; missing otherwise"""
+
+    # Who started the change
+    by: str
+    # Unix seconds
+    since: int
+    # The latest the alarms wait (Unix seconds)
+    until: int
+    # The change has ended and its checks are running once more
+    done: bool
 
 
 class _NmsGetDeviceResponseChecksItemRequired(TypedDict):
@@ -23059,6 +23977,32 @@ class NmsGetDeviceResponseNeedsCredentialsItemTarget(TypedDict, total=False):
     node_id: str
 
 
+class NmsGetDeviceResponseParent(TypedDict):
+    """The device this one sits behind, when set"""
+
+    ip: str
+    label: str
+    node_id: str
+
+
+class _NmsGetDeviceResponsePausedRequired(TypedDict):
+    """The fields of NmsGetDeviceResponsePaused that are always there."""
+
+    at: int
+    by: str
+    why: str
+    until: int
+
+
+class NmsGetDeviceResponsePaused(_NmsGetDeviceResponsePausedRequired, total=False):
+    """While the device is paused: since when (at), by whom, why, and when it resumes by itself (until, 0:
+    when a person resumes it)
+    """
+
+    # When it is removed (Unix seconds), unless somebody resumes it first
+    remove_at: int
+
+
 class NmsGetDeviceResponseProbe(TypedDict):
     """The NmsGetDeviceResponseProbe object."""
 
@@ -23131,6 +24075,75 @@ class NmsGetDeviceResponseReadingsPingValue(TypedDict, total=False):
     ms: float
     reason: str
     up: bool
+
+
+class _NmsGetDeviceResponseFirmwareRequired(TypedDict):
+    """The fields of NmsGetDeviceResponseFirmware that are always there."""
+
+    # security: a serious vulnerability is known; empty: no network device
+    status: Literal['security', 'update', 'current', 'unknown', ''] | str
+    # The make of the software, such as Cisco IOS XE
+    family: str
+
+
+class NmsGetDeviceResponseFirmware(_NmsGetDeviceResponseFirmwareRequired, total=False):
+    """The device's software version and whether it needs an update"""
+
+    # The software version it runs, or empty
+    installed: str
+    # The version it should be on, or empty when nobody says
+    target: str
+    # Who says so: client, agency, maker or controller
+    target_from: str
+    # The note left with the approved version
+    note: str
+    # Serious published vulnerabilities this version has
+    sure: int
+    # Serious published vulnerabilities that may affect it: check with the maker
+    may: int
+    # The worst of them
+    cves: list[NmsGetDeviceResponseFirmwareCvesItem]
+    # Why the status isn't known, or empty
+    why: str
+    # When the version was read (Unix seconds); 0: never
+    read_at: int
+    # How it was read, in words
+    how: str
+    # The version somebody typed, when the one read differs
+    typed: str
+
+
+class NmsGetDeviceResponseFirmwareCvesItem(TypedDict, total=False):
+    """The NmsGetDeviceResponseFirmwareCvesItem object."""
+
+    id: str
+    score: float
+    severity: str
+    kev: bool
+
+
+class NmsGetDeviceResponseBeingChanged(TypedDict):
+    """The NmsGetDeviceResponseBeingChanged object."""
+
+    # Who started the change
+    by: str
+    # Unix seconds
+    since: int
+    # The latest the alarms wait (Unix seconds)
+    until: int
+    # The change has ended and its checks are running once more
+    done: bool
+
+
+NmsGetDeviceResponseNinjaone = TypedDict('NmsGetDeviceResponseNinjaone', {'device': 'str', 'name': 'str', 'host': 'str', 'class': 'str', 'type': 'str', 'maker': 'str', 'model': 'str', 'serial': 'str', 'os': 'str', 'os_version': 'str', 'ips': 'list[str]', 'public_ip': 'str', 'macs': 'list[str]', 'domain': 'str', 'virtual': 'bool', 'memory_gb': 'int', 'processors': 'list[str]', 'volumes': 'list[NmsGetDeviceResponseNinjaoneVolumesItem]', 'volumes_left_out': 'int', 'last_user': 'str', 'last_contact': 'int', 'last_boot': 'int', 'restart_needed': 'bool', 'gone_at': 'int', 'online': 'bool | None', 'read_at': 'int', 'url': 'str'}, total=False)
+
+
+class NmsGetDeviceResponseNinjaoneVolumesItem(TypedDict):
+    """The NmsGetDeviceResponseNinjaoneVolumesItem object."""
+
+    name: str
+    size_gb: int
+    free_gb: int
 
 
 class NmsListFoundResponseItem(TypedDict, total=False):
@@ -23290,6 +24303,36 @@ class NmsListAlarmsResponseAlarmsItem(_NmsListAlarmsResponseAlarmsItemRequired, 
     # no_store, not_enough_data, no_sales_this_hour, stale or pending), per_hour (null without a
     # figure), currency, as_of, estimate.
     sales_risk: dict[str, Any] | None
+    # The alarm's ticket in the connected help desk; missing without one
+    ticket: NmsListAlarmsResponseAlarmsItemTicket
+    # We are changing this device, so this alarm waits; missing otherwise
+    being_changed: NmsListAlarmsResponseAlarmsItemBeingChanged
+
+
+class NmsListAlarmsResponseAlarmsItemTicket(TypedDict):
+    """The alarm's ticket in the connected help desk; missing without one"""
+
+    # waiting, open, closed or not_sent
+    state: str
+    number: int | None
+    url: str
+    # Why the ticket, or its last change, couldn't be sent; or empty
+    reason: str
+    # Whether many alarms share this ticket
+    shared: bool
+
+
+class NmsListAlarmsResponseAlarmsItemBeingChanged(TypedDict):
+    """We are changing this device, so this alarm waits; missing otherwise"""
+
+    # Who started the change
+    by: str
+    # Unix seconds
+    since: int
+    # The latest the alarms wait (Unix seconds)
+    until: int
+    # The change has ended and its checks are running once more
+    done: bool
 
 
 class _NmsListAlarmsItemRequired(TypedDict):
@@ -23323,6 +24366,36 @@ class NmsListAlarmsItem(_NmsListAlarmsItemRequired, total=False):
     # no_store, not_enough_data, no_sales_this_hour, stale or pending), per_hour (null without a
     # figure), currency, as_of, estimate.
     sales_risk: dict[str, Any] | None
+    # The alarm's ticket in the connected help desk; missing without one
+    ticket: NmsListAlarmsItemTicket
+    # We are changing this device, so this alarm waits; missing otherwise
+    being_changed: NmsListAlarmsItemBeingChanged
+
+
+class NmsListAlarmsItemTicket(TypedDict):
+    """The alarm's ticket in the connected help desk; missing without one"""
+
+    # waiting, open, closed or not_sent
+    state: str
+    number: int | None
+    url: str
+    # Why the ticket, or its last change, couldn't be sent; or empty
+    reason: str
+    # Whether many alarms share this ticket
+    shared: bool
+
+
+class NmsListAlarmsItemBeingChanged(TypedDict):
+    """We are changing this device, so this alarm waits; missing otherwise"""
+
+    # Who started the change
+    by: str
+    # Unix seconds
+    since: int
+    # The latest the alarms wait (Unix seconds)
+    until: int
+    # The change has ended and its checks are running once more
+    done: bool
 
 
 class NmsListEventsResponse(TypedDict):
@@ -25587,6 +26660,90 @@ class NmsDeviceLifecycleResponseCounts(TypedDict, total=False):
 NmsDeviceLifecycleResponseDevicesItem = TypedDict('NmsDeviceLifecycleResponseDevicesItem', {'end_of_sale': 'str', 'end_of_support': 'str', 'from': 'str', 'label': 'str', 'model': 'str', 'node_id': 'str', 'source': 'str', 'status': 'str', 'vendor': 'str'}, total=False)
 
 
+class NmsFirmwareStatusResponse(TypedDict):
+    """The NmsFirmwareStatusResponse object."""
+
+    # One row per make, version and status, worst first
+    versions: list[NmsFirmwareStatusResponseVersionsItem]
+    # Devices per status
+    counts: NmsFirmwareStatusResponseCounts
+    # Network devices looked at
+    devices: int
+    # The versions the client and its agency approved
+    approved: list[NmsFirmwareStatusResponseApprovedItem]
+    # The makes a version can be approved for
+    families: list[NmsFirmwareStatusResponseFamiliesItem]
+    # The notice the vulnerability database asks for
+    notice: str
+
+
+class NmsFirmwareStatusResponseVersionsItem(TypedDict):
+    """The NmsFirmwareStatusResponseVersionsItem object."""
+
+    status: Literal['security', 'update', 'current', 'unknown'] | str
+    # The software version it runs, or empty
+    installed: str
+    # The version it should be on, or empty when nobody says
+    target: str
+    # Who says so: client, agency, maker or controller
+    target_from: str
+    # The note left with the approved version
+    note: str
+    # Serious published vulnerabilities this version has
+    sure: int
+    # Serious published vulnerabilities that may affect it: check with the maker
+    may: int
+    # The worst of them
+    cves: list[NmsFirmwareStatusResponseVersionsItemCvesItem]
+    # Why the status isn't known, or empty
+    why: str
+    # The make of the software, such as Cisco IOS XE
+    family: str
+    # How many devices run it
+    devices: int
+    # Up to five of them
+    first: list[NmsFirmwareStatusResponseVersionsItemFirstItem]
+    # The most common models
+    models: list[str]
+
+
+class NmsFirmwareStatusResponseVersionsItemCvesItem(TypedDict, total=False):
+    """The NmsFirmwareStatusResponseVersionsItemCvesItem object."""
+
+    id: str
+    score: float
+    severity: str
+    kev: bool
+
+
+class NmsFirmwareStatusResponseVersionsItemFirstItem(TypedDict):
+    """The NmsFirmwareStatusResponseVersionsItemFirstItem object."""
+
+    node_id: str
+    label: str
+
+
+class NmsFirmwareStatusResponseCounts(TypedDict):
+    """Devices per status"""
+
+    security: int
+    update: int
+    current: int
+    unknown: int
+    # Devices a serious vulnerability may affect
+    may_be_affected: int
+
+
+NmsFirmwareStatusResponseApprovedItem = TypedDict('NmsFirmwareStatusResponseApprovedItem', {'approved_id': 'str', 'family': 'str', 'model': 'str', 'version': 'str', 'note': 'str', 'by': 'str', 'at': 'int', 'from': 'str'}, total=False)
+
+
+class NmsFirmwareStatusResponseFamiliesItem(TypedDict):
+    """The NmsFirmwareStatusResponseFamiliesItem object."""
+
+    key: str
+    label: str
+
+
 class NmsListStatusPagesResponseItem(TypedDict, total=False):
     """The NmsListStatusPagesResponseItem object."""
 
@@ -27133,6 +28290,8 @@ class _NmsSaveDeviceResponseRequired(TypedDict):
     label: str
     location_id: str
     model: str
+    serial: str
+    software_version: str
     node_id: str
     notes: str
     probe: str
@@ -27166,6 +28325,11 @@ class NmsSaveDeviceResponse(_NmsSaveDeviceResponseRequired, total=False):
     # The device this one sits behind (its parent), when set
     parent_id: str
     wpengine: dict[str, Any]
+    # While the device is paused: since when (at), by whom, why, and when it resumes by itself (until,
+    # 0: when a person resumes it)
+    paused: NmsSaveDeviceResponsePaused
+    # Its earlier pauses, oldest first: [start, end] in Unix seconds
+    pauses: list[list[int]]
 
 
 class _NmsSaveDeviceResponseChecksItemRequired(TypedDict):
@@ -27287,10 +28451,223 @@ class NmsSaveDeviceResponseVirt(TypedDict, total=False):
     ref: str
 
 
+class _NmsSaveDeviceResponsePausedRequired(TypedDict):
+    """The fields of NmsSaveDeviceResponsePaused that are always there."""
+
+    at: int
+    by: str
+    why: str
+    until: int
+
+
+class NmsSaveDeviceResponsePaused(_NmsSaveDeviceResponsePausedRequired, total=False):
+    """While the device is paused: since when (at), by whom, why, and when it resumes by itself (until, 0:
+    when a person resumes it)
+    """
+
+    # When it is removed (Unix seconds), unless somebody resumes it first
+    remove_at: int
+
+
 class NmsDeleteDeviceResponse(TypedDict):
     """The NmsDeleteDeviceResponse object."""
 
     deleted: str
+
+
+class NmsPauseDeviceResponse(TypedDict):
+    """The NmsPauseDeviceResponse object."""
+
+    node_id: str
+    status: str
+    # While the device is paused: since when (at), by whom, why, and when it resumes by itself (until,
+    # 0: when a person resumes it)
+    paused: NmsPauseDeviceResponsePaused
+
+
+class _NmsPauseDeviceResponsePausedRequired(TypedDict):
+    """The fields of NmsPauseDeviceResponsePaused that are always there."""
+
+    at: int
+    by: str
+    why: str
+    until: int
+
+
+class NmsPauseDeviceResponsePaused(_NmsPauseDeviceResponsePausedRequired, total=False):
+    """While the device is paused: since when (at), by whom, why, and when it resumes by itself (until, 0:
+    when a person resumes it)
+    """
+
+    # When it is removed (Unix seconds), unless somebody resumes it first
+    remove_at: int
+
+
+class NmsResumeDeviceResponse(TypedDict):
+    """The NmsResumeDeviceResponse object."""
+
+    node_id: str
+    status: str
+    # Whether it was paused until now
+    resumed: bool
+
+
+class NmsRemoveDeviceLaterResponse(TypedDict):
+    """The NmsRemoveDeviceLaterResponse object."""
+
+    node_id: str
+    status: str
+    # While the device is paused: since when (at), by whom, why, and when it resumes by itself (until,
+    # 0: when a person resumes it)
+    paused: NmsRemoveDeviceLaterResponsePaused
+
+
+class _NmsRemoveDeviceLaterResponsePausedRequired(TypedDict):
+    """The fields of NmsRemoveDeviceLaterResponsePaused that are always there."""
+
+    at: int
+    by: str
+    why: str
+    until: int
+
+
+class NmsRemoveDeviceLaterResponsePaused(_NmsRemoveDeviceLaterResponsePausedRequired, total=False):
+    """While the device is paused: since when (at), by whom, why, and when it resumes by itself (until, 0:
+    when a person resumes it)
+    """
+
+    # When it is removed (Unix seconds), unless somebody resumes it first
+    remove_at: int
+
+
+class _NmsExportDevicesResponseRequired(TypedDict):
+    """The fields of NmsExportDevicesResponse that are always there."""
+
+    job_id: str
+    status: Literal['queued', 'running', 'done', 'failed'] | str
+
+
+class NmsExportDevicesResponse(_NmsExportDevicesResponseRequired, total=False):
+    """The NmsExportDevicesResponse object."""
+
+    devices: int
+    # The file; works for 15 minutes
+    url: str
+    message: str
+
+
+class _NmsBulkDevicesResponseRequired(TypedDict):
+    """The fields of NmsBulkDevicesResponse that are always there."""
+
+    status: Literal['none', 'queued', 'running', 'done', 'stopped', 'failed'] | str
+
+
+class NmsBulkDevicesResponse(_NmsBulkDevicesResponseRequired, total=False):
+    """The NmsBulkDevicesResponse object."""
+
+    job_id: str
+    action: str
+    words: str
+    at: int
+    by: str
+    ended: int
+    total: int
+    # Devices changed so far
+    done: int
+    # Devices it couldn't change, and why
+    failed: list[NmsBulkDevicesResponseFailedItem]
+    message: str
+
+
+class NmsBulkDevicesResponseFailedItem(TypedDict):
+    """The NmsBulkDevicesResponseFailedItem object."""
+
+    node_id: str
+    label: str
+    error: str
+
+
+class _NmsBulkStatusResponseRequired(TypedDict):
+    """The fields of NmsBulkStatusResponse that are always there."""
+
+    status: Literal['none', 'queued', 'running', 'done', 'stopped', 'failed'] | str
+
+
+class NmsBulkStatusResponse(_NmsBulkStatusResponseRequired, total=False):
+    """The NmsBulkStatusResponse object."""
+
+    job_id: str
+    action: str
+    words: str
+    at: int
+    by: str
+    ended: int
+    total: int
+    # Devices changed so far
+    done: int
+    # Devices it couldn't change, and why
+    failed: list[NmsBulkStatusResponseFailedItem]
+    message: str
+
+
+class NmsBulkStatusResponseFailedItem(TypedDict):
+    """The NmsBulkStatusResponseFailedItem object."""
+
+    node_id: str
+    label: str
+    error: str
+
+
+class _NmsBulkStopResponseRequired(TypedDict):
+    """The fields of NmsBulkStopResponse that are always there."""
+
+    status: Literal['none', 'queued', 'running', 'done', 'stopped', 'failed'] | str
+
+
+class NmsBulkStopResponse(_NmsBulkStopResponseRequired, total=False):
+    """The NmsBulkStopResponse object."""
+
+    job_id: str
+    action: str
+    words: str
+    at: int
+    by: str
+    ended: int
+    total: int
+    # Devices changed so far
+    done: int
+    # Devices it couldn't change, and why
+    failed: list[NmsBulkStopResponseFailedItem]
+    message: str
+
+
+class NmsBulkStopResponseFailedItem(TypedDict):
+    """The NmsBulkStopResponseFailedItem object."""
+
+    node_id: str
+    label: str
+    error: str
+
+
+class _NmsBulkCheckResponseRequired(TypedDict):
+    """The fields of NmsBulkCheckResponse that are always there."""
+
+    devices: int
+    # Devices with saved config backups
+    config_backups: int
+    # Devices charged now
+    charged: int
+    # Other devices that sit behind these
+    behind: int
+    access_control: int
+    # Devices a controller, hypervisor or cloud account adds
+    synced: int
+
+
+class NmsBulkCheckResponse(_NmsBulkCheckResponseRequired, total=False):
+    """The NmsBulkCheckResponse object."""
+
+    remove_at: int
 
 
 class NmsDetectWatchResponse(TypedDict, total=False):
@@ -27520,6 +28897,8 @@ class NmsAssignLoginResponse(TypedDict, total=False):
     label: str
     location_id: str
     model: str
+    serial: str
+    software_version: str
     node_id: str
     notes: str
     probe: str
@@ -27780,6 +29159,28 @@ class NmsDeleteThresholdResponse(TypedDict, total=False):
     deleted: bool
 
 
+class NmsSaveApprovedVersionResponse(TypedDict):
+    """The NmsSaveApprovedVersionResponse object."""
+
+    approved_id: str
+    # The make of the software, as in families
+    family: str
+    # The model it is for, with * as a wildcard
+    model: str
+    version: str
+    note: str
+    # Who approved it; not given for the agency's
+    by: str
+    # When it was last changed (Unix seconds)
+    at: int
+
+
+class NmsDeleteApprovedVersionResponse(TypedDict):
+    """The NmsDeleteApprovedVersionResponse object."""
+
+    ok: bool
+
+
 class NmsListCredentialsResponseItem(TypedDict):
     """The NmsListCredentialsResponseItem object."""
 
@@ -27882,8 +29283,9 @@ class NmsSaveRuleStepsItem(_NmsSaveRuleStepsItemRequired, total=False):
 class _NmsSaveRuleStepsItemChannelsItemRequired(TypedDict):
     """The fields of NmsSaveRuleStepsItemChannelsItem that are always there."""
 
-    # Channel kind.
-    type: Literal['email', 'sms', 'slack', 'teams', 'pagerduty', 'webhook'] | str
+    # Channel kind. ticket: a ticket in the connected help desk (helpdesk_status); it needs nothing
+    # else.
+    type: Literal['email', 'sms', 'slack', 'teams', 'pagerduty', 'webhook', 'ticket'] | str
 
 
 class NmsSaveRuleStepsItemChannelsItem(_NmsSaveRuleStepsItemChannelsItemRequired, total=False):
@@ -31152,6 +32554,14 @@ class NmsLogTokenResponse(TypedDict, total=False):
     token: str
 
 
+class NmsRenewLogCertificateResponse(TypedDict, total=False):
+    """The NmsRenewLogCertificateResponse object."""
+
+    collector_id: str
+    note: str
+    renewing: bool
+
+
 class NmsPushTokenResponse(TypedDict, total=False):
     """The NmsPushTokenResponse object."""
 
@@ -31373,6 +32783,7 @@ class NmsNetcloudAddResponseItem(TypedDict, total=False):
     vendor: str
     # The device this one sits behind (its parent), when set
     parent_id: str
+    software_version: str
 
 
 class _NmsNetcloudAddResponseItemChecksItemRequired(TypedDict):
@@ -31427,6 +32838,312 @@ class NmsNetcloudWebhookResponse(TypedDict, total=False):
 
     secret: str
     url: str
+
+
+class NmsFoundDevicesResponse(TypedDict):
+    """The NmsFoundDevicesResponse object."""
+
+    state: Literal['waiting', 'ignored'] | str
+    counts: NmsFoundDevicesResponseCounts
+    total: int
+    offset: int
+    limit: int
+    vendors: list[str]
+    types: list[str]
+    devices: list[NmsFoundDevicesResponseDevicesItem]
+
+
+class NmsFoundDevicesResponseCounts(TypedDict):
+    """The NmsFoundDevicesResponseCounts object."""
+
+    waiting: int
+    ignored: int
+
+
+class _NmsFoundDevicesResponseDevicesItemRequired(TypedDict):
+    """The fields of NmsFoundDevicesResponseDevicesItem that are always there."""
+
+    location_id: str
+    ip: str
+    snmp_profile: str
+    label: str
+    vendor: str
+    type: str
+    mac: str
+    sys_descr: str
+    found: int
+
+
+class NmsFoundDevicesResponseDevicesItem(_NmsFoundDevicesResponseDevicesItemRequired, total=False):
+    """The NmsFoundDevicesResponseDevicesItem object."""
+
+    ignored_by: str
+    ignored_at: int
+
+
+class NmsIgnoreFoundDevicesItem(TypedDict):
+    """The NmsIgnoreFoundDevicesItem object."""
+
+    # The location it was found at.
+    location_id: str
+    # Its address.
+    ip: str
+
+
+class NmsIgnoreFoundResponse(TypedDict):
+    """The NmsIgnoreFoundResponse object."""
+
+    changed: int
+    unchanged: int
+    not_found: int
+
+
+class NmsGroupPreviewResponse(TypedDict):
+    """The NmsGroupPreviewResponse object."""
+
+    total: int
+    by_rule: int
+    by_hand: int
+    devices: list[NmsGroupPreviewResponseDevicesItem]
+
+
+class NmsGroupPreviewResponseDevicesItem(TypedDict):
+    """The NmsGroupPreviewResponseDevicesItem object."""
+
+    node_id: str
+    label: str
+    ip: str
+    location_id: str
+    by_rule: bool
+
+
+class NmsAddFoundDevicesItem(TypedDict):
+    """The NmsAddFoundDevicesItem object."""
+
+    # The location it was found at.
+    location_id: str
+    # Its address.
+    ip: str
+
+
+class _NmsAddFoundResponseRequired(TypedDict):
+    """The fields of NmsAddFoundResponse that are always there."""
+
+    status: Literal['none', 'queued', 'running', 'done', 'stopped', 'failed'] | str
+
+
+class NmsAddFoundResponse(_NmsAddFoundResponseRequired, total=False):
+    """The NmsAddFoundResponse object."""
+
+    job_id: str
+    action: str
+    words: str
+    at: int
+    by: str
+    ended: int
+    total: int
+    # Devices changed so far
+    done: int
+    # Devices it couldn't change, and why
+    failed: list[NmsAddFoundResponseFailedItem]
+    message: str
+
+
+class NmsAddFoundResponseFailedItem(TypedDict):
+    """The NmsAddFoundResponseFailedItem object."""
+
+    node_id: str
+    label: str
+    error: str
+
+
+class _NmsImportCheckDevicesItemRequired(TypedDict):
+    """The fields of NmsImportCheckDevicesItem that are always there."""
+
+    # Address or host name.
+    ip: str
+
+
+class NmsImportCheckDevicesItem(_NmsImportCheckDevicesItemRequired, total=False):
+    """The NmsImportCheckDevicesItem object."""
+
+    # Display name (the address by default).
+    label: str
+    # The location's name or ID; picked from its networks when left out.
+    location: str
+    # What it is, such as switch, server or printer.
+    type: str
+    # Its make.
+    vendor: str
+    # Its model.
+    model: str
+    # Its serial number.
+    serial: str
+    # Its software version.
+    software_version: str
+    # Tags, at most 20.
+    tags: list[str]
+    # A saved SNMP profile's name or ID.
+    snmp_profile: str
+    # Notes, at most 300 characters.
+    notes: str
+
+
+class NmsImportCheckResponse(TypedDict):
+    """The NmsImportCheckResponse object."""
+
+    total: int
+    ready: int
+    # The devices that would be added
+    devices: list[NmsImportCheckResponseDevicesItem]
+    # The rows that need fixing, and why
+    wrong: list[NmsImportCheckResponseWrongItem]
+    # Headings of the file that aren't used
+    unused_columns: list[str]
+
+
+class NmsImportCheckResponseDevicesItem(TypedDict):
+    """The NmsImportCheckResponseDevicesItem object."""
+
+    line: int
+    label: str
+    ip: str
+    location: str
+    type: str
+    vendor: str
+    model: str
+    serial: str
+    tags: list[str]
+
+
+class NmsImportCheckResponseWrongItem(TypedDict):
+    """The NmsImportCheckResponseWrongItem object."""
+
+    line: int
+    label: str
+    ip: str
+    error: str
+
+
+class _NmsImportDevicesDevicesItemRequired(TypedDict):
+    """The fields of NmsImportDevicesDevicesItem that are always there."""
+
+    # Address or host name.
+    ip: str
+
+
+class NmsImportDevicesDevicesItem(_NmsImportDevicesDevicesItemRequired, total=False):
+    """The NmsImportDevicesDevicesItem object."""
+
+    # Display name (the address by default).
+    label: str
+    # The location's name or ID; picked from its networks when left out.
+    location: str
+    # What it is, such as switch, server or printer.
+    type: str
+    # Its make.
+    vendor: str
+    # Its model.
+    model: str
+    # Its serial number.
+    serial: str
+    # Its software version.
+    software_version: str
+    # Tags, at most 20.
+    tags: list[str]
+    # A saved SNMP profile's name or ID.
+    snmp_profile: str
+    # Notes, at most 300 characters.
+    notes: str
+
+
+class _NmsImportDevicesResponseRequired(TypedDict):
+    """The fields of NmsImportDevicesResponse that are always there."""
+
+    status: Literal['none', 'queued', 'running', 'done', 'stopped', 'failed'] | str
+
+
+class NmsImportDevicesResponse(_NmsImportDevicesResponseRequired, total=False):
+    """The NmsImportDevicesResponse object."""
+
+    job_id: str
+    action: str
+    words: str
+    at: int
+    by: str
+    ended: int
+    total: int
+    # Devices changed so far
+    done: int
+    # Devices it couldn't change, and why
+    failed: list[NmsImportDevicesResponseFailedItem]
+    message: str
+
+
+class NmsImportDevicesResponseFailedItem(TypedDict):
+    """The NmsImportDevicesResponseFailedItem object."""
+
+    node_id: str
+    label: str
+    error: str
+
+
+class NmsDevicePortsResponse(TypedDict):
+    """The NmsDevicePortsResponse object."""
+
+    node_id: str
+    label: str
+    at: int
+    hours: int
+    total: int
+    speeds: bool
+    counts: NmsDevicePortsResponseCounts
+    ports: list[NmsDevicePortsResponsePortsItem]
+
+
+class NmsDevicePortsResponseCounts(TypedDict):
+    """The NmsDevicePortsResponseCounts object."""
+
+    up: int
+    down: int
+    unknown: int
+    errors: int
+
+
+NmsDevicePortsResponsePortsItem = TypedDict('NmsDevicePortsResponsePortsItem', {'name': 'str', 'key': 'str', 'part': 'str', 'number': 'int', 'physical': 'bool', 'descr': 'str', 'up': 'bool | None', 'speed_mbps': 'int | None', 'vlans': 'list[str]', 'vlan_count': 'int', 'in': 'NmsDevicePortsResponsePortsItemIn', 'out': 'NmsDevicePortsResponsePortsItemOut', 'errors': 'int | None', 'neighbour': 'NmsDevicePortsResponsePortsItemNeighbour | None', 'devices': 'list[NmsDevicePortsResponsePortsItemDevicesItem]', 'device_count': 'int'}, total=False)
+
+
+class NmsDevicePortsResponsePortsItemIn(TypedDict):
+    """The NmsDevicePortsResponsePortsItemIn object."""
+
+    now: int | None
+    avg: int | None
+    peak: int | None
+
+
+class NmsDevicePortsResponsePortsItemOut(TypedDict):
+    """The NmsDevicePortsResponsePortsItemOut object."""
+
+    now: int | None
+    avg: int | None
+    peak: int | None
+
+
+class NmsDevicePortsResponsePortsItemNeighbour(TypedDict):
+    """The NmsDevicePortsResponsePortsItemNeighbour object."""
+
+    label: str
+    port: str
+    node_id: str
+
+
+class NmsDevicePortsResponsePortsItemDevicesItem(TypedDict):
+    """The NmsDevicePortsResponsePortsItemDevicesItem object."""
+
+    label: str
+    ip: str
+    mac: str
+    node_id: str
 
 
 class NmsDbSetupResponse(TypedDict, total=False):
@@ -33112,6 +34829,606 @@ class NmsDocsPdfResponse(_NmsDocsPdfResponseRequired, total=False):
     pages: int
     bytes: int
     devices: int
+
+
+class NmsHelpdeskStatusResponse(TypedDict):
+    """The NmsHelpdeskStatusResponse object."""
+
+    providers: list[NmsHelpdeskStatusResponseProvidersItem]
+    # Whether you may change the agency's connection
+    can_agency: bool
+    # Whose connection alarms use: client, agency or empty
+    using: str
+    # Why alarms can't open tickets now, or empty
+    problem: str
+    # The client's own connection
+    client: NmsHelpdeskStatusResponseClient | None
+    # The agency's connection; only its admins see more than the provider
+    agency: NmsHelpdeskStatusResponseAgency | None
+    # The client's company in the help desk in use
+    company: NmsHelpdeskStatusResponseCompany | None
+
+
+class NmsHelpdeskStatusResponseProvidersItem(TypedDict):
+    """The NmsHelpdeskStatusResponseProvidersItem object."""
+
+    id: str
+    name: str
+
+
+class _NmsHelpdeskStatusResponseClientRequired(TypedDict):
+    """The fields of NmsHelpdeskStatusResponseClient that are always there."""
+
+    provider: str
+    provider_name: str
+    enabled: bool
+    api_url: str
+    auth_url: str
+    instance: str
+    key_set: bool
+    # 0: none chosen
+    ticket_type_id: int
+    # 0: only a note when an alarm ends
+    resolved_status_id: int
+    # Priority ID per severity; 0: the ticket type's own
+    priorities: NmsHelpdeskStatusResponseClientPriorities
+    set_by: str
+    # When it last worked, unix seconds (0: never)
+    last_ok: int
+    # Why it last failed, or empty
+    last_error: str
+
+
+class NmsHelpdeskStatusResponseClient(_NmsHelpdeskStatusResponseClientRequired, total=False):
+    """The NmsHelpdeskStatusResponseClient object."""
+
+    set_at: int
+    last_error_at: int
+    # When many alarms last shared one ticket (0: never)
+    capped_at: int
+    # When we last slowed down for the help desk's limit (0: never)
+    paced_at: int
+
+
+class NmsHelpdeskStatusResponseClientPriorities(TypedDict):
+    """Priority ID per severity; 0: the ticket type's own"""
+
+    critical: int
+    major: int
+    minor: int
+    warning: int
+
+
+class _NmsHelpdeskStatusResponseAgencyRequired(TypedDict):
+    """The fields of NmsHelpdeskStatusResponseAgency that are always there."""
+
+    provider: str
+    provider_name: str
+    enabled: bool
+
+
+class NmsHelpdeskStatusResponseAgency(_NmsHelpdeskStatusResponseAgencyRequired, total=False):
+    """The NmsHelpdeskStatusResponseAgency object."""
+
+    api_url: str
+    auth_url: str
+    instance: str
+    key_set: bool
+    # 0: none chosen
+    ticket_type_id: int
+    # 0: only a note when an alarm ends
+    resolved_status_id: int
+    # Priority ID per severity; 0: the ticket type's own
+    priorities: NmsHelpdeskStatusResponseAgencyPriorities
+    set_by: str
+    set_at: int
+    # When it last worked, unix seconds (0: never)
+    last_ok: int
+    # Why it last failed, or empty
+    last_error: str
+    last_error_at: int
+    # When many alarms last shared one ticket (0: never)
+    capped_at: int
+    # When we last slowed down for the help desk's limit (0: never)
+    paced_at: int
+
+
+class NmsHelpdeskStatusResponseAgencyPriorities(TypedDict):
+    """Priority ID per severity; 0: the ticket type's own"""
+
+    critical: int
+    major: int
+    minor: int
+    warning: int
+
+
+class NmsHelpdeskStatusResponseCompany(TypedDict):
+    """The NmsHelpdeskStatusResponseCompany object."""
+
+    id: int
+    name: str
+
+
+class NmsHelpdeskSaveResponse(TypedDict):
+    """The NmsHelpdeskSaveResponse object."""
+
+    connection: NmsHelpdeskSaveResponseConnection
+
+
+class _NmsHelpdeskSaveResponseConnectionRequired(TypedDict):
+    """The fields of NmsHelpdeskSaveResponseConnection that are always there."""
+
+    provider: str
+    provider_name: str
+    enabled: bool
+    api_url: str
+    auth_url: str
+    instance: str
+    key_set: bool
+    # 0: none chosen
+    ticket_type_id: int
+    # 0: only a note when an alarm ends
+    resolved_status_id: int
+    # Priority ID per severity; 0: the ticket type's own
+    priorities: NmsHelpdeskSaveResponseConnectionPriorities
+    set_by: str
+    # When it last worked, unix seconds (0: never)
+    last_ok: int
+    # Why it last failed, or empty
+    last_error: str
+
+
+class NmsHelpdeskSaveResponseConnection(_NmsHelpdeskSaveResponseConnectionRequired, total=False):
+    """The NmsHelpdeskSaveResponseConnection object."""
+
+    set_at: int
+    last_error_at: int
+    # When many alarms last shared one ticket (0: never)
+    capped_at: int
+    # When we last slowed down for the help desk's limit (0: never)
+    paced_at: int
+
+
+class NmsHelpdeskSaveResponseConnectionPriorities(TypedDict):
+    """Priority ID per severity; 0: the ticket type's own"""
+
+    critical: int
+    major: int
+    minor: int
+    warning: int
+
+
+class NmsHelpdeskOptionsResponse(TypedDict):
+    """The NmsHelpdeskOptionsResponse object."""
+
+    ticket_types: list[NmsHelpdeskOptionsResponseTicketTypesItem]
+    statuses: list[NmsHelpdeskOptionsResponseStatusesItem]
+    priorities: list[NmsHelpdeskOptionsResponsePrioritiesItem]
+
+
+class NmsHelpdeskOptionsResponseTicketTypesItem(TypedDict):
+    """The NmsHelpdeskOptionsResponseTicketTypesItem object."""
+
+    id: int
+    name: str
+
+
+class NmsHelpdeskOptionsResponseStatusesItem(TypedDict):
+    """The NmsHelpdeskOptionsResponseStatusesItem object."""
+
+    id: int
+    name: str
+
+
+class NmsHelpdeskOptionsResponsePrioritiesItem(TypedDict):
+    """The NmsHelpdeskOptionsResponsePrioritiesItem object."""
+
+    id: int
+    name: str
+
+
+class NmsHelpdeskCompaniesResponse(TypedDict):
+    """The NmsHelpdeskCompaniesResponse object."""
+
+    companies: list[NmsHelpdeskCompaniesResponseCompaniesItem]
+    page: int
+    more: bool
+
+
+class NmsHelpdeskCompaniesResponseCompaniesItem(TypedDict):
+    """The NmsHelpdeskCompaniesResponseCompaniesItem object."""
+
+    id: int
+    name: str
+
+
+class NmsHelpdeskMappingsResponse(TypedDict):
+    """The NmsHelpdeskMappingsResponse object."""
+
+    clients: list[NmsHelpdeskMappingsResponseClientsItem]
+
+
+class NmsHelpdeskMappingsResponseClientsItem(TypedDict):
+    """The NmsHelpdeskMappingsResponseClientsItem object."""
+
+    client: str
+    name: str
+    company_id: int | None
+    company_name: str
+
+
+class _NmsHelpdeskMapMappingsItemRequired(TypedDict):
+    """The fields of NmsHelpdeskMapMappingsItem that are always there."""
+
+    # The company's ID (helpdesk_companies); null: none.
+    company_id: int | None
+
+
+class NmsHelpdeskMapMappingsItem(_NmsHelpdeskMapMappingsItemRequired, total=False):
+    """The NmsHelpdeskMapMappingsItem object."""
+
+    # Client ID (this client by default); scope agency: one of its clients.
+    client: str
+
+
+class NmsHelpdeskMapResponse(TypedDict):
+    """The NmsHelpdeskMapResponse object."""
+
+    saved: list[NmsHelpdeskMapResponseSavedItem]
+
+
+class NmsHelpdeskMapResponseSavedItem(TypedDict):
+    """The NmsHelpdeskMapResponseSavedItem object."""
+
+    client: str
+    company_id: int | None
+    company_name: str
+
+
+class NmsHelpdeskTestResponse(TypedDict):
+    """The NmsHelpdeskTestResponse object."""
+
+    connection: NmsHelpdeskTestResponseConnection
+    works: bool
+    reason: str
+
+
+class _NmsHelpdeskTestResponseConnectionRequired(TypedDict):
+    """The fields of NmsHelpdeskTestResponseConnection that are always there."""
+
+    provider: str
+    provider_name: str
+    enabled: bool
+    api_url: str
+    auth_url: str
+    instance: str
+    key_set: bool
+    # 0: none chosen
+    ticket_type_id: int
+    # 0: only a note when an alarm ends
+    resolved_status_id: int
+    # Priority ID per severity; 0: the ticket type's own
+    priorities: NmsHelpdeskTestResponseConnectionPriorities
+    set_by: str
+    # When it last worked, unix seconds (0: never)
+    last_ok: int
+    # Why it last failed, or empty
+    last_error: str
+
+
+class NmsHelpdeskTestResponseConnection(_NmsHelpdeskTestResponseConnectionRequired, total=False):
+    """The NmsHelpdeskTestResponseConnection object."""
+
+    set_at: int
+    last_error_at: int
+    # When many alarms last shared one ticket (0: never)
+    capped_at: int
+    # When we last slowed down for the help desk's limit (0: never)
+    paced_at: int
+
+
+class NmsHelpdeskTestResponseConnectionPriorities(TypedDict):
+    """Priority ID per severity; 0: the ticket type's own"""
+
+    critical: int
+    major: int
+    minor: int
+    warning: int
+
+
+class NmsHelpdeskSendTestResponse(TypedDict):
+    """The NmsHelpdeskSendTestResponse object."""
+
+    number: int
+    url: str
+    # Whether the ticket was moved to the resolved status
+    closed: bool
+    # Why it couldn't be finished, or empty
+    reason: str
+
+
+class NmsHelpdeskDisconnectResponse(TypedDict):
+    """The NmsHelpdeskDisconnectResponse object."""
+
+    disconnected: bool
+
+
+class _NmsNinjaStatusResponseRequired(TypedDict):
+    """The fields of NmsNinjaStatusResponse that are always there."""
+
+    # NinjaOne brings this client devices
+    connected: bool
+    # How many NinjaOne devices are in each state; someone who isn't an admin gets joined only
+    counts: NmsNinjaStatusResponseCounts
+
+
+class NmsNinjaStatusResponse(_NmsNinjaStatusResponseRequired, total=False):
+    """The NmsNinjaStatusResponse object."""
+
+    # The client's agency, when you are one of its admins: its own NinjaOne connection is on its
+    # screen
+    agency: str
+    can_connect: bool
+    regions: list[NmsNinjaStatusResponseRegionsItem]
+    connections: list[NmsNinjaStatusResponseConnectionsItem]
+    # List price of a device a month, and how many are included
+    price: NmsNinjaStatusResponsePrice
+    # The rule that adds new devices
+    rule: NmsNinjaStatusResponseRule
+
+
+class _NmsNinjaStatusResponseCountsRequired(TypedDict):
+    """The fields of NmsNinjaStatusResponseCounts that are always there."""
+
+    joined: int
+
+
+class NmsNinjaStatusResponseCounts(_NmsNinjaStatusResponseCountsRequired, total=False):
+    """How many NinjaOne devices are in each state; someone who isn't an admin gets joined only"""
+
+    new: int
+    ignored: int
+    gone: int
+
+
+class NmsNinjaStatusResponseRegionsItem(TypedDict):
+    """The NmsNinjaStatusResponseRegionsItem object."""
+
+    id: str
+    name: str
+
+
+class _NmsNinjaStatusResponseConnectionsItemRequired(TypedDict):
+    """The fields of NmsNinjaStatusResponseConnectionsItem that are always there."""
+
+    # Whose connection it is
+    scope: Literal['client', 'agency'] | str
+    # waiting: not read yet; late: no read for two hours
+    state: Literal['ok', 'waiting', 'late', 'problem', 'removing'] | str
+    # A read was asked for and hasn't started
+    refreshing: bool
+    # What is wrong, or empty
+    problem: str
+
+
+class NmsNinjaStatusResponseConnectionsItem(_NmsNinjaStatusResponseConnectionsItemRequired, total=False):
+    """The NmsNinjaStatusResponseConnectionsItem object."""
+
+    # When online states were last read (Unix seconds, 0: never)
+    status_at: int
+    # When details were last read
+    details_at: int
+    problem_at: int
+    region: str
+    set_by: str
+    set_at: int
+    # How many organizations have a client
+    organizations: int
+
+
+class NmsNinjaStatusResponsePrice(TypedDict, total=False):
+    """List price of a device a month, and how many are included"""
+
+    device: float
+    included: float
+    currency: str
+
+
+class NmsNinjaStatusResponseRule(TypedDict):
+    """The rule that adds new devices"""
+
+    on: bool
+    # Device types it adds; empty: every type
+    types: list[str]
+    # The most devices it may ever add
+    limit: int
+    # Devices it took on so far
+    added: int
+    by: str
+    at: int
+
+
+class NmsNinjaDevicesResponse(TypedDict):
+    """The NmsNinjaDevicesResponse object."""
+
+    devices: list[NmsNinjaDevicesResponseDevicesItem]
+    total: int
+    offset: int
+    counts: NmsNinjaDevicesResponseCounts
+    # New devices that are surely one you monitor
+    suggested: int
+    types: list[str]
+
+
+class _NmsNinjaDevicesResponseDevicesItemRequired(TypedDict):
+    """The fields of NmsNinjaDevicesResponseDevicesItem that are always there."""
+
+    # Its ID in these operations
+    device: str
+    state: Literal['new', 'joined', 'ignored', 'gone'] | str
+    # As NinjaOne has it: text from outside
+    name: str
+    type: str
+    maker: str
+    model: str
+    serial: str
+    os: str
+    # Who signed in last, as NinjaOne has it
+    last_user: str
+    ips: list[str]
+    # null: not known
+    online: bool | None
+    last_contact: int
+
+
+class NmsNinjaDevicesResponseDevicesItem(_NmsNinjaDevicesResponseDevicesItemRequired, total=False):
+    """The NmsNinjaDevicesResponseDevicesItem object."""
+
+    # When NinjaOne stopped listing it; 0 while it does
+    gone_at: int
+    # The monitored device it is linked to
+    node: NmsNinjaDevicesResponseDevicesItemNode
+    # A monitored device it could be
+    match: NmsNinjaDevicesResponseDevicesItemMatch
+
+
+class NmsNinjaDevicesResponseDevicesItemNode(TypedDict):
+    """The monitored device it is linked to"""
+
+    node_id: str
+    label: str
+
+
+class NmsNinjaDevicesResponseDevicesItemMatch(TypedDict):
+    """A monitored device it could be"""
+
+    node_id: str
+    label: str
+    by: Literal['serial', 'mac', 'ip', 'name'] | str
+    # The serial number or MAC address is the same
+    sure: bool
+
+
+class NmsNinjaDevicesResponseCounts(TypedDict):
+    """The NmsNinjaDevicesResponseCounts object."""
+
+    new: int
+    joined: int
+    ignored: int
+    gone: int
+
+
+class _NmsNinjaImportResponseRequired(TypedDict):
+    """The fields of NmsNinjaImportResponse that are always there."""
+
+    # Devices that are or would be imported
+    count: int
+    # Devices that can't be imported, and why
+    left_out: list[NmsNinjaImportResponseLeftOutItem]
+    # What they add to a month at list prices, after the devices included free; null when the price
+    # can't be read
+    monthly: float | None
+    currency: str
+    # List price of one device a month
+    device_price: float | None
+
+
+class NmsNinjaImportResponse(_NmsNinjaImportResponseRequired, total=False):
+    """The NmsNinjaImportResponse object."""
+
+    # Nothing was imported: send the same with confirm=true
+    confirm_needed: bool
+    job: NmsNinjaImportResponseJob
+
+
+class NmsNinjaImportResponseLeftOutItem(TypedDict):
+    """The NmsNinjaImportResponseLeftOutItem object."""
+
+    device: str
+    name: str
+    why: str
+
+
+class _NmsNinjaImportResponseJobRequired(TypedDict):
+    """The fields of NmsNinjaImportResponseJob that are always there."""
+
+    status: Literal['none', 'queued', 'running', 'done', 'stopped', 'failed'] | str
+
+
+class NmsNinjaImportResponseJob(_NmsNinjaImportResponseJobRequired, total=False):
+    """The NmsNinjaImportResponseJob object."""
+
+    job_id: str
+    action: str
+    words: str
+    at: int
+    by: str
+    ended: int
+    total: int
+    # Devices changed so far
+    done: int
+    # Devices it couldn't change, and why
+    failed: list[NmsNinjaImportResponseJobFailedItem]
+    message: str
+
+
+class NmsNinjaImportResponseJobFailedItem(TypedDict):
+    """The NmsNinjaImportResponseJobFailedItem object."""
+
+    node_id: str
+    label: str
+    error: str
+
+
+class NmsNinjaJoinResponse(TypedDict):
+    """The NmsNinjaJoinResponse object."""
+
+    joined: bool
+    node_id: str
+
+
+class NmsNinjaUnlinkResponse(TypedDict):
+    """The NmsNinjaUnlinkResponse object."""
+
+    unlinked: bool
+    node_id: str
+
+
+class NmsNinjaIgnoreResponse(TypedDict):
+    """The NmsNinjaIgnoreResponse object."""
+
+    changed: int
+    ignored: bool
+
+
+class NmsNinjaNotSameResponse(TypedDict):
+    """The NmsNinjaNotSameResponse object."""
+
+    saved: bool
+
+
+class NmsNinjaRefreshResponse(TypedDict):
+    """The NmsNinjaRefreshResponse object."""
+
+    refreshing: bool
+
+
+class NmsNinjaRuleSaveResponse(TypedDict):
+    """The NmsNinjaRuleSaveResponse object."""
+
+    on: bool
+    # Device types it adds; empty: every type
+    types: list[str]
+    # The most devices it may ever add
+    limit: int
+    # Devices it took on so far
+    added: int
+    # What they add to a month at list prices, after the devices included free; null when the price
+    # can't be read
+    monthly: float | None
+    currency: str
+    # List price of one device a month
+    device_price: float | None
 
 
 class ListToolsetsResponse(TypedDict, total=False):

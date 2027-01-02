@@ -286,6 +286,12 @@
      "sample": true
     },
     {
+     "arg": "lead_emails",
+     "wire": "lead_emails",
+     "where": "body",
+     "sample": true
+    },
+    {
      "arg": "seo_digest",
      "wire": "seo_digest",
      "where": "body",
@@ -1394,6 +1400,253 @@
      "wire": "fields",
      "where": "query",
      "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "search_agency_clients",
+   "method": "GET",
+   "path": "/agencies/{agency}/client-list",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "q",
+     "wire": "q",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "label",
+     "wire": "label",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "status",
+     "wire": "status",
+     "where": "query",
+     "sample": "active"
+    },
+    {
+     "arg": "ai",
+     "wire": "ai",
+     "where": "query",
+     "sample": "on"
+    },
+    {
+     "arg": "attention",
+     "wire": "attention",
+     "where": "query",
+     "sample": "1"
+    },
+    {
+     "arg": "sort",
+     "wire": "sort",
+     "where": "query",
+     "sample": "client_name"
+    },
+    {
+     "arg": "dir",
+     "wire": "dir",
+     "where": "query",
+     "sample": "asc"
+    },
+    {
+     "arg": "page",
+     "wire": "page",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_search_agency_clients",
+   "list_key": null
+  },
+  {
+   "name": "export_agency_clients",
+   "method": "POST",
+   "path": "/agencies/{agency}/client-list/export",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "q",
+     "wire": "q",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "label",
+     "wire": "label",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "status",
+     "wire": "status",
+     "where": "body",
+     "sample": "active"
+    },
+    {
+     "arg": "ai",
+     "wire": "ai",
+     "where": "body",
+     "sample": "on"
+    },
+    {
+     "arg": "attention",
+     "wire": "attention",
+     "where": "body",
+     "sample": "1"
+    },
+    {
+     "arg": "sort",
+     "wire": "sort",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "dir",
+     "wire": "dir",
+     "where": "body",
+     "sample": "asc"
+    }
+   ]
+  },
+  {
+   "name": "list_agency_saved_views",
+   "method": "GET",
+   "path": "/agencies/{agency}/saved-views",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "screen",
+     "wire": "screen",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_agency_saved_views",
+   "list_key": "views"
+  },
+  {
+   "name": "save_agency_view",
+   "method": "POST",
+   "path": "/agencies/{agency}/saved-views",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "screen",
+     "wire": "screen",
+     "where": "body",
+     "sample": "agency.clients"
+    },
+    {
+     "arg": "name",
+     "wire": "name",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "state",
+     "wire": "state",
+     "where": "body",
+     "sample": {}
+    },
+    {
+     "arg": "shared",
+     "wire": "shared",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "id",
+     "wire": "id",
+     "where": "body",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "delete_agency_saved_view",
+   "method": "DELETE",
+   "path": "/agencies/{agency}/saved-views/{view}",
+   "takes_key": false,
+   "no_content": true,
+   "args": [
+    {
+     "arg": "agency",
+     "wire": "agency",
+     "where": "path",
+     "sample": "agency-1"
+    },
+    {
+     "arg": "view",
+     "wire": "view",
+     "where": "path",
+     "sample": "view-1"
     }
    ]
   },
@@ -4535,6 +4788,404 @@
      "wire": "fields",
      "where": "query",
      "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "get_own_warehouse",
+   "method": "GET",
+   "path": "/clients/{client}/data-sources/{data_source}/own-warehouse",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "path",
+     "sample": "data_source-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "get_own_warehouse_script",
+   "method": "GET",
+   "path": "/clients/{client}/data-sources/{data_source}/own-warehouse/script",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "path",
+     "sample": "data_source-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "check_own_warehouse",
+   "method": "POST",
+   "path": "/clients/{client}/data-sources/{data_source}/own-warehouse/check",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "path",
+     "sample": "data_source-1"
+    }
+   ]
+  },
+  {
+   "name": "list_own_warehouse_tables",
+   "method": "GET",
+   "path": "/clients/{client}/data-sources/{data_source}/own-warehouse/tables",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "path",
+     "sample": "data_source-1"
+    },
+    {
+     "arg": "dataset",
+     "wire": "dataset",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_own_warehouse_tables",
+   "list_key": null
+  },
+  {
+   "name": "add_own_warehouse_table",
+   "method": "POST",
+   "path": "/clients/{client}/data-sources/{data_source}/own-warehouse/tables",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "path",
+     "sample": "data_source-1"
+    },
+    {
+     "arg": "dataset",
+     "wire": "dataset",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "table",
+     "wire": "table",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "columns",
+     "wire": "columns",
+     "where": "body",
+     "sample": [
+      {
+       "column": "x"
+      }
+     ]
+    },
+    {
+     "arg": "date_column",
+     "wire": "date_column",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "revisit_days",
+     "wire": "revisit_days",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "schedule",
+     "wire": "schedule",
+     "where": "body",
+     "sample": "daily"
+    },
+    {
+     "arg": "paused",
+     "wire": "paused",
+     "where": "body",
+     "sample": true
+    }
+   ]
+  },
+  {
+   "name": "preview_own_warehouse_table",
+   "method": "POST",
+   "path": "/clients/{client}/data-sources/{data_source}/own-warehouse/preview",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "path",
+     "sample": "data_source-1"
+    },
+    {
+     "arg": "dataset",
+     "wire": "dataset",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "table",
+     "wire": "table",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "rows",
+     "wire": "rows",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "columns",
+     "wire": "columns",
+     "where": "body",
+     "sample": [
+      {
+       "column": "x"
+      }
+     ]
+    },
+    {
+     "arg": "date_column",
+     "wire": "date_column",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "revisit_days",
+     "wire": "revisit_days",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "schedule",
+     "wire": "schedule",
+     "where": "body",
+     "sample": "daily"
+    }
+   ]
+  },
+  {
+   "name": "update_own_warehouse_table",
+   "method": "PUT",
+   "path": "/clients/{client}/data-sources/{data_source}/own-warehouse/tables/{table}",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "path",
+     "sample": "data_source-1"
+    },
+    {
+     "arg": "table",
+     "wire": "table",
+     "where": "path",
+     "sample": "table-1"
+    },
+    {
+     "arg": "columns",
+     "wire": "columns",
+     "where": "body",
+     "sample": [
+      {
+       "column": "x"
+      }
+     ]
+    },
+    {
+     "arg": "date_column",
+     "wire": "date_column",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "revisit_days",
+     "wire": "revisit_days",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "schedule",
+     "wire": "schedule",
+     "where": "body",
+     "sample": "daily"
+    },
+    {
+     "arg": "paused",
+     "wire": "paused",
+     "where": "body",
+     "sample": true
+    }
+   ]
+  },
+  {
+   "name": "remove_own_warehouse_table",
+   "method": "DELETE",
+   "path": "/clients/{client}/data-sources/{data_source}/own-warehouse/tables/{table}",
+   "takes_key": false,
+   "no_content": true,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "path",
+     "sample": "data_source-1"
+    },
+    {
+     "arg": "table",
+     "wire": "table",
+     "where": "path",
+     "sample": "table-1"
+    }
+   ]
+  },
+  {
+   "name": "import_own_warehouse_table",
+   "method": "POST",
+   "path": "/clients/{client}/data-sources/{data_source}/own-warehouse/tables/{table}/import",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "path",
+     "sample": "data_source-1"
+    },
+    {
+     "arg": "table",
+     "wire": "table",
+     "where": "path",
+     "sample": "table-1"
+    }
+   ]
+  },
+  {
+   "name": "read_own_warehouse_table_again",
+   "method": "POST",
+   "path": "/clients/{client}/data-sources/{data_source}/own-warehouse/tables/{table}/read-again",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "path",
+     "sample": "data_source-1"
+    },
+    {
+     "arg": "table",
+     "wire": "table",
+     "where": "path",
+     "sample": "table-1"
     }
    ]
   },
@@ -25947,6 +26598,96 @@
    ]
   },
   {
+   "name": "get_ai_sync",
+   "method": "GET",
+   "path": "/clients/{client}/ai-sync",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "close_ai_sync_channel",
+   "method": "POST",
+   "path": "/clients/{client}/ai-sync/channels/{channel}/close",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "channel",
+     "wire": "channel",
+     "where": "path",
+     "sample": "channel-1"
+    }
+   ]
+  },
+  {
+   "name": "remove_ai_sync_member",
+   "method": "POST",
+   "path": "/clients/{client}/ai-sync/channels/{channel}/remove-member",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "channel",
+     "wire": "channel",
+     "where": "path",
+     "sample": "channel-1"
+    },
+    {
+     "arg": "member",
+     "wire": "member",
+     "where": "body",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "block_ai_sync",
+   "method": "POST",
+   "path": "/clients/{client}/ai-sync/block",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "who",
+     "wire": "who",
+     "where": "body",
+     "sample": "x"
+    }
+   ]
+  },
+  {
    "name": "get_ai_overview",
    "method": "GET",
    "path": "/clients/{client}/ai/overview",
@@ -27028,6 +27769,33 @@
    ],
    "iterator": "iter_call_texts",
    "list_key": "texts"
+  },
+  {
+   "name": "delete_call_text",
+   "method": "DELETE",
+   "path": "/clients/{client}/calls/texts/{text}",
+   "takes_key": false,
+   "no_content": true,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "text",
+     "wire": "text",
+     "where": "path",
+     "sample": "text-1"
+    },
+    {
+     "arg": "confirm",
+     "wire": "confirm",
+     "where": "query",
+     "sample": true
+    }
+   ]
   },
   {
    "name": "get_call",
@@ -29464,6 +30232,1486 @@
    "list_key": null
   },
   {
+   "name": "list_suppliers",
+   "method": "GET",
+   "path": "/clients/{client}/products/suppliers",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_suppliers",
+   "list_key": null
+  },
+  {
+   "name": "list_import_list",
+   "method": "GET",
+   "path": "/clients/{client}/products/suppliers/import-list",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "search",
+     "wire": "search",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "supplier",
+     "wire": "supplier",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "state",
+     "wire": "state",
+     "where": "query",
+     "sample": "disconnected"
+    },
+    {
+     "arg": "missing",
+     "wire": "missing",
+     "where": "query",
+     "sample": "title"
+    },
+    {
+     "arg": "moved",
+     "wire": "moved",
+     "where": "query",
+     "sample": "yes"
+    },
+    {
+     "arg": "order_by",
+     "wire": "order_by",
+     "where": "query",
+     "sample": "title"
+    },
+    {
+     "arg": "dir",
+     "wire": "dir",
+     "where": "query",
+     "sample": "asc"
+    },
+    {
+     "arg": "offset",
+     "wire": "offset",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_import_list",
+   "list_key": null
+  },
+  {
+   "name": "check_import_list",
+   "method": "POST",
+   "path": "/clients/{client}/products/suppliers/import-list/check",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "ids",
+     "wire": "ids",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "list_supplier_suggestions",
+   "method": "GET",
+   "path": "/clients/{client}/products/suppliers/suggestions",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "run",
+     "wire": "run",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "group",
+     "wire": "group",
+     "where": "query",
+     "sample": "sell"
+    },
+    {
+     "arg": "supplier",
+     "wire": "supplier",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "search",
+     "wire": "search",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "answer",
+     "wire": "answer",
+     "where": "query",
+     "sample": "open"
+    },
+    {
+     "arg": "order_by",
+     "wire": "order_by",
+     "where": "query",
+     "sample": "rank"
+    },
+    {
+     "arg": "dir",
+     "wire": "dir",
+     "where": "query",
+     "sample": "asc"
+    },
+    {
+     "arg": "offset",
+     "wire": "offset",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_supplier_suggestions",
+   "list_key": null
+  },
+  {
+   "name": "list_searches_without_products",
+   "method": "GET",
+   "path": "/clients/{client}/products/suppliers/suggestions/plain",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_searches_without_products",
+   "list_key": null
+  },
+  {
+   "name": "get_supplier_suggestion_settings",
+   "method": "GET",
+   "path": "/clients/{client}/products/suppliers/suggestions/settings",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "set_supplier_suggestion_settings",
+   "method": "PUT",
+   "path": "/clients/{client}/products/suppliers/suggestions/settings",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "monthly_limit",
+     "wire": "monthly_limit",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "country",
+     "wire": "country",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "floor",
+     "wire": "floor",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "barred",
+     "wire": "barred",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "marketplace",
+     "wire": "marketplace",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "start_supplier_suggestions",
+   "method": "POST",
+   "path": "/clients/{client}/products/suppliers/suggestions/start",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "confirm",
+     "wire": "confirm",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "answer_supplier_suggestions",
+   "method": "POST",
+   "path": "/clients/{client}/products/suppliers/suggestions/answer",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "run",
+     "wire": "run",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "ids",
+     "wire": "ids",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "what",
+     "wire": "what",
+     "where": "body",
+     "sample": "no"
+    },
+    {
+     "arg": "why",
+     "wire": "why",
+     "where": "body",
+     "sample": "not_our_kind"
+    },
+    {
+     "arg": "text",
+     "wire": "text",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "add_supplier_suggestions",
+   "method": "POST",
+   "path": "/clients/{client}/products/suppliers/suggestions/add",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "run",
+     "wire": "run",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "ids",
+     "wire": "ids",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "confirm_unknown_supplier_products",
+   "method": "POST",
+   "path": "/clients/{client}/products/suppliers/{supplier}/gone",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "supplier",
+     "wire": "supplier",
+     "where": "path",
+     "sample": "supplier-1"
+    },
+    {
+     "arg": "account",
+     "wire": "account",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "get_supplier_store_stock",
+   "method": "GET",
+   "path": "/clients/{client}/products/suppliers/{supplier}/store-stock",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "supplier",
+     "wire": "supplier",
+     "where": "path",
+     "sample": "supplier-1"
+    },
+    {
+     "arg": "account",
+     "wire": "account",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "set_supplier_store_stock",
+   "method": "PUT",
+   "path": "/clients/{client}/products/suppliers/{supplier}/store-stock",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "supplier",
+     "wire": "supplier",
+     "where": "path",
+     "sample": "supplier-1"
+    },
+    {
+     "arg": "account",
+     "wire": "account",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "store",
+     "wire": "store",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "on",
+     "wire": "on",
+     "where": "body",
+     "sample": "test"
+    },
+    {
+     "arg": "rev",
+     "wire": "rev",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "location",
+     "wire": "location",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "warehouses",
+     "wire": "warehouses",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "safety",
+     "wire": "safety",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "cap",
+     "wire": "cap",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "share",
+     "wire": "share",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "old_to_zero",
+     "wire": "old_to_zero",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "zero_ok",
+     "wire": "zero_ok",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "take_back_store_stock",
+   "method": "POST",
+   "path": "/clients/{client}/products/suppliers/{supplier}/store-stock/take-back",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "supplier",
+     "wire": "supplier",
+     "where": "path",
+     "sample": "supplier-1"
+    },
+    {
+     "arg": "account",
+     "wire": "account",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "store",
+     "wire": "store",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "product_ids",
+     "wire": "product_ids",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "list_supplier_store_locations",
+   "method": "GET",
+   "path": "/clients/{client}/products/suppliers/{supplier}/store-stock/locations",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "supplier",
+     "wire": "supplier",
+     "where": "path",
+     "sample": "supplier-1"
+    },
+    {
+     "arg": "store",
+     "wire": "store",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_supplier_store_locations",
+   "list_key": null
+  },
+  {
+   "name": "mark_import_costs_seen",
+   "method": "POST",
+   "path": "/clients/{client}/products/suppliers/import-list/seen",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "ids",
+     "wire": "ids",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "preview_from_import_list",
+   "method": "POST",
+   "path": "/clients/{client}/products/suppliers/import-list/preview",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "ids",
+     "wire": "ids",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "connection",
+     "wire": "connection",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "price",
+     "wire": "price",
+     "where": "body",
+     "sample": {}
+    },
+    {
+     "arg": "tag",
+     "wire": "tag",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "prepare_from_import_list",
+   "method": "POST",
+   "path": "/clients/{client}/products/suppliers/import-list/prepare",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "ids",
+     "wire": "ids",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "connection",
+     "wire": "connection",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "price",
+     "wire": "price",
+     "where": "body",
+     "sample": {}
+    },
+    {
+     "arg": "tag",
+     "wire": "tag",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "product",
+     "wire": "product",
+     "where": "body",
+     "sample": {}
+    },
+    {
+     "arg": "instead_of",
+     "wire": "instead_of",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "remove_from_import_list",
+   "method": "POST",
+   "path": "/clients/{client}/products/suppliers/import-list/remove",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "ids",
+     "wire": "ids",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "get_product_detail_settings",
+   "method": "GET",
+   "path": "/clients/{client}/products/fill/settings",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "change_product_detail_settings",
+   "method": "POST",
+   "path": "/clients/{client}/products/fill/settings",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "icecat_user",
+     "wire": "icecat_user",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "steps_off",
+     "wire": "steps_off",
+     "where": "body",
+     "sample": [
+      "own_sources"
+     ]
+    },
+    {
+     "arg": "monthly_limit",
+     "wire": "monthly_limit",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "list_product_detail_rules",
+   "method": "GET",
+   "path": "/clients/{client}/products/fill/rules",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_product_detail_rules",
+   "list_key": null
+  },
+  {
+   "name": "save_product_detail_rule",
+   "method": "POST",
+   "path": "/clients/{client}/products/fill/rules",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "id",
+     "wire": "id",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "name",
+     "wire": "name",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "supplier",
+     "wire": "supplier",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "accept_alone",
+     "wire": "accept_alone",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "monthly_limit",
+     "wire": "monthly_limit",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "remove_product_detail_rule",
+   "method": "POST",
+   "path": "/clients/{client}/products/fill/rules/remove",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "id",
+     "wire": "id",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "find_product_details",
+   "method": "POST",
+   "path": "/clients/{client}/products/fill",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "products",
+     "wire": "products",
+     "where": "body",
+     "sample": [
+      {}
+     ]
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "get_product_details_job",
+   "method": "GET",
+   "path": "/clients/{client}/products/fill/jobs/{job}",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "job",
+     "wire": "job",
+     "where": "path",
+     "sample": "job-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "show_product_details",
+   "method": "POST",
+   "path": "/clients/{client}/products/fill/show",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "product",
+     "wire": "product",
+     "where": "body",
+     "sample": {}
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "accept_product_details",
+   "method": "POST",
+   "path": "/clients/{client}/products/fill/accept",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "product",
+     "wire": "product",
+     "where": "body",
+     "sample": {}
+    },
+    {
+     "arg": "values",
+     "wire": "values",
+     "where": "body",
+     "sample": [
+      {}
+     ]
+    },
+    {
+     "arg": "confirmed",
+     "wire": "confirmed",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "set_product_detail",
+   "method": "POST",
+   "path": "/clients/{client}/products/fill/value",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "product",
+     "wire": "product",
+     "where": "body",
+     "sample": {}
+    },
+    {
+     "arg": "field",
+     "wire": "field",
+     "where": "body",
+     "sample": "title"
+    },
+    {
+     "arg": "value",
+     "wire": "value",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "report_product_detail",
+   "method": "POST",
+   "path": "/clients/{client}/products/fill/report",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "product",
+     "wire": "product",
+     "where": "body",
+     "sample": {}
+    },
+    {
+     "arg": "field",
+     "wire": "field",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "source",
+     "wire": "source",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "reject_product_details",
+   "method": "POST",
+   "path": "/clients/{client}/products/fill/reject",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "product",
+     "wire": "product",
+     "where": "body",
+     "sample": {}
+    },
+    {
+     "arg": "values",
+     "wire": "values",
+     "where": "body",
+     "sample": [
+      {}
+     ]
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "add_to_import_list",
+   "method": "POST",
+   "path": "/clients/{client}/products/suppliers/{supplier}/chosen",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "supplier",
+     "wire": "supplier",
+     "where": "path",
+     "sample": "supplier-1"
+    },
+    {
+     "arg": "part_numbers",
+     "wire": "part_numbers",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "connection",
+     "wire": "connection",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "extra",
+     "wire": "extra",
+     "where": "body_extra",
+     "sample": {
+      "another_field": "x"
+     }
+    }
+   ]
+  },
+  {
+   "name": "find_supplier_products",
+   "method": "GET",
+   "path": "/clients/{client}/products/suppliers/{supplier}/products",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "supplier",
+     "wire": "supplier",
+     "where": "path",
+     "sample": "supplier-1"
+    },
+    {
+     "arg": "search",
+     "wire": "search",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "brand",
+     "wire": "brand",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "category",
+     "wire": "category",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "manufacturer_part_number",
+     "wire": "manufacturer_part_number",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "connection",
+     "wire": "connection",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "get_supplier_product",
+   "method": "GET",
+   "path": "/clients/{client}/products/suppliers/{supplier}/product",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "supplier",
+     "wire": "supplier",
+     "where": "path",
+     "sample": "supplier-1"
+    },
+    {
+     "arg": "part_number",
+     "wire": "part_number",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "connection",
+     "wire": "connection",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
    "name": "list_stock_left_out",
    "method": "GET",
    "path": "/clients/{client}/products/stock/left-out",
@@ -31275,6 +33523,59 @@
      "sample": "x"
     }
    ]
+  },
+  {
+   "name": "list_mapper_destination_choices",
+   "method": "GET",
+   "path": "/clients/{client}/mapper-destinations/{service}/{connection}",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "service",
+     "wire": "service",
+     "where": "path",
+     "sample": "service-1"
+    },
+    {
+     "arg": "connection",
+     "wire": "connection",
+     "where": "path",
+     "sample": "connection-1"
+    },
+    {
+     "arg": "list",
+     "wire": "list",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_mapper_destination_choices",
+   "list_key": null
   },
   {
    "name": "get_mapper_live",
@@ -33142,6 +35443,813 @@
    ],
    "iterator": "iter_conversion_leads",
    "list_key": null
+  },
+  {
+   "name": "list_leads",
+   "method": "GET",
+   "path": "/clients/{client}/conversions/leads/list",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "start",
+     "wire": "start",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "end",
+     "wire": "end",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "range",
+     "wire": "range",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "q",
+     "wire": "q",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "status",
+     "wire": "status",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "quality",
+     "wire": "quality",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "owner",
+     "wire": "owner",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "kind",
+     "wire": "kind",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "channel",
+     "wire": "channel",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "traffic_source",
+     "wire": "traffic_source",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "medium",
+     "wire": "medium",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "campaign",
+     "wire": "campaign",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "form",
+     "wire": "form",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "value_min",
+     "wire": "value_min",
+     "where": "query",
+     "sample": 1.5
+    },
+    {
+     "arg": "value_max",
+     "wire": "value_max",
+     "where": "query",
+     "sample": 1.5
+    },
+    {
+     "arg": "left_out",
+     "wire": "left_out",
+     "where": "query",
+     "sample": "hide"
+    },
+    {
+     "arg": "sort",
+     "wire": "sort",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "dir",
+     "wire": "dir",
+     "where": "query",
+     "sample": "desc"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_leads",
+   "list_key": null
+  },
+  {
+   "name": "get_leads_overview",
+   "method": "GET",
+   "path": "/clients/{client}/conversions/leads/overview",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "start",
+     "wire": "start",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "end",
+     "wire": "end",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "range",
+     "wire": "range",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "q",
+     "wire": "q",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "status",
+     "wire": "status",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "quality",
+     "wire": "quality",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "owner",
+     "wire": "owner",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "kind",
+     "wire": "kind",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "channel",
+     "wire": "channel",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "traffic_source",
+     "wire": "traffic_source",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "medium",
+     "wire": "medium",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "campaign",
+     "wire": "campaign",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "form",
+     "wire": "form",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "value_min",
+     "wire": "value_min",
+     "where": "query",
+     "sample": 1.5
+    },
+    {
+     "arg": "value_max",
+     "wire": "value_max",
+     "where": "query",
+     "sample": 1.5
+    },
+    {
+     "arg": "left_out",
+     "wire": "left_out",
+     "where": "query",
+     "sample": "hide"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "export_leads",
+   "method": "GET",
+   "path": "/clients/{client}/conversions/leads/export",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "start",
+     "wire": "start",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "end",
+     "wire": "end",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "range",
+     "wire": "range",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "q",
+     "wire": "q",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "status",
+     "wire": "status",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "quality",
+     "wire": "quality",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "owner",
+     "wire": "owner",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "kind",
+     "wire": "kind",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "channel",
+     "wire": "channel",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "traffic_source",
+     "wire": "traffic_source",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "medium",
+     "wire": "medium",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "campaign",
+     "wire": "campaign",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "form",
+     "wire": "form",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "value_min",
+     "wire": "value_min",
+     "where": "query",
+     "sample": 1.5
+    },
+    {
+     "arg": "value_max",
+     "wire": "value_max",
+     "where": "query",
+     "sample": 1.5
+    },
+    {
+     "arg": "left_out",
+     "wire": "left_out",
+     "where": "query",
+     "sample": "hide"
+    },
+    {
+     "arg": "sort",
+     "wire": "sort",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "dir",
+     "wire": "dir",
+     "where": "query",
+     "sample": "desc"
+    },
+    {
+     "arg": "contacts",
+     "wire": "contacts",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "get_lead",
+   "method": "GET",
+   "path": "/clients/{client}/conversions/leads/lead",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "record",
+     "wire": "record",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "update_lead",
+   "method": "PUT",
+   "path": "/clients/{client}/conversions/leads/lead",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "record",
+     "wire": "record",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "status",
+     "wire": "status",
+     "where": "body",
+     "sample": "new"
+    },
+    {
+     "arg": "owner",
+     "wire": "owner",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "next_step",
+     "wire": "next_step",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "version",
+     "wire": "version",
+     "where": "body",
+     "sample": 1
+    }
+   ]
+  },
+  {
+   "name": "update_leads",
+   "method": "POST",
+   "path": "/clients/{client}/conversions/leads/change",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "leads",
+     "wire": "leads",
+     "where": "body",
+     "sample": [
+      {
+       "data_source": "x",
+       "record": "x"
+      }
+     ]
+    },
+    {
+     "arg": "status",
+     "wire": "status",
+     "where": "body",
+     "sample": "new"
+    },
+    {
+     "arg": "owner",
+     "wire": "owner",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "next_step",
+     "wire": "next_step",
+     "where": "body",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "label_leads",
+   "method": "POST",
+   "path": "/clients/{client}/conversions/leads/quality",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "leads",
+     "wire": "leads",
+     "where": "body",
+     "sample": [
+      {
+       "data_source": "x",
+       "record": "x"
+      }
+     ]
+    },
+    {
+     "arg": "quality",
+     "wire": "quality",
+     "where": "body",
+     "sample": "qualified"
+    },
+    {
+     "arg": "value",
+     "wire": "value",
+     "where": "body",
+     "sample": 1.5
+    },
+    {
+     "arg": "quote_value",
+     "wire": "quote_value",
+     "where": "body",
+     "sample": 1.5
+    },
+    {
+     "arg": "sales_value",
+     "wire": "sales_value",
+     "where": "body",
+     "sample": 1.5
+    }
+   ]
+  },
+  {
+   "name": "preview_lead_labels",
+   "method": "POST",
+   "path": "/clients/{client}/conversions/leads/quality/preview",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "leads",
+     "wire": "leads",
+     "where": "body",
+     "sample": [
+      {
+       "data_source": "x",
+       "record": "x"
+      }
+     ]
+    },
+    {
+     "arg": "quality",
+     "wire": "quality",
+     "where": "body",
+     "sample": "qualified"
+    },
+    {
+     "arg": "value",
+     "wire": "value",
+     "where": "body",
+     "sample": 1.5
+    },
+    {
+     "arg": "quote_value",
+     "wire": "quote_value",
+     "where": "body",
+     "sample": 1.5
+    },
+    {
+     "arg": "sales_value",
+     "wire": "sales_value",
+     "where": "body",
+     "sample": 1.5
+    }
+   ]
+  },
+  {
+   "name": "save_lead_note",
+   "method": "POST",
+   "path": "/clients/{client}/conversions/leads/note",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "data_source",
+     "wire": "data_source",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "record",
+     "wire": "record",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "text",
+     "wire": "text",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "id",
+     "wire": "id",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "delete",
+     "wire": "delete",
+     "where": "body",
+     "sample": true
+    }
+   ]
+  },
+  {
+   "name": "read_lead_contacts",
+   "method": "POST",
+   "path": "/clients/{client}/conversions/leads/details",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "leads",
+     "wire": "leads",
+     "where": "body",
+     "sample": [
+      {
+       "data_source": "x",
+       "record": "x"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "list_lead_people",
+   "method": "GET",
+   "path": "/clients/{client}/conversions/leads/people",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_lead_people",
+   "list_key": null
+  },
+  {
+   "name": "compare_leads",
+   "method": "POST",
+   "path": "/clients/{client}/conversions/leads/compare",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    }
+   ]
+  },
+  {
+   "name": "find_leads_by_contact",
+   "method": "POST",
+   "path": "/clients/{client}/conversions/leads/find",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "text",
+     "wire": "text",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "start",
+     "wire": "start",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "end",
+     "wire": "end",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "range",
+     "wire": "range",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "body",
+     "sample": "x"
+    }
+   ]
   },
   {
    "name": "list_conversion_rule_templates",
@@ -36909,6 +40017,102 @@
    ]
   },
   {
+   "name": "seo_social_mentions",
+   "method": "GET",
+   "path": "/clients/{client}/seo/social-mentions",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "project_id",
+     "wire": "project_id",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "source",
+     "wire": "source",
+     "where": "query",
+     "sample": "bluesky"
+    },
+    {
+     "arg": "tone",
+     "wire": "tone",
+     "where": "query",
+     "sample": "positive"
+    },
+    {
+     "arg": "days",
+     "wire": "days",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "range",
+     "wire": "range",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "start_date",
+     "wire": "start_date",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "end_date",
+     "wire": "end_date",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "seo_forget_social_author",
+   "method": "POST",
+   "path": "/clients/{client}/seo/forget-social-author",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "source",
+     "wire": "source",
+     "where": "body",
+     "sample": "bluesky"
+    },
+    {
+     "arg": "author",
+     "wire": "author",
+     "where": "body",
+     "sample": "x"
+    }
+   ]
+  },
+  {
    "name": "seo_disavow_file",
    "method": "POST",
    "path": "/clients/{client}/seo/disavow-file",
@@ -39666,6 +42870,137 @@
    ]
   },
   {
+   "name": "nms_search_devices",
+   "method": "GET",
+   "path": "/clients/{client}/nms/search-devices",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "q",
+     "wire": "q",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "status",
+     "wire": "status",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "location_id",
+     "wire": "location_id",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "group_id",
+     "wire": "group_id",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "type",
+     "wire": "type",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "vendor",
+     "wire": "vendor",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "tag",
+     "wire": "tag",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "checked_from",
+     "wire": "checked_from",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "end_of_life",
+     "wire": "end_of_life",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "firmware",
+     "wire": "firmware",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "linked",
+     "wire": "linked",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "parent_id",
+     "wire": "parent_id",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "alarms",
+     "wire": "alarms",
+     "where": "query",
+     "sample": true
+    },
+    {
+     "arg": "sort",
+     "wire": "sort",
+     "where": "query",
+     "sample": "label"
+    },
+    {
+     "arg": "dir",
+     "wire": "dir",
+     "where": "query",
+     "sample": "asc"
+    },
+    {
+     "arg": "group_by",
+     "wire": "group_by",
+     "where": "query",
+     "sample": "status"
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "cursor",
+     "wire": "cursor",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ],
+   "iterator": "iter_nms_search_devices",
+   "list_key": null
+  },
+  {
    "name": "nms_get_device",
    "method": "GET",
    "path": "/clients/{client}/nms/get-device",
@@ -41196,6 +44531,33 @@
    ]
   },
   {
+   "name": "nms_firmware_status",
+   "method": "GET",
+   "path": "/clients/{client}/nms/firmware-status",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "status",
+     "wire": "status",
+     "where": "query",
+     "sample": "security"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
    "name": "nms_list_status_pages",
    "method": "GET",
    "path": "/clients/{client}/nms/list-status-pages",
@@ -42120,6 +45482,18 @@
      "sample": "x"
     },
     {
+     "arg": "serial",
+     "wire": "serial",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "software_version",
+     "wire": "software_version",
+     "where": "body",
+     "sample": "x"
+    },
+    {
      "arg": "tags",
      "wire": "tags",
      "where": "body",
@@ -42203,6 +45577,350 @@
      "wire": "node_id",
      "where": "body",
      "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_pause_device",
+   "method": "POST",
+   "path": "/clients/{client}/nms/pause-device",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "node_id",
+     "wire": "node_id",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "why",
+     "wire": "why",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "until",
+     "wire": "until",
+     "where": "body",
+     "sample": 1
+    }
+   ]
+  },
+  {
+   "name": "nms_resume_device",
+   "method": "POST",
+   "path": "/clients/{client}/nms/resume-device",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "node_id",
+     "wire": "node_id",
+     "where": "body",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_remove_device_later",
+   "method": "POST",
+   "path": "/clients/{client}/nms/remove-device-later",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "node_id",
+     "wire": "node_id",
+     "where": "body",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_export_devices",
+   "method": "POST",
+   "path": "/clients/{client}/nms/export-devices",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "job_id",
+     "wire": "job_id",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "q",
+     "wire": "q",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "status",
+     "wire": "status",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "location_id",
+     "wire": "location_id",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "group_id",
+     "wire": "group_id",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "type",
+     "wire": "type",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "vendor",
+     "wire": "vendor",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "tag",
+     "wire": "tag",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "end_of_life",
+     "wire": "end_of_life",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "firmware",
+     "wire": "firmware",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "linked",
+     "wire": "linked",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "alarms",
+     "wire": "alarms",
+     "where": "body",
+     "sample": true
+    }
+   ]
+  },
+  {
+   "name": "nms_bulk_devices",
+   "method": "POST",
+   "path": "/clients/{client}/nms/bulk-devices",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "action",
+     "wire": "action",
+     "where": "body",
+     "sample": "tags"
+    },
+    {
+     "arg": "node_ids",
+     "wire": "node_ids",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "add",
+     "wire": "add",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "remove",
+     "wire": "remove",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "interval",
+     "wire": "interval",
+     "where": "body",
+     "sample": 60
+    },
+    {
+     "arg": "group_id",
+     "wire": "group_id",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "name",
+     "wire": "name",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "mode",
+     "wire": "mode",
+     "where": "body",
+     "sample": "add"
+    },
+    {
+     "arg": "start",
+     "wire": "start",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "minutes",
+     "wire": "minutes",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "timezone",
+     "wire": "timezone",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "snmp_profile",
+     "wire": "snmp_profile",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "credentials",
+     "wire": "credentials",
+     "where": "body",
+     "sample": {}
+    },
+    {
+     "arg": "why",
+     "wire": "why",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "until",
+     "wire": "until",
+     "where": "body",
+     "sample": 1
+    }
+   ]
+  },
+  {
+   "name": "nms_bulk_status",
+   "method": "GET",
+   "path": "/clients/{client}/nms/bulk-status",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "job_id",
+     "wire": "job_id",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_bulk_stop",
+   "method": "POST",
+   "path": "/clients/{client}/nms/bulk-stop",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "job_id",
+     "wire": "job_id",
+     "where": "body",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_bulk_check",
+   "method": "POST",
+   "path": "/clients/{client}/nms/bulk-check",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "node_ids",
+     "wire": "node_ids",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
     }
    ]
   },
@@ -42794,6 +46512,72 @@
     {
      "arg": "threshold_id",
      "wire": "threshold_id",
+     "where": "body",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_save_approved_version",
+   "method": "POST",
+   "path": "/clients/{client}/nms/save-approved-version",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "approved_id",
+     "wire": "approved_id",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "family",
+     "wire": "family",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "model",
+     "wire": "model",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "version",
+     "wire": "version",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "note",
+     "wire": "note",
+     "where": "body",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_delete_approved_version",
+   "method": "POST",
+   "path": "/clients/{client}/nms/delete-approved-version",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "approved_id",
+     "wire": "approved_id",
      "where": "body",
      "sample": "x"
     }
@@ -43910,6 +47694,27 @@
    ]
   },
   {
+   "name": "nms_renew_log_certificate",
+   "method": "POST",
+   "path": "/clients/{client}/nms/renew-log-certificate",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "body",
+     "wire": "body",
+     "where": "body_whole",
+     "sample": {}
+    }
+   ]
+  },
+  {
    "name": "nms_push_token",
    "method": "POST",
    "path": "/clients/{client}/nms/push-token",
@@ -44185,6 +47990,271 @@
      "wire": "body",
      "where": "body_whole",
      "sample": {}
+    }
+   ]
+  },
+  {
+   "name": "nms_found_devices",
+   "method": "GET",
+   "path": "/clients/{client}/nms/found-devices",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "state",
+     "wire": "state",
+     "where": "query",
+     "sample": "waiting"
+    },
+    {
+     "arg": "q",
+     "wire": "q",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "location_id",
+     "wire": "location_id",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "vendor",
+     "wire": "vendor",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "type",
+     "wire": "type",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "sort",
+     "wire": "sort",
+     "where": "query",
+     "sample": "found"
+    },
+    {
+     "arg": "dir",
+     "wire": "dir",
+     "where": "query",
+     "sample": "asc"
+    },
+    {
+     "arg": "offset",
+     "wire": "offset",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_ignore_found",
+   "method": "POST",
+   "path": "/clients/{client}/nms/ignore-found",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "devices",
+     "wire": "devices",
+     "where": "body",
+     "sample": [
+      {
+       "location_id": "x",
+       "ip": "x"
+      }
+     ]
+    },
+    {
+     "arg": "ignored",
+     "wire": "ignored",
+     "where": "body",
+     "sample": true
+    }
+   ]
+  },
+  {
+   "name": "nms_group_preview",
+   "method": "POST",
+   "path": "/clients/{client}/nms/group-preview",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "match",
+     "wire": "match",
+     "where": "body",
+     "sample": {}
+    },
+    {
+     "arg": "devices",
+     "wire": "devices",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nms_add_found",
+   "method": "POST",
+   "path": "/clients/{client}/nms/add-found",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "devices",
+     "wire": "devices",
+     "where": "body",
+     "sample": [
+      {
+       "location_id": "x",
+       "ip": "x"
+      }
+     ]
+    },
+    {
+     "arg": "tags",
+     "wire": "tags",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nms_import_check",
+   "method": "POST",
+   "path": "/clients/{client}/nms/import-check",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "csv",
+     "wire": "csv",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "devices",
+     "wire": "devices",
+     "where": "body",
+     "sample": [
+      {
+       "ip": "x"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nms_import_devices",
+   "method": "POST",
+   "path": "/clients/{client}/nms/import-devices",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "csv",
+     "wire": "csv",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "devices",
+     "wire": "devices",
+     "where": "body",
+     "sample": [
+      {
+       "ip": "x"
+      }
+     ]
+    },
+    {
+     "arg": "skip_wrong",
+     "wire": "skip_wrong",
+     "where": "body",
+     "sample": true
+    }
+   ]
+  },
+  {
+   "name": "nms_device_ports",
+   "method": "GET",
+   "path": "/clients/{client}/nms/device-ports",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "node_id",
+     "wire": "node_id",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
     }
    ]
   },
@@ -46179,6 +50249,550 @@
      "wire": "fields",
      "where": "query",
      "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_helpdesk_status",
+   "method": "GET",
+   "path": "/clients/{client}/nms/helpdesk-status",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "args",
+     "wire": "args",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_helpdesk_save",
+   "method": "POST",
+   "path": "/clients/{client}/nms/helpdesk-save",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "scope",
+     "wire": "scope",
+     "where": "body",
+     "sample": "client"
+    },
+    {
+     "arg": "enabled",
+     "wire": "enabled",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "ticket_type_id",
+     "wire": "ticket_type_id",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "resolved_status_id",
+     "wire": "resolved_status_id",
+     "where": "body",
+     "sample": 1
+    },
+    {
+     "arg": "priorities",
+     "wire": "priorities",
+     "where": "body",
+     "sample": {}
+    }
+   ]
+  },
+  {
+   "name": "nms_helpdesk_options",
+   "method": "GET",
+   "path": "/clients/{client}/nms/helpdesk-options",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "scope",
+     "wire": "scope",
+     "where": "query",
+     "sample": "client"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_helpdesk_companies",
+   "method": "GET",
+   "path": "/clients/{client}/nms/helpdesk-companies",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "scope",
+     "wire": "scope",
+     "where": "query",
+     "sample": "client"
+    },
+    {
+     "arg": "search",
+     "wire": "search",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "page",
+     "wire": "page",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_helpdesk_mappings",
+   "method": "GET",
+   "path": "/clients/{client}/nms/helpdesk-mappings",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "args",
+     "wire": "args",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_helpdesk_map",
+   "method": "POST",
+   "path": "/clients/{client}/nms/helpdesk-map",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "scope",
+     "wire": "scope",
+     "where": "body",
+     "sample": "client"
+    },
+    {
+     "arg": "mappings",
+     "wire": "mappings",
+     "where": "body",
+     "sample": [
+      {
+       "company_id": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nms_helpdesk_test",
+   "method": "POST",
+   "path": "/clients/{client}/nms/helpdesk-test",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "scope",
+     "wire": "scope",
+     "where": "body",
+     "sample": "client"
+    }
+   ]
+  },
+  {
+   "name": "nms_helpdesk_send_test",
+   "method": "POST",
+   "path": "/clients/{client}/nms/helpdesk-send-test",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "body",
+     "wire": "body",
+     "where": "body_whole",
+     "sample": {}
+    }
+   ]
+  },
+  {
+   "name": "nms_helpdesk_disconnect",
+   "method": "POST",
+   "path": "/clients/{client}/nms/helpdesk-disconnect",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "scope",
+     "wire": "scope",
+     "where": "body",
+     "sample": "client"
+    }
+   ]
+  },
+  {
+   "name": "nms_ninja_status",
+   "method": "GET",
+   "path": "/clients/{client}/nms/ninja-status",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "args",
+     "wire": "args",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_ninja_devices",
+   "method": "GET",
+   "path": "/clients/{client}/nms/ninja-devices",
+   "takes_key": false,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "state",
+     "wire": "state",
+     "where": "query",
+     "sample": "new"
+    },
+    {
+     "arg": "q",
+     "wire": "q",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "type",
+     "wire": "type",
+     "where": "query",
+     "sample": "x"
+    },
+    {
+     "arg": "sort",
+     "wire": "sort",
+     "where": "query",
+     "sample": "name"
+    },
+    {
+     "arg": "dir",
+     "wire": "dir",
+     "where": "query",
+     "sample": "asc"
+    },
+    {
+     "arg": "offset",
+     "wire": "offset",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "query",
+     "sample": 1
+    },
+    {
+     "arg": "fields",
+     "wire": "fields",
+     "where": "query",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_ninja_import",
+   "method": "POST",
+   "path": "/clients/{client}/nms/ninja-import",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "devices",
+     "wire": "devices",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "location_id",
+     "wire": "location_id",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "confirm",
+     "wire": "confirm",
+     "where": "body",
+     "sample": true
+    }
+   ]
+  },
+  {
+   "name": "nms_ninja_join",
+   "method": "POST",
+   "path": "/clients/{client}/nms/ninja-join",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "device",
+     "wire": "device",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "node_id",
+     "wire": "node_id",
+     "where": "body",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_ninja_unlink",
+   "method": "POST",
+   "path": "/clients/{client}/nms/ninja-unlink",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "device",
+     "wire": "device",
+     "where": "body",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_ninja_ignore",
+   "method": "POST",
+   "path": "/clients/{client}/nms/ninja-ignore",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "devices",
+     "wire": "devices",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "ignored",
+     "wire": "ignored",
+     "where": "body",
+     "sample": true
+    }
+   ]
+  },
+  {
+   "name": "nms_ninja_not_same",
+   "method": "POST",
+   "path": "/clients/{client}/nms/ninja-not-same",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "device",
+     "wire": "device",
+     "where": "body",
+     "sample": "x"
+    },
+    {
+     "arg": "node_id",
+     "wire": "node_id",
+     "where": "body",
+     "sample": "x"
+    }
+   ]
+  },
+  {
+   "name": "nms_ninja_refresh",
+   "method": "POST",
+   "path": "/clients/{client}/nms/ninja-refresh",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "body",
+     "wire": "body",
+     "where": "body_whole",
+     "sample": {}
+    }
+   ]
+  },
+  {
+   "name": "nms_ninja_rule_save",
+   "method": "POST",
+   "path": "/clients/{client}/nms/ninja-rule-save",
+   "takes_key": true,
+   "no_content": false,
+   "args": [
+    {
+     "arg": "client",
+     "wire": "client",
+     "where": "path",
+     "sample": "client-1"
+    },
+    {
+     "arg": "on",
+     "wire": "on",
+     "where": "body",
+     "sample": true
+    },
+    {
+     "arg": "types",
+     "wire": "types",
+     "where": "body",
+     "sample": [
+      "x"
+     ]
+    },
+    {
+     "arg": "limit",
+     "wire": "limit",
+     "where": "body",
+     "sample": 1
     }
    ]
   },

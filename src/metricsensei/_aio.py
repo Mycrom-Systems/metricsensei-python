@@ -54,9 +54,7 @@ class HttpxTransport:
         try:
             import httpx  # imported here: only the async clients need it
         except ImportError as exc:  # pragma: no cover - depends on what is installed
-            raise ImportError(
-                'The async clients need httpx: pip install httpx (or pass transport=).'
-            ) from exc
+            raise ImportError("The async clients need httpx: pip install httpx (or pass transport=).") from exc
         self._errors = httpx.HTTPError
         self.client = client or httpx.AsyncClient(follow_redirects=False)
 
